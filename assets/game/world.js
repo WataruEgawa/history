@@ -1,446 +1,57 @@
+import { courtyard } from './terrain.js';
+import { props, batch, seededRandom } from './landscape.js';
+import { skyDome, weatherMap, lagoon, firelight } from './atmosphere.js';
+import { nursery } from './vegetation.js';
 // All distances are world units. The walking surface is y=0, radius 16.
-// Geometry is baked into two vertex-coloured batches instead of one mesh per prop.
+// Geometry is baked into vertex-coloured batches instead of one mesh per prop.
 const TAU = Math.PI * 2;
 const { sin, cos } = Math;
 const palettes = {
   kyoto: {
-    zenith: 0x382341,
-    sky: 0xcd4650,
-    horizon: 0xffab5b,
-    haze: 0xca6c56,
-    sun: [-0.28, 0.047, -1],
-    sunlight: 0xffc080,
-    fill: 0xffdfd1,
-    bounce: 0x885972,
-    far: 0x9a4552,
-    near: 0x572e47,
-    paving: ['#694850', '#795758', '#86605a', '#77545d'],
-    joints: '#442f3d',
-    brass: '#ffbd63',
-    accent: '#bc3331',
+    zenith: 0x171827,
+    sky: 0x7e4b4a,
+    horizon: 0xf9975c,
+    haze: 0xb66d54,
+    sun: [-0.46, 0.228, -1],
+    smoke: 0.116,
+    sunlight: 0xffae6f,
+    fill: 0xe9deef,
+    bounce: 0x8b625a,
+    far: 0x563f4b,
+    near: 0x2f2330,
     trim: 0xb87737,
     base: 0x433043,
   },
   marathon: {
-    zenith: 0x185eae,
-    sky: 0x4cb6df,
-    horizon: 0xffebc4,
-    haze: 0xa1d3df,
-    sun: [0.42, 0.04, -1],
-    sunlight: 0xffe6bc,
-    fill: 0xfff4ed,
-    bounce: 0x8190a0,
-    far: 0x769ac1,
-    near: 0x4e7c9c,
-    paving: ['#ddbd90', '#ccab88', '#dabc97', '#e5c79f'],
-    joints: '#a98267',
-    brass: '#fff7cc',
-    accent: '#24637c',
+    zenith: 0x1c3d59,
+    sky: 0x639aba,
+    horizon: 0xffe7c5,
+    haze: 0xcbcfcb,
+    sun: [0.49, 0.169, -1],
+    sunlight: 0xffdeaa,
+    fill: 0xd9edff,
+    bounce: 0xb5a28c,
+    far: 0x557083,
+    near: 0x42525d,
     trim: 0xc38440,
     base: 0xb58967,
   },
   tenochtitlan: {
-    zenith: 0x21547e,
-    sky: 0x42bdbd,
-    horizon: 0xffcf74,
-    haze: 0xb2cfb0,
-    sun: [-0.38, 0.043, -1],
-    sunlight: 0xffdb94,
-    fill: 0xe7fff3,
-    bounce: 0x867a84,
-    far: 0x537f85,
-    near: 0x245963,
-    paving: ['#a98564', '#b08e70', '#9b7964', '#a3826d'],
-    joints: '#64564c',
-    brass: '#f9c255',
-    accent: '#07575e',
+    zenith: 0x1e3042,
+    sky: 0x49788d,
+    horizon: 0xffc489,
+    haze: 0xc6ad90,
+    sun: [-0.435, 0.187, -1],
+    smoke: 0.052,
+    sunlight: 0xffc183,
+    fill: 0xdaecff,
+    bounce: 0x9c886e,
+    far: 0x564f53,
+    near: 0x203940,
     trim: 0xcc8c30,
     base: 0x785546,
   },
 };
-
-function seededRandom(seed) {
-  return () => {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    return seed / 4294967296;
-  };
-}
-
-// Project only the camera rotation. The sun stays at infinity as the player moves.
-function skyDome(T, scene, p) {
-  const material = new T.ShaderMaterial({
-    side: T.BackSide,
-    depthWrite: false,
-    uniforms: {
-      zenith: { value: new T.Color(p.zenith) },
-      sky: { value: new T.Color(p.sky) },
-      horizon: { value: new T.Color(p.horizon) },
-      sun: { value: new T.Vector3(...p.sun).normalize() },
-    },
-    vertexShader: `
-      varying vec3 ray;
-      void main() {
-        ray = position;
-        gl_Position = (projectionMatrix * vec4(mat3(viewMatrix) * position, 1.)).xyww;
-      }`,
-    fragmentShader: `
-      varying vec3 ray;
-      uniform vec3 sky, zenith, horizon, sun;
-      void main() {
-        vec3 r = normalize(ray);
-        float d = length(r-sun);
-        vec3 col = mix(horizon,sky,smoothstep(-.025,.12,r.y));
-        col = mix(col,zenith,smoothstep(.15,.7,r.y));
-        float wisp = sin(16.*r.x + 4.*sin(38.*r.y)) + sin(56.*r.x-6.*r.y) + sin(279.*r.y + 3.*r.x);
-        col = mix(col, vec3(1.,.8,.64), .23*smoothstep(1.48,2.7,wisp));
-        col += vec3(1.,.63,.22)*.85*exp(-d*9.);
-        col = mix(col, vec3(1.,.95,.68), 1.-smoothstep(.032,.034,d));
-        gl_FragColor = vec4(col,1.);
-        #include <colorspace_fragment>
-      }`,
-  });
-  const sky = new T.Mesh(new T.SphereGeometry(1, 24, 14), material);
-  sky.frustumCulled = false;
-  sky.renderOrder = 100;
-  scene.add(sky);
-}
-
-// One canvas for mortar, bevels, wear, leaf litter, contact shading and inlays.
-// Drawing the lines in texture space avoids flicker at the grazing camera angle.
-function courtyard(T, scene, biome, p, rand) {
-  const surface = document.createElement('canvas');
-  surface.width = surface.height = 1536;
-  const ctx = surface.getContext('2d');
-  ctx.translate(768, 768);
-  ctx.scale(45, 45);
-  const pick = (array) => array[Math.floor(rand() * array.length)];
-  const rect = (x, y, w, h, c) => {
-    ctx.fillStyle = c;
-    ctx.fillRect(x, y, w, h);
-  };
-  const line = (pts, color, width) => {
-    ctx.beginPath();
-    for (const [x, y] of pts) ctx.lineTo(x, y);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
-    ctx.stroke();
-  };
-  const ring = (r, color, w) => {
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, TAU);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = w;
-    ctx.stroke();
-  };
-  rect(-18, -18, 36, 36, p.joints);
-  const kyoto = biome === 'kyoto';
-  const greece = biome === 'marathon';
-  const tile = kyoto ? 1.95 : greece ? 2.44 : 1.72;
-  const height = greece ? 1.44 : tile * 0.72;
-  for (let i = -16; i <= 16; i++) {
-    for (let j = -12; j <= 12; j++) {
-      const x = (j + (i % 2) * 0.5) * tile,
-        y = i * height;
-      const w = tile - 0.035,
-        h = height - 0.035;
-      const chip = 0.03 + rand() * 0.12;
-      ctx.beginPath();
-      ctx.moveTo(x + chip, y);
-      ctx.lineTo(x + w, y);
-      ctx.lineTo(x + w, y + h - chip);
-      ctx.lineTo(x + w - chip, y + h);
-      ctx.lineTo(x, y + h);
-      ctx.lineTo(x, y + chip);
-      ctx.fillStyle = pick(p.paving);
-      ctx.fill();
-      line(
-        [
-          [x, y + h],
-          [x, y + chip],
-          [x + chip, y],
-          [x + w, y],
-        ],
-        '#fff4d429',
-        0.035,
-      );
-      line(
-        [
-          [x + 0.04, y + h - 0.018],
-          [x + w - chip, y + h - 0.018],
-          [x + w - 0.018, y + h - chip],
-          [x + w - 0.018, y],
-        ],
-        '#26162940',
-        0.048,
-      );
-      if (rand() < 0.28) {
-        line(
-          [
-            [x, y + chip],
-            [x + 0.19, y + chip * 2.8],
-            [x + 0.3, y + chip * 2],
-            [x + 0.56, y + 0.31],
-          ],
-          '#311c2d42',
-          0.022,
-        );
-      }
-    }
-  }
-  for (let i = 0; i < 21000; i++) {
-    rect(
-      rand() * 34 - 17,
-      rand() * 34 - 17,
-      rand() * 0.12,
-      0.018 + 0.034 * rand(),
-      rand() < 0.5 ? '#1a08151c' : '#ffefc51f',
-    );
-  }
-
-  const shade = ctx.createRadialGradient(0, 0, 6, 0, 0, 17);
-  shade.addColorStop(0, '#ffeedc00');
-  shade.addColorStop(0.77, '#311a2621');
-  shade.addColorStop(1, '#230e256e');
-  rect(-17, -17, 34, 34, shade);
-
-  // Concentric decoration, with a continuous bright edge at the gameplay limit.
-  ctx.save();
-  ctx.globalAlpha = greece ? 0.55 : 0.48;
-  ring(5.2, p.joints, 0.48);
-  ring(4.98, p.brass, 0.045);
-  ring(5.43, p.brass, 0.055);
-  ring(8.75, p.brass, 0.035);
-  ring(14.95, p.joints, 1.05);
-  ring(15.01, p.accent, 0.66);
-  for (const r of [14.4, 14.63, 15.39]) ring(r, p.brass, 0.065);
-  for (let i = 0; i < 96; i++) {
-    ctx.rotate(TAU / 96);
-    const motif = greece
-      ? [
-          [-0.5, 14.79],
-          [0.33, 14.79],
-          [0.33, 15.19],
-          [-0.25, 15.19],
-          [-0.25, 15],
-          [0.1, 15],
-        ]
-      : kyoto
-        ? [
-            [-0.5, 14.82],
-            [0, 15.22],
-            [0.5, 14.82],
-            [-0.5, 14.82],
-          ]
-        : [
-            [-0.5, 14.8],
-            [-0.22, 14.8],
-            [-0.22, 15.2],
-            [0.22, 15.2],
-            [0.22, 14.8],
-            [0.5, 14.8],
-          ];
-    line(motif, p.brass, 0.076);
-    line(
-      [
-        [0, 5.02],
-        [0, 5.35],
-      ],
-      p.brass,
-      i % 4 ? 0.035 : 0.105,
-    );
-  }
-  ctx.globalAlpha = 0.33;
-  for (let i = 0; i < 12; i++) {
-    ctx.rotate(TAU / 12);
-    line(
-      [
-        [0, 0.84],
-        [-0.58, 2.53],
-        [0, 4.65],
-        [0.58, 2.53],
-        [0, 0.84],
-      ],
-      p.brass,
-      0.09,
-    );
-    line(
-      [
-        [0, 2.53],
-        [0, 4.6],
-      ],
-      p.brass,
-      0.065,
-    );
-    line(
-      [
-        [0, 5.6],
-        [0, 8.75],
-        [-0.22, 9.08],
-        [0, 9.5],
-        [0.22, 9.08],
-        [0, 8.75],
-      ],
-      p.brass,
-      0.05,
-    );
-  }
-  ring(0.82, p.brass, 0.08);
-  ctx.restore();
-  ring(15.87, kyoto ? '#ff642e' : p.accent, 0.28);
-  ring(16, p.brass, 0.1);
-  ring(15.7, p.brass, 0.05);
-  for (let i = 0; i < 770; i++) {
-    ctx.save();
-    ctx.rotate(rand() * TAU);
-    ctx.translate(0, 16 * Math.pow(rand(), 0.25));
-    ctx.rotate(rand() * TAU);
-    const size = 0.03 + rand() * 0.1;
-    rect(-size, 0.035, size * 2, size * 0.65, '#271c2955');
-    rect(
-      -size,
-      0,
-      size * 2,
-      size * 0.58,
-      pick(
-        kyoto ? ['#ea4a19', '#cf4722', '#ff9732', '#972534'] : ['#eee3ba', '#796248', '#dcaa44', '#bca065'],
-      ),
-    );
-    ctx.restore();
-  }
-  const map = new T.CanvasTexture(surface);
-  map.colorSpace = T.SRGBColorSpace;
-  map.anisotropy = 4;
-  const disk = new T.Mesh(new T.CircleGeometry(16.72, 112), new T.MeshLambertMaterial({ map }));
-  disk.rotation.x = -Math.PI / 2;
-  scene.add(disk);
-}
-
-function batch(T, scene, luminous) {
-  let positions = [],
-    colors = [];
-  const color = new T.Color();
-  function face(c, a, b, d, e) {
-    color.set(c);
-    positions.push(...a, ...b, ...d);
-    if (e) positions.push(...a, ...d, ...e);
-    for (let i = 0; i < (e ? 6 : 3); i++) colors.push(color.r, color.g, color.b);
-  }
-  function bake() {
-    const g = new T.BufferGeometry();
-    g.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
-    g.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
-    if (!luminous) g.computeVertexNormals();
-    const Material = luminous ? T.MeshBasicMaterial : T.MeshLambertMaterial;
-    scene.add(new T.Mesh(g, new Material({ vertexColors: true, side: T.DoubleSide })));
-    positions = colors = null;
-  }
-  return { face, bake };
-}
-
-function lagoon(T, scene, jade) {
-  const water = new T.Mesh(
-    new T.PlaneGeometry(250, 225),
-    new T.ShaderMaterial({
-      uniforms: {
-        t: { value: 0 },
-        deep: { value: new T.Color(jade ? 0x06625e : 0x086ca1) },
-        shallow: { value: new T.Color(jade ? 0x32b493 : 0x3bd4d1) },
-      },
-      vertexShader: `
-      varying vec3 pos;
-      void main() {
-        vec4 wp = modelMatrix * vec4(position, 1.);
-        pos = wp.xyz;
-        gl_Position = projectionMatrix * viewMatrix * wp;
-      }`,
-      fragmentShader: `
-      varying vec3 pos;
-      uniform float t;
-      uniform vec3 shallow, deep;
-      void main() {
-        float d = length(pos.xz);
-        float rip = sin(3.*pos.z + sin(.74*pos.x + t) + t) + .5*sin(5.4*pos.z + .4*pos.x - 2.*t);
-        vec3 col = mix(shallow, deep, smoothstep(15., 41., d) + .09*rip);
-        col += vec3(.49,.67,.55) * smoothstep(1.32, 1.49, rip);
-        col = mix(col, vec3(.58,.8,.82), smoothstep(43.,110.,d));
-        gl_FragColor = vec4(col,1.);
-        #include <colorspace_fragment>
-      }`,
-    }),
-  );
-  water.rotation.x = -Math.PI / 2;
-  water.position.y = -1.12;
-  scene.add(water);
-  return (t) => {
-    water.material.uniforms.t.value = t;
-  };
-}
-
-// The individual flame silhouettes share one geometry. A second, softer edge
-// inside each quad gives the glow, without adding point lights per flame.
-function firelight(T, scene, sites, rand) {
-  const positions = [],
-    offsets = [],
-    uv = [];
-  for (const [x, y, z, scale] of sites) {
-    const w = scale * (0.55 + rand() * 0.4),
-      h = scale * (1.1 + 0.55 * rand());
-    const phase = 24 * rand();
-    for (const [s, t] of [
-      [-1, 0],
-      [1, 0],
-      [-1, 1],
-      [-1, 1],
-      [1, 0],
-      [1, 1],
-    ]) {
-      positions.push(x, y, z);
-      offsets.push(w, h, phase);
-      uv.push(s, t);
-    }
-  }
-  const g = new T.BufferGeometry();
-  g.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
-  g.setAttribute('offsets', new T.Float32BufferAttribute(offsets, 3));
-  g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
-  const material = new T.ShaderMaterial({
-    uniforms: { t: { value: 0 } },
-    transparent: true,
-    depthWrite: false,
-    vertexShader: `
-      uniform float t;
-      attribute vec3 offsets;
-      varying vec2 coords;
-      varying float phase;
-      void main() {
-        coords = uv;
-        phase = t*4. + offsets.z;
-        vec3 p = position;
-        p.x += offsets.x*(uv.x + uv.y*(.24*sin(phase) + .14));
-        p.y += offsets.y*(uv.y*(.83 + .16*sin(phase*1.7)) - .06);
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(p,1.);
-      }`,
-    fragmentShader: `
-      varying vec2 coords;
-      varying float phase;
-      void main() {
-        float y = coords.y;
-        float d = abs(coords.x + .12*sin(phase + 7.*y) + .09*sin(15.*y - phase));
-        float edge = d + pow(y,1.6);
-        float core = 1.-smoothstep(.22,.45,edge);
-        float alpha = .78*(1.-smoothstep(.38,.5,edge)) + .22*(1.-smoothstep(.45,1.,edge));
-        vec3 c = mix(vec3(1.,.051,.008), vec3(1.,.85,.15), core * (1.-y));
-        gl_FragColor = vec4(c,alpha*smoothstep(.0,.09,y));
-        #include <colorspace_fragment>
-      }`,
-  });
-  const fire = new T.Mesh(g, material);
-  fire.renderOrder = 1;
-  scene.add(fire);
-  return (t) => {
-    material.uniforms.t.value = t;
-  };
-}
 
 export function makeWorld(THREE, scene, biome = 'kyoto') {
   const T = THREE;
@@ -451,73 +62,35 @@ export function makeWorld(THREE, scene, biome = 'kyoto') {
   const select = (list) => list[Math.floor(rand() * list.length)];
   const update = [];
   scene.background = new T.Color(p.horizon);
-  scene.fog = new T.Fog(p.haze, 21, 88);
-  scene.add(new T.HemisphereLight(p.fill, p.bounce, 1.65));
-  const key = new T.DirectionalLight(p.sunlight, 2.05);
-  key.position.set(-8, 10, 5);
-  const rim = new T.DirectionalLight(p.horizon, 1.33);
-  rim.position.set(6, 5, -8);
-  scene.add(key, rim);
-  skyDome(T, scene, p);
-  courtyard(T, scene, biome, p, rand);
-  if (!kyoto) update.push(lagoon(T, scene, !greece));
-  const solid = batch(T, scene, false),
-    bright = batch(T, scene, true);
+  const noise = weatherMap(T, seededRandom(839224));
+  scene.fog = new T.Fog(p.haze, kyoto ? 16 : 20, kyoto ? 90 : 104);
+  scene.add(new T.HemisphereLight(p.fill, p.bounce, kyoto ? 1.13 : 1.33));
+  const key = new T.DirectionalLight(p.sunlight, kyoto ? 3.06 : greece ? 3.63 : 3.45);
+  key.name = 'sun';
+  if (kyoto) key.position.set(-14, 14, -13);
+  else if (greece) key.position.set(13, 15, -11);
+  else key.position.set(-14, 16, -14);
+  const fill = new T.DirectionalLight(kyoto ? 0xffe3c9 : 0xfff2d7, kyoto ? 1.08 : 1.2);
+  fill.position.set(greece ? -5 : 7, 5, 9);
+  scene.add(key, fill);
+  update.push(skyDome(T, scene, p, noise));
+  courtyard(T, scene, biome);
+  if (!kyoto) update.push(lagoon(T, scene, !greece, p, noise));
+  const solid = batch(T, scene, false, noise, kyoto),
+    bright = batch(T, scene, true, noise, kyoto);
   const { face } = solid;
+  const wind = { value: 0 };
+  const flags = batch(T, scene, false, noise, kyoto, wind);
+  update.push((t) => (wind.value = t));
+  const foliage = nursery(T, scene, biome, seededRandom(96318));
   const directions = [-1, 1];
-  function box(x, y, z, w, h, d, c, draw = face) {
-    const x0 = x - w / 2,
-      x1 = x + w / 2;
-    const y0 = y - h / 2,
-      y1 = y + h / 2;
-    const z0 = z - d / 2,
-      z1 = z + d / 2;
-    const a = [x0, y0, z0],
-      b = [x1, y0, z0],
-      e = [x1, y0, z1],
-      f = [x0, y0, z1];
-    const l = [x0, y1, z0],
-      m = [x1, y1, z0],
-      n = [x1, y1, z1],
-      o = [x0, y1, z1];
-    draw(c, o, n, m, l);
-    draw(c, a, b, e, f);
-    draw(c, f, e, n, o);
-    draw(c, b, a, l, m);
-    draw(c, e, b, m, n);
-    draw(c, a, f, o, l);
-  }
-  function post(x, y, z, r, top, h, c, sides = 8, dx = 0, dz = 0) {
-    for (let i = 0; i < sides; i++) {
-      const v = (TAU * i) / sides,
-        w = (TAU * (i + 1)) / sides;
-      const a = [x + r * sin(v), y, z + r * cos(v)],
-        b = [x + r * sin(w), y, z + r * cos(w)];
-      const u = [x + dx + top * sin(v), y + h, z + dz + top * cos(v)];
-      const t = [x + dx + top * sin(w), y + h, z + dz + top * cos(w)];
-      if (top) {
-        face(c, a, b, t, u);
-        face(c, u, t, [x + dx, y + h, z + dz]);
-      } else face(c, a, b, u);
-    }
-  }
-  // Irregular faceted crown or boulder, built from two offset rings.
-  function rock(x, y, z, w, h, d, tint) {
-    const a = [],
-      b = [];
-    for (let i = 0; i < 7; i++) {
-      const u = (i * TAU) / 7,
-        r = 0.7 + rand() * 0.34;
-      a.push([x + w * r * sin(u), y - h * rand() * 0.27, z + d * r * cos(u)]);
-      b.push([x + w * 0.68 * sin(u + 0.3), y + h * (0.26 + rand() * 0.36), z + d * 0.68 * cos(u + 0.3)]);
-    }
-    for (let i = 0; i < 7; i++) {
-      const j = (i + 1) % 7;
-      face(tint, a[i], a[j], b[j], b[i]);
-      face(tint, b[i], b[j], [x + 0.15 * w, y + 0.82 * h, z]);
-      face(tint, a[j], a[i], [x, y - 0.51 * h, z]);
-    }
-  }
+  const { box, post, rock, pennant, undergrowth, masonry, palm, boat } = props(
+    face,
+    flags,
+    foliage,
+    rand,
+    kyoto,
+  );
   function shade(x, z, w, d, y = -0.025) {
     for (let i = 0; i < 10; i++) {
       const a = (i * TAU) / 10,
@@ -533,16 +106,48 @@ export function makeWorld(THREE, scene, biome = 'kyoto') {
   function flight(x, z, y, width, count, rise, run, color) {
     for (let i = 0; i < count; i++) {
       box(x, y + ((i + 1) * rise) / 2, z - i * run, width, (i + 1) * rise, run + 0.012, color);
+      box(
+        x,
+        y + (i + 0.089) * rise,
+        z - i * run + run * 0.5 + 0.013,
+        width,
+        rise * 0.18,
+        0.023,
+        kyoto ? 0x291b20 : 0x90715a,
+      );
+      for (const side of directions)
+        box(
+          x + side * (width * 0.5 - 0.12),
+          y + (i + 0.51) * rise,
+          z - i * run + run * 0.5 + 0.024,
+          0.24,
+          rise,
+          0.025,
+          kyoto ? 0x362431 : 0x987659,
+        );
     }
   }
-  // Distant folded hills, kept low beside the sun.
-  for (let layer = 0; layer < 2; layer++) {
-    for (let i = -11; i <= 11; i++) {
-      const x = i * 7.8;
-      const z = -65 + layer * 19 - rand() * 4;
-      const sunGap = Math.abs(x + z * p.sun[0]) < 14;
-      const h = (sunGap ? 5.7 : 8.5 + rand() * 7.7) - layer * 4;
-      post(x, -4, z, 10 + rand() * 12, 1 + rand() * 2.1, h + 4, layer ? p.near : p.far, 7, rand() * 10 - 5);
+  // Nested ridges with fractal silhouettes, and broken crests beyond the water.
+  for (let layer = 0; layer < 3; layer++) {
+    const rows = [];
+    let height = 0;
+    for (let i = 0; i <= 270; i++) {
+      const a = (i / 270 - 0.5) * Math.PI * 1.76;
+      const rad = 82 - 9 * layer + sin(13 * a) * 3 + rand() * 1.3;
+      const sunGap = Math.exp(-35 * (a - Math.atan(p.sun[0])) ** 2);
+      height = 0.78 * height + (rand() - 0.5) * 1.56;
+      const peak =
+        Math.sin(a * 8 + layer * 23) + 0.57 * sin(a * 17 + layer * 3) + 0.27 * sin(a * 28 + layer * 5);
+      let h = (16 - layer * 4 + peak * 3.36 + height) * (1 - 0.74 * sunGap) * (greece ? 0.84 : 1);
+      if (!kyoto && !greece && layer === 0) h += Math.max(0, 14 - 29 * Math.abs(a - 0.44));
+      const line = (r, y) => [sin(a) * r, y, -cos(a) * r];
+      rows.push([line(rad - 12, -2), line(rad - 5, h * 0.62), line(rad, h)]);
+      if (i > 0) {
+        const prev = rows[i - 1],
+          curr = rows[i];
+        face(p.near, prev[0], curr[0], curr[1], prev[1]);
+        face(layer ? p.near : p.far, prev[1], curr[1], curr[2], prev[2]);
+      }
     }
   }
   post(0, -1.9, 0, 16.75, 16.75, 1.865, p.base, 112);
@@ -560,56 +165,47 @@ export function makeWorld(THREE, scene, biome = 'kyoto') {
         select([p.base, p.trim, 0x766458]),
       );
   }
-  function pennant(x, z, h, ground, cloth, border) {
-    const y = h + ground;
-    post(x, ground, z, 0.075, 0.065, h + 0.15, 0x50281d, 6);
-    box(x + 0.5, y, z, 1.33, 0.095, 0.095, 0x6c3c25);
-    box(x + 0.56, y - 1.46, z, 0.93, 2.83, 0.055, cloth);
-    for (const k of [-2.58, -0.25]) box(x + 0.56, y + k, z + 0.04, 0.93, 0.076, 0.03, border);
-    for (let i = 0; i < 3; i++) {
-      const cy = y - 0.89 - i * 0.51;
-      face(
-        border,
-        [x + 0.56, cy - 0.21, z + 0.04],
-        [x + 0.79, cy, z + 0.04],
-        [x + 0.56, cy + 0.21, z + 0.04],
-        [x + 0.33, cy, z + 0.04],
-      );
-    }
-    post(x, y + 0.12, z, 0.12, 0, 0.27, border);
-  }
   const fires = [];
   function maple(x, z, h) {
     const wood = 0x472029;
     shade(x, z, 2.7, 1.4);
-    post(x, -0.09, z, 0.38, 0.17, h * 0.78, wood, 7, 0.42);
-    for (let i = 0; i < 7; i++) {
-      const a = (i * TAU) / 7;
-      const length = h * (0.2 + rand() * 0.23);
-      const dx = sin(a) * length,
-        dz = cos(a) * length;
-      const y = h * (0.54 + rand() * 0.28);
-      post(x + 0.18, h * 0.33, z, 0.152, 0.095, y - h * 0.33, wood, 6, dx, dz);
-      const tint = select([0xbc2034, 0xbf3729, 0xe24c15, 0x8b1638]);
-      rock(x + dx, y, z + dz, h * 0.36, h * 0.29, h * 0.28, tint);
-      rock(
-        x + dx * 0.88,
-        y + h * 0.11,
-        z + dz,
-        h * 0.28,
-        h * 0.21,
-        h * 0.22,
-        select([0xe93421, 0xf37226, 0xd63819]),
-      );
+    function branch(bx, by, bz, height, angle, radius, length, steps) {
+      const dx = sin(angle) * length,
+        dz = cos(angle) * length;
+      post(bx, by, bz, radius, radius * 0.63, height, wood, steps > 1 ? 6 : 4, dx, dz);
+      const ex = bx + dx,
+        ey = by + height,
+        ez = bz + dz;
+      if (steps === 0) {
+        foliage.crown(ex, ey, ez, h * 0.17, 4);
+        return;
+      }
+      for (let i = 0; i < (steps > 1 ? 3 : 2); i++) {
+        const dir = angle + (i - 1) * 1.24 + rand() * 1.5;
+        branch(
+          ex,
+          ey,
+          ez,
+          height * (0.51 + rand() * 0.39),
+          dir,
+          radius * 0.54,
+          h * (0.079 + rand() * 0.13),
+          steps - 1,
+        );
+      }
     }
-    rock(x + 0.4, h * 0.88, z, h * 0.4, h * 0.25, h * 0.35, 0xd92d19);
+    post(x, -0.09, z, 0.38, 0.21, h * 0.4, wood, 8, 0.42);
+    for (let i = 0; i < 6; i++) {
+      const a = (i * TAU) / 6;
+      branch(x + 0.42, h * 0.38, z, h * (0.145 + rand() * 0.19), a, 0.163, h * (0.05 + rand() * 0.16), 2);
+    }
   }
   // Tiled eaves with swept corners. Each roof is assembled from the two
   // sloping halves, their fascia, ridgeline and gold end caps.
   function eaves(x, y, z, w, d, h) {
-    const roof = 0x292338,
-      trim = 0xbb702b;
-    const segments = 20;
+    const roof = 0x30313a,
+      trim = 0x9b7346;
+    const segments = Math.ceil(w / 0.32);
     const edge = (u, side, drop = 0) => [
       x + (u * w) / 2,
       y + Math.pow(u, 4) * h * 0.43 - drop,
@@ -622,7 +218,17 @@ export function makeWorld(THREE, scene, biome = 'kyoto') {
           v = (2 * (i + 1)) / segments - 1;
         const a = edge(u, s),
           b = edge(v, s);
-        face(i % 2 ? roof : 0x34293c, a, b, ridge(v), ridge(u));
+        face(i % 2 ? roof : 0x30252c, a, b, ridge(v), ridge(u));
+        const tip = u + 0.065 / w;
+        face(0x706057, edge(u, s, -0.047), edge(tip, s, -0.002), ridge(tip), ridge(u));
+        const [ex, ey, ez] = a;
+        face(
+          0xbb8c54,
+          [ex - 0.05, ey - 0.062, ez + 0.03],
+          [ex, ey + 0.007, ez + 0.03],
+          [ex + 0.05, ey - 0.062, ez + 0.03],
+          [ex, ey - 0.12, ez + 0.03],
+        );
         face(trim, a, b, edge(v, s, 0.11), edge(u, s, 0.11));
         face(0x4a1425, edge(u, s, 0.11), edge(v, s, 0.11), edge(v, s, 0.28), edge(u, s, 0.28));
       }
@@ -633,9 +239,9 @@ export function makeWorld(THREE, scene, biome = 'kyoto') {
     box(x, y + h + 0.12, z, w * 0.75, 0.065, 0.23, trim);
   }
   function temple(x, z, width, levels, base) {
-    const red = 0xa22321,
-      wood = 0x602237,
-      trim = 0xefad50;
+    const red = 0x7b3224,
+      wood = 0x432b25,
+      trim = 0xad7543;
     box(x, 0.38, z, width + 1.9, 1.05, 6, 0x604052);
     for (let n = 0; n < levels; n++) {
       const w = width * Math.pow(0.76, n);
@@ -646,7 +252,7 @@ export function makeWorld(THREE, scene, biome = 'kyoto') {
       box(x, y + 1.5, z, w, 3, depth, wood);
       box(x, y + 0.12, z, w + 1.14, 0.36, depth + 0.95, red);
       box(x, y + 0.3, z, w + 1.14, 0.087, depth + 0.95, trim);
-      box(x, y + 1.54, front + 0.02, w - 0.18, 1.85, 0.055, 0xff9e39, bright.face);
+      box(x, y + 1.54, front + 0.02, w - 0.18, 1.85, 0.055, 0xf67a25, bright.face);
       for (let j = 0; j <= num; j++) {
         const a = x - w / 2 + (w * j) / num;
         box(a, y + 1.58, front + 0.18, 0.23, 2.9, 0.29, red);
@@ -659,10 +265,33 @@ export function makeWorld(THREE, scene, biome = 'kyoto') {
       }
       for (const yy of [1.17, 1.93, 2.46]) box(x, y + yy, front + 0.09, w, 0.062, 0.08, wood);
       box(x, y + 2.95, z, w + 0.9, 0.32, depth + 0.85, 0x7c2023);
+      const railZ = front + 0.704;
+      for (const side of directions) {
+        const span = n > 0 ? w * 0.5 - 0.16 : w * 0.29;
+        const cx = x + side * (w * 0.5 - span * 0.5);
+        for (const k of [0.61, 1.02]) box(cx, y + k, railZ, span, 0.075, 0.097, red);
+        for (let j = 0; j <= Math.ceil(span / 0.71); j++) {
+          const ox = cx - span / 2 + (j * span) / Math.ceil(span / 0.71);
+          box(ox, y + 0.71, railZ, 0.086, 0.85, 0.11, red);
+          box(ox, y + 1.135, railZ, 0.109, 0.075, 0.15, trim);
+        }
+      }
+      for (let j = 0; j < num; j++) {
+        const cx = x - w / 2 + ((j + 0.5) * w) / num;
+        box(cx, y + 2.67, front + 0.29, w / num - 0.26, 0.13, 0.18, wood);
+        for (const side of directions) {
+          const ox = cx + ((side * w) / num) * 0.42;
+          box(ox, y + 2.82, front + 0.49, 0.35, 0.18, 0.55, red);
+          box(ox, y + 2.938, front + 0.57, 0.47, 0.097, 0.63, trim);
+        }
+      }
       eaves(x, y + 3.22, z, w + 3, depth + 2.5, n === levels - 1 ? 2.28 : 1.42);
       if (n === 0) {
         box(x, y + 1.56, front + 0.18, 2.25, 2.45, 0.22, 0x391529);
         box(x, y + 1.55, front + 0.34, 0.08, 2.45, 0.12, red);
+        for (let i = -5; i <= 5; i++) box(x + i * 0.19, y + 1.56, front + 0.303, 0.026, 2.45, 0.022, wood);
+        for (const k of [0.63, 1.57, 2.42]) box(x, y + k, front + 0.33, 2.26, 0.107, 0.094, wood);
+        for (const s of directions) box(x + s * 0.16, y + 1.36, front + 0.351, 0.073, 0.2, 0.07, trim);
         for (const s of directions) {
           box(x + s * 1.17, y + 1.58, front + 0.36, 0.19, 2.64, 0.18, red);
           box(x + s * 1.93, y + 2.21, front + 0.56, 0.43, 0.74, 0.46, 0xff6422, bright.face);
@@ -679,7 +308,7 @@ export function makeWorld(THREE, scene, biome = 'kyoto') {
   }
 
   if (kyoto) {
-    box(0, -0.64, 0, 108, 1.19, 108, 0x623c46);
+    box(0, -0.64, 0, 108, 1.19, 108, 0x46332d);
     temple(0, -23.1, 15.8, 2, 0.89);
     for (const s of directions) {
       temple(s * 23, -29, 11.8, 2, 0.8);
@@ -688,9 +317,25 @@ export function makeWorld(THREE, scene, biome = 'kyoto') {
       maple(s * 20.36, -7.3, 6.9);
       maple(s * 24, -2.4, 8);
       maple(s * 27.2, -19, 7.3);
+      for (let i = 0; i < 5; i++) {
+        const a = 0.39 + i * 0.23;
+        undergrowth(s * 18.56 * sin(a), -0.058, -18.56 * cos(a), 1.18);
+      }
+      for (let i = 0; i < 8; i++) {
+        const x = s * (4.8 + rand() * 12.6);
+        const z = -19.3 + rand() * 1.71;
+        post(x, -0.012, z, 0.14, 0.126, 0.28 + rand() * 0.43, 0x352328, 5, s * (1 + rand() * 0.86), 0.52);
+      }
+      for (let i = 0; i < 12; i++) {
+        const x = s * (3 + i * 4),
+          z = -42 - rand() * 5;
+        const h = 4 + rand() * 6;
+        box(x, h * 0.5, z, 5.28, h, 4, 0x542734);
+        eaves(x, h, z, 5.8, 5.04, 1.66);
+      }
       for (let i = 0; i < 14; i++) {
         const z = 4 - i * 1.8;
-        box(s * 22, 1.14, z, 1, 2.46, 1.84, 0xb57661);
+        box(s * 22, 1.14, z, 1, 2.46, 1.84, 0x956954);
         box(s * 22, 2.52, z, 1.75, 0.36, 1.84, 0x2e1d35);
         box(s * 21.44, 1.1, z, 0.26, 2.7, 0.26, 0x4a2231);
         box(s * 21.44, 0.32, z, 0.23, 0.67, 1.8, 0x463147);
@@ -735,17 +380,39 @@ export function makeWorld(THREE, scene, biome = 'kyoto') {
         [x + 0.06, -0.02, z + 0.16],
       );
     }
-    update.push(firelight(T, scene, fires, rand));
+    update.push(firelight(T, scene, fires, rand, noise));
   }
 
   function column(x, z, y, h, full) {
     const ivory = 0xeedfc0;
     box(x, y + 0.18, z, 1.4, 0.36, 1.4, 0xafa181);
     post(x, y + 0.36, z, 0.65, 0.6, 0.21, ivory, 12);
-    post(x, y + 0.55, z, 0.54, 0.43, h - 0.55, ivory, 16);
+    const channels = 28;
+    for (let i = 0; i < channels; i++) {
+      const a = (TAU * i) / channels,
+        b = (TAU * (i + 1)) / channels;
+      const ra = i % 2 ? 0.49 : 0.55,
+        rb = i % 2 ? 0.55 : 0.49;
+      const tip = i % 2 ? 0.4 : 0.432,
+        end = i % 2 ? 0.432 : 0.4;
+      face(
+        ivory,
+        [x + ra * sin(a), y + 0.55, z + ra * cos(a)],
+        [x + rb * sin(b), y + 0.55, z + rb * cos(b)],
+        [x + end * sin(b), y + h, z + end * cos(b)],
+        [x + tip * sin(a), y + h, z + tip * cos(a)],
+      );
+    }
+    for (let i = 1; i < Math.floor(h); i++) {
+      const r = 0.558 - (0.108 * i) / h;
+      post(x, y + i, z, r, r, 0.023, 0x918676, 16);
+    }
+    post(x, y + 0.395, z, 0.67, 0.61, 0.086, 0xb69974, 16);
     if (full) {
       post(x, y + h - 0.26, z, 0.46, 0.65, 0.31, 0xdab789, 12);
       box(x, y + h + 0.1, z, 1.28, 0.3, 1.28, ivory);
+      for (const k of [0.31, 0.395]) post(x, y + h - k, z, 0.48, 0.5, 0.055, 0xb69a73, 16);
+      post(x, y + h - 0.052, z, 0.64, 0.69, 0.075, 0xb69a73, 16);
     } else {
       box(x + 0.6, y + 0.11, z + 0.8, 0.83, 0.35, 0.67, ivory);
     }
@@ -756,6 +423,13 @@ export function makeWorld(THREE, scene, biome = 'kyoto') {
     box(x, y + 0.25, z, 15.72, 0.5, 8.65, white);
     box(x, y + 3.3, z, 12.3, 5.65, 4.5, 0x927569);
     box(x, y + 2.51, z + 2.28, 3.43, 4.33, 0.16, 0x34233d);
+    for (const s of directions) {
+      box(x + s * 1.83, y + 2.67, z + 2.46, 0.25, 4.53, 0.45, 0xcfaf79);
+      for (let i = 0; i < 5; i++)
+        box(x + s * (0.19 + 0.333 * i), y + 2.52, z + 2.38, 0.3, 4.32, 0.063, 0x4c322b);
+    }
+    for (const k of [1.31, 2.42, 3.95]) box(x, y + k, z + 2.435, 3.43, 0.17, 0.11, 0xab8349);
+    box(x, y + 4.93, z + 2.45, 4.4, 0.39, 0.38, 0xc5a680);
     for (let i = 0; i < 8; i++) column(x + 1.94 * (i - 3.5), z + 3.39, y + 0.51, 5.55, true);
     for (const s of directions) {
       for (let i = 0; i < 3; i++) column(x + s * 6.78, z + 1.13 - i * 2.26, y + 0.51, 5.55, true);
@@ -767,10 +441,35 @@ export function makeWorld(THREE, scene, biome = 'kyoto') {
     box(x, y + 7.43, z, 16, 0.29, 8.7, white);
     face(0xc28248, [x - 8, y + 7.57, z + 4.3], [x + 8, y + 7.57, z + 4.3], [x, y + 9.73, z + 4.3]);
     face(0x28587d, [x - 6.37, y + 7.68, z + 4.31], [x + 6.37, y + 7.68, z + 4.31], [x, y + 9.43, z + 4.31]);
+    for (let j = -17; j <= 17; j++) {
+      const a = x + j * 0.44;
+      box(a, y + 7.405, z + 4.38, 0.17, 0.214, 0.29, 0xe4c99e);
+      box(a, y + 6.78, z + 4.12, 0.24, 0.095, 0.22, 0xd6b485);
+    }
+    // Raised radial relief on the gable.
+    for (let j = 0; j < 32; j++) {
+      const a = (TAU * j) / 32,
+        b = a + 0.11;
+      const point = (r, a) => [x + r * cos(a), y + 8.49 + r * sin(a), z + 4.34];
+      face(0xcfa96d, point(0.28, a), point(0.63, a + 0.057), point(0.28, b));
+      face(0xdfbc7f, point(0.27, a), point(0.27, a + TAU / 32), point(0, 0));
+    }
+    for (const side of directions) {
+      for (let i = 0; i < 7; i++) {
+        const cx = x + side * (1 + i * 0.63),
+          rise = 0.78 - i * 0.097;
+        face(
+          0xc9af8c,
+          [cx - 0.24, y + 7.76, z + 4.325],
+          [cx + 0.2, y + 7.76, z + 4.325],
+          [cx, y + 7.76 + rise, z + 4.325],
+        );
+      }
+    }
     for (const s of directions) {
       const a = x + 8.38 * s;
       face(
-        0xc86842,
+        0x8c4537,
         [a, y + 7.53, z + 4.6],
         [a, y + 7.53, z - 4.6],
         [x, y + 9.76, z - 4.6],
@@ -786,42 +485,21 @@ export function makeWorld(THREE, scene, biome = 'kyoto') {
     }
   }
   function grove(x, z, h) {
-    post(x, -0.2, z, 0.21, 0.12, h * 0.46, 0x5a3b2c);
-    for (let i = 0; i < 3; i++) {
-      const y = (0.29 + i * 0.17) * h;
-      post(x, y, z, h * (0.18 - i * 0.031), 0.02, h * 0.5, select([0x24574e, 0x477343, 0x275840]));
+    post(x, -0.95, z, 0.21, 0.05, h * 1.04 + 0.79, 0x4a3526);
+    for (let i = 0; i < 7; i++) {
+      const y = (0.22 + i * 0.12) * h;
+      foliage.crown(x, y, z, h * (0.166 - i * 0.015), 7);
     }
   }
-  function boat(x, z, size) {
-    const w = size * 3.87;
-    box(x, -0.72, z, w, 0.77 * size, size, 0x8c402b);
-    for (const s of directions) {
-      face(
-        0x8c402b,
-        [x + s * w * 0.5, -1, z + size * 0.5],
-        [x + s * w * 0.5, -0.4, z + size * 0.5],
-        [x + s * w * 0.8, 0.1, z + size * 0.5],
-      );
-    }
-    box(x, size * 1.5 - 1, z, 0.1, size * 3.55, 0.1, 0x76412c);
-    for (let i = 0; i < 5; i++) {
-      const a = x + size * (i * 0.68 - 1.6),
-        b = a + size * 0.68;
-      face(
-        i === 2 ? 0xd34f3c : 0xfff4cd,
-        [a, -1 + size * 0.85, z + 0.23],
-        [b, -1 + size * 0.85, z + 0.23],
-        [b + 0.14, -1 + size * 3.21, z],
-        [a + 0.14, -1 + size * 3.21, z],
-      );
-    }
-  }
+
   if (greece) {
     box(-5, -0.94, -25, 24, 2.4, 12, 0x978770);
     box(-5, 0.26, -25, 24, 0.15, 12, 0xdebc87);
     sanctuary(-5, -25, 0.59);
     flight(-5, -17.1, -1.18, 15.7, 10, 0.23, 0.42, 0xdcc7a7);
+    masonry(-5, -1.13, -18.98, 24.21, 1.37, 0xad996e, [0x8c7563, 0x9b8768, 0x756658]);
     boat(11, -31, 1.29);
+    boat(20, -43, 0.94);
     boat(27, -37, 1.95);
     boat(-33, -38, 1.7);
     for (const s of directions) {
@@ -847,6 +525,10 @@ export function makeWorld(THREE, scene, biome = 'kyoto') {
       }
       for (let i = 0; i < 6; i++) grove(s * (18.4 + rand() * 1.54), -i * 4, rand() * 3 + 5.41);
       pennant(s * 14 - 0.43, -12.21, 4.39, 0, 0x105486, 0xeab349);
+      for (let i = 0; i < 7; i++) {
+        const a = 0.48 + i * 0.16;
+        undergrowth(s * 17.77 * sin(a), -0.23, -17.77 * cos(a), 0.91);
+      }
     }
     for (let i = 0; i < 11; i++) {
       rock(
@@ -861,27 +543,13 @@ export function makeWorld(THREE, scene, biome = 'kyoto') {
       grove(-15 - rand() * 11, -20 - rand() * 7, 8 + rand() * 2);
     }
   }
-  function palm(x, z, h) {
-    const dx = rand() * 1.45 - 0.72;
-    post(x, -0.18, z, 0.31, 0.14, h, 0x865534, 7, dx);
-    for (let i = 0; i < 11; i++) {
-      const a = (i * TAU) / 11,
-        length = h * (0.34 + 0.28 * rand());
-      const crown = [x + dx, h - 0.2, z];
-      const mid = [x + dx + length * 0.56 * sin(a), h + rand() * 0.89, z + length * 0.56 * cos(a)];
-      const tip = [x + dx + length * sin(a), h - rand() * 1.54, z + length * cos(a)];
-      for (const s of directions) {
-        const edge = [mid[0] + s * 0.42 * cos(a), mid[1] - 0.31, mid[2] - s * 0.42 * sin(a)];
-        face(s > 0 ? 0x4b963e : 0x237658, crown, edge, tip, mid);
-      }
-    }
-  }
   function pyramid(x, z, y, steps) {
     const w = steps * 2.48;
     for (let i = 0; i < steps; i++) {
       const d = w - i * 1.37;
       const level = y + i * 1.075;
-      box(x, level + 0.49, z, d, 1.06, d, 0xb79169);
+      box(x, level + 0.49, z, d, 1.06, d, 0x5e4d42);
+      masonry(x, level, z + d * 0.5, d, 0.83, null, [0xaa8965, 0xa17c56, 0x937550, 0xb79169]);
       box(x, level + 0.95, z, d + 0.36, 0.27, d + 0.36, 0xefce91);
       box(x, level + 0.68, z, d + 0.15, 0.22, d + 0.15, 0x944131);
     }
@@ -899,7 +567,7 @@ export function makeWorld(THREE, scene, biome = 'kyoto') {
       face(0xf7cd8a, a, b, c, d);
       face(0xae5532, b, [b[0], y, z1], [c[0], y, z2], c);
       face(0xae5532, a, [a[0], y, z1], [d[0], y, z2], d);
-      box(x1, y + 0.52, z1, 0.76, 1, 0.73, 0x176664);
+      box(x1, y + 0.52, z1, 0.76, 1, 0.73, 0x224547);
     }
     for (const s of directions) {
       const x1 = x + s * (steps > 4 ? 1.87 : 1.46);
@@ -910,6 +578,12 @@ export function makeWorld(THREE, scene, biome = 'kyoto') {
       box(x1, summit + 2.76, z, 3.07, 0.67, 3.18, hue);
       box(x1, summit + 3.18, z, 3.49, 0.29, 3.44, 0xf2c87b);
       box(x1, summit + 3.49, z, 2.75, 0.36, 2.96, hue);
+      for (const u of directions) {
+        for (let j = 0; j < 5; j++)
+          box(x1 + u * 1.09, summit + 0.32 + 0.48 * j, z + 1.593, 0.219, 0.134, 0.076, 0xc2995a);
+        box(x1 + u * 0.82, summit + 1.19, z + 1.63, 0.151, 2.32, 0.19, 0xe6c898);
+      }
+      box(x1, summit + 2.31, z + 1.66, 1.87, 0.15, 0.19, 0xab824b);
       for (let i = -2; i <= 2; i++) {
         box(x1 + i * 0.56, summit + 2.79, z + 1.62, 0.25, 0.27, 0.11, 0xfbb83f);
         box(x1 + i * 0.56, summit + 3.89, z, 0.27, 0.55, 0.67, 0xfcdda0);
@@ -921,14 +595,22 @@ export function makeWorld(THREE, scene, biome = 'kyoto') {
     box(0, 0.14, -27, 22.26, 0.24, 19.18, 0xd7a56c);
     box(0, -0.47, -17.48, 8.94, 0.98, 1.97, 0x9b6444);
     pyramid(0, -26, 0.26, 6);
+    masonry(0, -1.12, -17.38, 22.18, 1.26, 0xc38556, [0x7b5043, 0x8c5f45, 0x70473e]);
     for (const s of directions) {
       box(s * 22, -0.65, -26, 14.62, 1.79, 13, 0x926145);
       pyramid(s * 22, -26, 0.3, 4);
+      masonry(s * 22, -1.12, -19.41, 14.66, 1.46, 0xbd966e, [0x8c5b3b, 0x85563b, 0x9b734a]);
+      palm(s * 9.36, -22.9, 5.02);
+      undergrowth(s * 9.49, 0.24, -19.25, 1.56);
+      pennant(s * 5.95 - 0.56, -18.16, 4.22, 0.26, s > 0 ? 0x90281b : 0x10524b, 0xd6a056);
+      for (let k = 0; k < 4; k++)
+        foliage.crown(s * (4.27 + rand() * 5), 0.58 + rand() * 0.22, -18.41, 1.03, 4);
       for (let i = 0; i < 4; i++) {
         const x = s * (21.42 + rand() * 1.52),
           z = -i * 5.45;
         rock(x, -0.69, z, 1.94, 1.12, 2.34, 0x577d4b);
         palm(x, z, 4.2 + rand() * 2.47);
+        undergrowth(x, -0.27, z, 1.44);
       }
       for (let i = 0; i < 4; i++) {
         const a = s * (0.44 + i * 0.311);
@@ -936,7 +618,14 @@ export function makeWorld(THREE, scene, biome = 'kyoto') {
           z = -17.68 * cos(a);
         const h = i % 2 ? 2.9 : 1.84;
         box(x, -0.46, z, 1.39, 1.55, 1.39, 0xa6683a);
-        box(x, h / 2, z, 1.04, h, 1.04, 0x186a60);
+        box(x, h / 2, z, 1.04, h, 1.04, 0x204f4d);
+        for (const side of directions) {
+          box(x + side * 0.362, h - 0.398, z + 0.54, 0.111, 0.62, 0.196, 0xc79f5f);
+          box(x + side * 0.17, h - 0.357, z + 0.67, 0.136, 0.107, 0.08, 0x252420);
+          box(x + side * 0.15, h - 0.79, z + 0.57, 0.12, 0.26, 0.21, 0xecd38c);
+        }
+        box(x, h - 0.53, z + 0.68, 0.17, 0.22, 0.16, 0x705135);
+        undergrowth(x - 0.6, -0.01, z - 0.32, 0.75);
         box(x, h - 0.42, z + 0.54, 0.58, 0.56, 0.21, 0xfac246);
         for (const y of [0.54, h]) box(x, y, z, 1.24, 0.27, 1.24, 0xe9b25d);
         box(x, h + 0.23, z, 1, 0.27, 1, 0xab402a);
@@ -946,13 +635,19 @@ export function makeWorld(THREE, scene, biome = 'kyoto') {
           z = -38 - rand() * 6;
         box(x, -0.32, z, 4.2, 2.34, 3.5, 0xd69d66);
         box(x, 1, z, 4.52, 0.37, 3.94, 0xb44326);
-        if (i % 3 === 0) palm(x, z, 4.9);
+        if (i % 3 === 0) {
+          post(x, 0.8, z, 0.12, 0.06, 1.47, 0x6b4a38);
+          foliage.crown(x, 2.31, z, 2.21, 5);
+        }
+        box(x, 0, z + 1.76, 1.21, 1.39, 0.19, 0x5d3b29);
       }
     }
   }
 
+  update.push(foliage.bake());
   solid.bake();
   if (kyoto) bright.bake();
+  flags.bake();
 
   // One dynamic point cloud for sparks or flecks of windblown pollen.
   const count = kyoto ? 224 : 78,
@@ -969,13 +664,23 @@ export function makeWorld(THREE, scene, biome = 'kyoto') {
     dust,
     new T.PointsMaterial({
       color: kyoto ? 0xffb847 : 0xfff2a4,
-      size: kyoto ? 0.112 : 0.073,
+      size: kyoto ? 0.23 : 0.133,
       transparent: true,
       opacity: kyoto ? 0.89 : 0.7,
       blending: T.AdditiveBlending,
       depthWrite: false,
     }),
   );
+  motes.material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <map_particle_fragment>',
+      `
+      vec2 xy=gl_PointCoord-.5;
+      float r=length(vec2(xy.x*1.33+xy.y*.28,xy.y));
+      diffuseColor.a*=(1.-smoothstep(.00,.5,r))*(1.-smoothstep(12.,22.,1./gl_FragCoord.w));
+      diffuseColor.rgb+=vec3(.55,.26,.05)*(1.-smoothstep(.0,.24,r));`,
+    );
+  };
   motes.frustumCulled = false;
   scene.add(motes);
   update.push((t) => {

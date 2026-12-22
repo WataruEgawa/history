@@ -14,16 +14,15 @@
     <link rel="manifest" href="../icons/site.webmanifest" />
     <link rel="stylesheet" href="../../style.css" />
     <script type="module" src="../../app.js"></script>
+    <script type="module" src="./notice.js"></script>
   </head>
   <body>
     <header>
       <div class="bar">
         <a class="brand" href="../../" aria-label="ゲームに戻る"
-          ><img src="../rose.svg" alt="" /><span
-            >ゲームに戻る<small>ECHOES OF WAR</small></span
-          ></a
+          ><img src="../rose.svg" alt="" /><span>ゲームに戻る<small>ECHOES OF WAR</small></span></a
         >
-        <nav aria-label="学び方">
+        <nav aria-label="地図と年表">
           <button data-icon="map" aria-current="page" id="home">世界地図</button>
           <button data-icon="list" id="chronology">年表</button>
           <button data-icon="quiz" id="quiz">クイズ</button>
@@ -55,6 +54,7 @@
           <div id="years"></div>
         </div>
       </section>
+      <section id="routes" aria-label="参戦できる戦い"></section>
       <div class="workspace">
         <section class="atlas" aria-label="出来事の地図">
           <div
@@ -108,7 +108,9 @@
             <button data-icon="minus" aria-label="縮小" title="縮小" id="out"></button>
             <button data-icon="fit" aria-label="世界全体を表示" title="世界全体を表示" id="fit"></button>
           </div>
-          <div class="legend"><span></span><b id="count"></b><em>国境は現代の目安</em></div>
+          <div class="legend">
+            <span></span><b id="count"></b><i class="key" id="flag-key"></i><em>国境は現代の目安</em>
+          </div>
         </section>
         <article class="detail" id="detail" aria-live="polite" aria-atomic="true"></article>
       </div>
@@ -121,6 +123,7 @@
         <div id="cards"></div>
       </section>
       <footer>
+        <button data-history-note>史実と創作</button>
         世界史アトラス　<span>国名・国境は現在の位置を示す目安です。挿絵はイメージです。</span>
         <a href="https://www.naturalearthdata.com/" rel="noopener noreferrer" target="_blank"
           >Natural Earth</a

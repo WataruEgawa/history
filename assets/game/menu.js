@@ -1,3 +1,5 @@
+import './notice.js';
+import { routes } from './routes.js';
 import { stages } from './battle.js';
 import { records } from './history.js';
 import { makeAudio } from './audio.js';
@@ -41,7 +43,20 @@ function save(k, v) {
     /* storage disabled */
   }
 }
-const requested = new URLSearchParams(location.search).get('stage') || load('stage');
+const query = new URLSearchParams(location.search);
+const requested = query.get('stage') || load('stage');
+const arriving = query.get('join') === '1' && stages.some((s) => s.id === query.get('stage'));
+const journal = (stage, tab = '') =>
+  './assets/game/atlas.html' + (tab ? '?route=' + tab : '') + '#' + stage.id;
+const illustration = (s) => './assets/game/' + (s.scene || s.biome) + '.webp';
+const chapter = (s) => routes.find((r) => r.stage === s);
+const order = routes.map((r) => stages.indexOf(r.stage));
+function browse(direction) {
+  const position = order.indexOf(index);
+  choose(order[(position + direction + order.length) % order.length]);
+}
+const qualityNames = { auto: '自動', high: '高画質', light: '軽量' };
+let quality = Object.hasOwn(qualityNames, load('quality')) ? load('quality') : 'auto';
 let index = Math.max(
   0,
   stages.findIndex((s) => s.id === requested),
@@ -88,29 +103,45 @@ function choose(i, manual = true) {
     sounds.play('click');
     history.replaceState(null, '', '?stage=' + s.id);
   }
+  $('title').dataset.stage = s.id;
+  $('title').classList.toggle('voyage', !!s.scene);
+  $('journey').href = journal(s, '1');
+  $('atlas').href = journal(s);
+  if (s.scene) {
+    let im = $('horizon');
+    if (!im) {
+      im = new Image();
+      im.id = 'horizon';
+      im.alt = '';
+      document.querySelector('.paintings').append(im);
+    }
+    im.src = illustration(s);
+  }
   [...document.querySelectorAll('.paintings img')].forEach((im, n) =>
-    im.classList.toggle('active', n === index),
+    im.classList.toggle('active', s.scene ? im.id === 'horizon' : n === index),
   );
   $('year').textContent = s.place + '　' + (s.era === 'BC' ? '紀元前' : '') + s.year + '年';
   $('place').textContent = s.title;
-  $('jewels').innerHTML = stages
+  $('place').classList.toggle('long', s.title.length >= 10);
+  $('jewels').innerHTML = routes
+    .map((r) => r.stage)
     .map(
       (e, n) =>
         '<button aria-label="' +
         e.title +
         '" class="' +
-        (n === index ? 'selected' : '') +
+        (e === s ? 'selected' : '') +
         '" aria-pressed="' +
-        (n === index) +
+        (e === s) +
         '"></button>',
     )
     .join('');
-  [...$('jewels').children].forEach((b, n) => (b.onclick = () => choose(n)));
+  [...$('jewels').children].forEach((b, n) => (b.onclick = () => choose(order[n])));
   $('best').textContent = load(s.id) ? 'BEST　' + Number(load(s.id)).toLocaleString() : '';
 }
 choose(index, false);
-$('prev').onclick = () => choose(index - 1);
-$('next').onclick = () => choose(index + 1);
+$('prev').onclick = () => browse(-1);
+$('next').onclick = () => browse(1);
 const modal = $('modal'),
   panel = $('panel');
 let onDismiss;
@@ -138,12 +169,13 @@ function popup(title, html, back) {
 const selectStage = () => {
   popup(
     '戦場選択',
-    stages
+    routes
+      .map((r) => r.stage)
       .map(
         (s) =>
-          '<button class="stage-row"><img src="./assets/game/' +
-          s.biome +
-          '.webp" alt=""><span><small>' +
+          '<button class="stage-row"><img loading="lazy" src="' +
+          illustration(s) +
+          '" alt=""><span><small>' +
           s.era +
           ' ' +
           s.year +
@@ -162,7 +194,7 @@ const selectStage = () => {
     (b, n) =>
       (b.onclick = () => {
         close();
-        choose(n);
+        choose(order[n]);
       }),
   );
 };
@@ -183,39 +215,59 @@ $('how').onclick = () => how();
 $('info').onclick = () => {
   const s = stages[index],
     r = records[s.biome];
+  const { event, battle, aftermath } = chapter(s);
+  const origin = stages.find((item) => item.biome === s.biome && !item.scene);
+  const context = s.scene
+    ? '<h3>時を渡る者　' +
+      r.hero +
+      '</h3><p>「' +
+      origin.title +
+      '」の時代から来た架空の主人公です。この地の人物や服装を再現したものではありません。</p><p>' +
+      r.outfit +
+      '</p>'
+    : '<h3>史実の人物　' +
+      r.person +
+      '</h3><p>' +
+      r.bio +
+      '</p><h3>操作人物　' +
+      r.hero +
+      '</h3><p>' +
+      r.outfit +
+      '</p>';
+  const encounters = [
+    '都に舞う火の粉から生まれた鬼。燃える角をかざし、足もとから炎の波を広げる。',
+    '海風が青銅に宿って生まれた巨牛。大地を震わせる衝撃が海岸を走る。',
+    '水面に映る月から現れた黒いジャガー。翡翠の光が強くなるほど、夜獣の動きは速くなる。',
+  ];
+  const sources = [...new Set([event.source, ...r.sources])];
   popup(
     '人物と史実',
     '<h3>' +
       s.title +
       '</h3><p>' +
-      r.setting +
-      '</p><h3>史実の人物　' +
-      r.person +
-      '</h3><p>' +
-      r.bio +
+      battle +
+      '</p><p>' +
+      aftermath +
       '</p>' +
-      '<h3>操作人物　' +
-      r.hero +
-      '</h3><p>' +
-      r.outfit +
-      '</p><p class="note">主人公は当時の人々をモデルにした架空の人物です。衣装や建築には時代や地域を表すための脚色を含みます。</p>' +
+      context +
       '<h3>創作ボス　' +
       s.boss +
       '</h3><p>' +
-      [
-        '都に舞う火の粉から生まれた鬼。燃える角をかざし、足もとから炎の波を広げる。',
-        '海風が青銅に宿って生まれた巨牛。大地を震わせる衝撃が海岸を走る。',
-        '水面に映る月から現れた黒いジャガー。翡翠の光が強くなるほど、夜獣の動きは速くなる。',
-      ][index] +
-      '</p><p class="note">参考資料</p>' +
-      r.sources
+      (s.story || encounters[index]) +
+      '</p>' +
+      '<p class="note">主人公と任務は創作です。衣装や建築には演出を含みます。</p><p class="note">出来事の資料・主人公の時代の資料</p>' +
+      sources
         .map(
           (url, i) =>
-            '<a href="' + url + '" target="_blank" rel="noopener noreferrer">資料 ' + (i + 1) + ' ↗</a>',
+            '<a href="' +
+            url +
+            '" target="_blank" rel="noopener noreferrer">' +
+            (i === 0 ? '出来事' : '人物・衣装 ' + i) +
+            ' ↗</a>',
         )
         .join('') +
-      '<div class="stack"><a class="outline" href="./assets/game/atlas.html#' +
-      s.id +
+      '<div class="stack"><a class="outline" href="' +
+      journal(s) +
       '">歴史地図で見る</a></div>',
   );
 };
@@ -241,10 +293,20 @@ function pause() {
   };
   popup(
     '一時停止',
-    '<div class="stack"><button class="gold" id="resume">再開</button><button class="outline" id="helpPlay">遊び方</button><button class="outline" id="retry">やり直す</button><button class="outline" id="back">タイトルへ</button></div>',
+    '<div class="stack"><button class="gold" id="resume">再開</button><button class="outline" id="helpPlay">遊び方</button><button class="outline" id="quality">画質　' +
+      qualityNames[quality] +
+      '（次の出陣から）</button><button class="outline" id="retry">やり直す</button><a class="outline" href="' +
+      journal(stages[index]) +
+      '">歴史地図へ</a><button class="outline" id="back">タイトルへ</button></div>',
     resume,
   );
   $('resume').onclick = resume;
+  $('quality').onclick = () => {
+    const choices = Object.keys(qualityNames);
+    quality = choices[(choices.indexOf(quality) + 1) % choices.length];
+    save('quality', quality);
+    $('quality').textContent = '画質　' + qualityNames[quality] + '（次の出陣から）';
+  };
   $('back').onclick = leave;
   $('helpPlay').onclick = () => how(pause);
   $('retry').onclick = () => start(false, true);
@@ -277,13 +339,11 @@ function finish(game) {
       '<b>' +
       (won ? game.score : '—') +
       '</b></span></div>' +
-      (won
-        ? '<h3>史実の記録</h3><p>' +
-          records[s.biome].setting +
-          '</p><a href="./assets/game/atlas.html#' +
-          s.id +
-          '">この時代の世界を見る ↗</a>'
-        : '') +
+      '<h3>史実の記録</h3><p>' +
+      chapter(s).aftermath +
+      '</p><a href="' +
+      journal(s, 'after') +
+      '">地図でその後をたどる ↗</a>' +
       '<div class="stack">' +
       (won ? '<button class="gold" id="another">次の戦場へ</button>' : '') +
       '<button id="retry" class="' +
@@ -295,15 +355,15 @@ function finish(game) {
   $('retry').onclick = () => start(false, true);
   if (won)
     $('another').onclick = () => {
-      choose(index + 1);
+      browse(1);
       start();
     };
 }
-async function start(replay = false, retry = false) {
+async function start(replay = false, retry = false, fromMap = false) {
   if (busy) return;
   busy = true;
   close();
-  sounds.unlock();
+  if (!fromMap) sounds.unlock();
   sounds.pause(false);
   sounds.play('click');
   match?.dispose();
@@ -314,7 +374,7 @@ async function start(replay = false, retry = false) {
   try {
     const { run } = await import('./engine.js');
     const showIntro = replay || (!retry && !load('intro'));
-    match = run({ index, sounds, pause, finish, showIntro, retry, onIntro: () => save('intro', 1) });
+    match = await run({ index, sounds, quality, finish, showIntro, retry, onIntro: () => save('intro', 1) });
     $('loading').hidden = true;
     if (document.hidden) pause();
   } catch (error) {
@@ -339,7 +399,7 @@ window.addEventListener('blur', () => {
   if (match && !modal.open) pause();
 });
 window.addEventListener('keydown', (e) => {
-  if (e.repeat || modal.open || busy) return;
+  if (e.repeat || document.querySelector('dialog[open]') || busy) return;
   if (match) {
     if (e.code === 'Escape') {
       e.preventDefault();
@@ -347,8 +407,8 @@ window.addEventListener('keydown', (e) => {
     }
     return;
   }
-  if (e.code === 'ArrowLeft') choose(index - 1);
-  if (e.code === 'ArrowRight') choose(index + 1);
+  if (e.code === 'ArrowLeft') browse(-1);
+  if (e.code === 'ArrowRight') browse(1);
   if (e.code === 'Enter' && document.activeElement === document.body) start();
 });
 let touch;
@@ -365,8 +425,23 @@ $('title').addEventListener(
     if (!touch) return;
     const dx = e.changedTouches[0].clientX - touch.clientX,
       dy = e.changedTouches[0].clientY - touch.clientY;
-    if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.5) choose(index - Math.sign(dx));
+    if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.5) browse(-Math.sign(dx));
     touch = null;
   },
   { passive: true },
 );
+
+// A map action enters exactly one battle. Replace the action URL so reloads
+// open stage selection and browser Back returns to the reader's map.
+if (arriving) {
+  history.replaceState(null, '', '?stage=' + requested);
+  save('stage', requested);
+  const unlock = () => {
+    sounds.unlock();
+    window.removeEventListener('pointerdown', unlock, true);
+    window.removeEventListener('keydown', unlock, true);
+  };
+  window.addEventListener('pointerdown', unlock, true);
+  window.addEventListener('keydown', unlock, true);
+  start(false, false, true);
+}

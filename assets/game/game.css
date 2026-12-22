@@ -771,3 +771,132 @@ dialog::backdrop {
     padding-inline: 8px;
   }
 }
+/* Keep the stage menu usable from a short landscape phone to a large screen. */
+#journey {
+  margin-top: 14px;
+  width: 92%;
+  min-height: 47px;
+  font: 700 clamp(14px, 1.18vw, 21px) var(--mincho);
+  letter-spacing: 0.1em;
+  color: #ffe5b3;
+  text-shadow: 0 1px 6px #02040a;
+  background: linear-gradient(90deg, transparent, #09101ec9 15% 85%, transparent);
+  border-block: 1px solid transparent;
+  border-image: linear-gradient(90deg, transparent, #d9b87baf, transparent) 1;
+}
+#journey:hover {
+  color: #fff;
+  background-color: #351f1080;
+}
+#notes {
+  position: absolute;
+  right: var(--right);
+  bottom: var(--bottom);
+  font-size: 12px;
+  color: #efe3cc;
+  letter-spacing: 0.08em;
+  text-shadow: 0 1px 3px #000;
+  padding: 10px 12px;
+  background: #050c1680;
+  border: 1px solid #f9dfb737;
+}
+#best {
+  bottom: calc(var(--bottom) + 48px);
+}
+#place.long {
+  font-size: clamp(14px, 1.82vw, 26px);
+  letter-spacing: 0.035em;
+  text-wrap: balance;
+}
+#title .jewels button {
+  width: min(2.48vw, 30px);
+}
+.jewels {
+  margin-block: 2px 8px;
+}
+.links {
+  margin-top: 5px;
+}
+.title-stack {
+  gap: clamp(24px, 6.5vh, 100px);
+}
+#horizon {
+  object-position: 55% 55%;
+}
+.voyage .paintings:after {
+  background:
+    linear-gradient(90deg, #090b12cc, transparent 70%), linear-gradient(0deg, #050712cc, transparent 65%);
+}
+#hud {
+  background:
+    radial-gradient(ellipse farthest-side at 50% 50%, transparent 63%, #0c070e34 97%, #08060c52),
+    linear-gradient(#07091073, transparent 19%), linear-gradient(transparent 77%, #07091256);
+}
+@media (orientation: portrait) {
+  #title .jewels button {
+    width: min(7vw, 30px);
+  }
+  #place.long {
+    font-size: clamp(14px, 4.4vw, 24px);
+  }
+  .title-stack {
+    gap: 0;
+  }
+  #notes {
+    bottom: max(2px, calc(var(--bottom) - 14px));
+    right: 4vw;
+    font-size: 11px;
+    background: none;
+    border: none;
+    min-height: 32px;
+    padding: 3px;
+  }
+  #best {
+    bottom: max(10px, calc(var(--bottom) - 5px));
+    width: max-content;
+    left: 6vw;
+  }
+  .launch {
+    padding-bottom: 12px;
+  }
+  #journey {
+    margin-top: 8px;
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .links {
+    margin-top: 2px;
+  }
+  .voyage .paintings:after {
+    background: linear-gradient(0deg, #060912 0 26%, #070f1bc9 36%, transparent 65%, #090c1954);
+  }
+  .paintings #horizon {
+    object-position: 50% 50%;
+  }
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  .title-stack {
+    gap: 2.7vh;
+  }
+  #place.long {
+    font-size: min(1.94vw, 4.5vh);
+  }
+  #title .jewels button {
+    width: 2.8vw;
+  }
+  #journey {
+    margin-top: 4px;
+    font-size: clamp(11px, 3.3vh, 16px);
+    min-height: 9.5vh;
+  }
+  #notes {
+    font-size: 11px;
+    padding: 7px 10px;
+  }
+  #best {
+    font-size: 14px;
+  }
+  .links {
+    margin-top: 0;
+  }
+}

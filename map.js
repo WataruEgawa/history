@@ -1,5 +1,6 @@
 import shapes from './data/world.js';
 import { country, dateLabel } from './atlas.js';
+import { playable, banner } from './assets/game/routes.js';
 
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 // A gently curved projection. Pins, graticule and polygons use the same transform.
@@ -116,7 +117,11 @@ export function initMap({ pick, chooseGroup, chooseCountry }) {
         const [x, y] = project(event.lon, event.lat);
         return { x: left + x * scale, y: top + y * scale, event };
       })
-      .sort((a, b) => Number(b.event === selected) - Number(a.event === selected));
+      .sort(
+        (a, b) =>
+          Number(b.event === selected) - Number(a.event === selected) ||
+          Number(playable(b.event)) - Number(playable(a.event)),
+      );
     const groups = groupPins(projected, width < 600 ? 29 : 25);
     const fragment = document.createDocumentFragment();
     let label;
@@ -125,20 +130,33 @@ export function initMap({ pick, chooseGroup, chooseCountry }) {
       const pin = document.createElement('button');
       const isSelected = event === selected;
       pin.className = 'pin' + (isSelected ? ' current' : '') + (items.length > 1 ? ' group' : '');
+      const hasBattle = items.some(playable);
+      if (hasBattle) pin.classList.add('battle-pin');
       pin.style.left = x + 'px';
       pin.style.top = y + 'px';
-      pin.title = items.map((e) => dateLabel(e) + ' ' + country(e.country) + '・' + e.title).join('\n');
+      pin.title = items
+        .map(
+          (e) => (playable(e) ? '参戦可能　' : '') + dateLabel(e) + ' ' + country(e.country) + '・' + e.title,
+        )
+        .join('\n');
       pin.setAttribute('aria-label', pin.title);
       pin.setAttribute('aria-pressed', String(isSelected));
       pin.dataset.pin = event.id;
       const dot = document.createElement('span');
-      if (items.length > 1) dot.textContent = items.length;
+      if (hasBattle) dot.innerHTML = banner;
+      if (items.length > 1) {
+        if (hasBattle) {
+          const count = document.createElement('small');
+          count.textContent = items.length;
+          dot.append(count);
+        } else dot.textContent = items.length;
+      }
       pin.append(dot);
       pin.onclick = () => (items.length > 1 ? chooseGroup(items) : pick(event));
       fragment.append(pin);
       if (isSelected) {
         label = document.createElement('div');
-        label.className = 'map-label';
+        label.className = playable(event) ? 'map-label battle-label' : 'map-label';
         label.textContent = event.title;
         const half = Math.min(84, (width < 740 ? 10 : 14) + event.title.length * (width < 740 ? 6 : 7));
         const center = clamp(x, half + 4, width - half - 4);
@@ -251,6 +269,11 @@ export function initMap({ pick, chooseGroup, chooseCountry }) {
   }
   window.addEventListener('pointerup', endGesture);
   window.addEventListener('pointercancel', endGesture);
+  window.addEventListener('blur', () => {
+    pointers.clear();
+    drag = false;
+    gesture = null;
+  });
   view.addEventListener(
     'click',
     (e) => {
