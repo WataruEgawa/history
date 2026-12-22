@@ -8,19 +8,21 @@
       name="description"
       content="地図と年表でひもとく世界史。年代を選んで世界各地の出来事を読み比べ、クイズでふり返ろう。"
     />
-    <title>世界史アトラス｜地図と年表で学ぶ世界史</title>
+    <title>世界史アトラス ｜ 時空戦記</title>
     <link rel="icon" type="image/png" sizes="32x32" href="../icons/helmet-32.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="../icons/helmet-180.png" />
     <link rel="manifest" href="../icons/site.webmanifest" />
     <link rel="stylesheet" href="../../style.css" />
+    <link rel="stylesheet" href="./people.css" />
+    <link rel="stylesheet" href="./reader.css" />
     <script type="module" src="../../app.js"></script>
     <script type="module" src="./notice.js"></script>
   </head>
   <body>
     <header>
       <div class="bar">
-        <a class="brand" href="../../" aria-label="ゲームに戻る"
-          ><img src="../rose.svg" alt="" /><span>ゲームに戻る<small>ECHOES OF WAR</small></span></a
+        <a class="brand" href="../../?title=1" aria-label="タイトルに戻る"
+          ><img src="../rose.svg" alt="" /><span>時空戦記<small>ECHOES OF WAR</small></span></a
         >
         <nav aria-label="地図と年表">
           <button data-icon="map" aria-current="page" id="home">世界地図</button>
@@ -28,6 +30,9 @@
           <button data-icon="quiz" id="quiz">クイズ</button>
         </nav>
         <div class="tools">
+          <button data-icon="people" id="people" aria-label="歴史人物" title="歴史人物">
+            <span>人物</span>
+          </button>
           <button data-icon="search" aria-label="検索" id="search" title="検索"></button>
           <button data-icon="save" aria-label="保存した出来事" id="saved" title="保存した出来事">
             <span>保存済み</span>
@@ -54,8 +59,7 @@
           <div id="years"></div>
         </div>
       </section>
-      <section id="routes" aria-label="参戦できる戦い"></section>
-      <div class="workspace">
+      <div class="workspace exploring">
         <section class="atlas" aria-label="出来事の地図">
           <div
             id="viewport"
@@ -112,12 +116,14 @@
             <span></span><b id="count"></b><i class="key" id="flag-key"></i><em>国境は現代の目安</em>
           </div>
         </section>
-        <article class="detail" id="detail" aria-live="polite" aria-atomic="true"></article>
+        <article class="detail" id="detail" hidden aria-live="polite" aria-atomic="true"></article>
       </div>
+      <p id="guide" data-icon="pin">年代を選び、地図のピンを押して歴史をたどろう。</p>
       <section class="more">
         <div class="section-heading">
           <h2 data-icon="globe">同じ時代の世界</h2>
           <span id="total"></span>
+          <button id="campaigns" data-icon="book">歴史の旅</button>
           <button id="all">一覧を見る<i data-icon="arrow"></i></button>
         </div>
         <div id="cards"></div>

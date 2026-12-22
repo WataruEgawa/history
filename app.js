@@ -12,6 +12,7 @@ import {
   search,
   art,
 } from './atlas.js';
+import { initPeople } from './assets/game/people.js';
 import { initMap, project } from './map.js';
 import { icon, addIcons } from './icons.js';
 import { routes, routeFor, playable, banner } from './assets/game/routes.js';
@@ -27,14 +28,17 @@ try {
 } catch {
   /* Private browsing may disable storage. */
 }
-const entry = byId.get(location.hash.slice(1)) || byId.get('jp-honnoji');
-const request = new URLSearchParams(location.search).get('route');
-const start = request === '1' && routeFor(entry)?.opening ? byId.get(routeFor(entry).opening) : entry;
+const params = new URLSearchParams(location.search);
+const entry = byId.get(location.hash.slice(1));
+const request = params.get('route');
+if (params.get('open') === '1' && !entry) document.body.classList.add('unfold');
+const initialEra = Number(params.get('era') ?? 7);
 let chapter = request === '1' ? 0 : request === 'after' ? 2 : 1;
-let era = periodOf(start.year),
-  active = start,
+let era = periods[initialEra] ? initialEra : 7,
+  active = null,
   visible = [],
   noRecord = '';
+const openPeople = initPeople({ show, select, dialog });
 const map = initMap({
   pick: (e) => select(e, 'stay'),
   chooseGroup: (items) => showList('近くの出来事', items),
@@ -65,13 +69,17 @@ dialog.onclick = (e) => {
   const r = dialog.getBoundingClientRect();
   if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close();
 };
-function pickDefault(items) {
-  return (
-    items.find((e) => e.country === (noRecord || active?.country)) ||
-    items.find((e) => e.country === 'JP') ||
-    items[0] ||
-    null
-  );
+// A time range is a view of the world, not a request for the first event in it.
+function explore(mode = 'world') {
+  active = null;
+  chapter = 1;
+  noRecord = '';
+  render(mode);
+}
+function closeArticle() {
+  explore('world');
+  $('viewport').focus({ preventScroll: true });
+  window.scrollTo({ top: 0, behavior: 'instant' });
 }
 function filtered() {
   return inPeriod(era, $('region').value, $('theme').value);
@@ -81,48 +89,45 @@ function clearFilters() {
   $('theme').value = '';
 }
 function setEra(index, requestedYear) {
-  chapter = 1;
   if (index < 0 || index >= periods.length) return;
   era = index;
-  const items = filtered();
+  const mode = $('region').value ? 'area' : 'world';
   if (requestedYear !== undefined) {
-    active =
-      items.slice().sort((a, b) => Math.abs(a.year - requestedYear) - Math.abs(b.year - requestedYear))[0] ||
-      null;
-  } else active = pickDefault(items);
-  noRecord = '';
-  render($('region').value ? 'area' : 'world');
+    const closest = filtered()
+      .slice()
+      .sort((a, b) => Math.abs(a.year - requestedYear) - Math.abs(b.year - requestedYear))[0];
+    if (closest) return select(closest, mode);
+  }
+  explore(mode);
 }
 function select(item, mode, step = 1) {
-  chapter = step;
+  const route = routeFor(item);
+  if (step === 0 && route?.opening) item = byId.get(route.opening);
+  chapter = item.id === route?.opening ? 0 : step;
   if (dialog.open) dialog.close();
   era = periodOf(item.year);
   if (!filtered().includes(item)) clearFilters();
   active = item;
   noRecord = '';
   render(mode);
-  if (routeFor(item) && matchMedia('(max-width:925px)').matches) {
-    const top = $('detail').getBoundingClientRect().top;
-    const action = $('detail').querySelector('.enlist');
-    if (action.getBoundingClientRect().bottom > innerHeight || (top < 0 && mode !== 'chapter')) {
-      const mapRoom = Math.max(0, innerHeight - $('detail').offsetHeight - 18);
+  const detail = $('detail');
+  if (matchMedia('(max-width:925px)').matches) {
+    const top = detail.getBoundingClientRect().top;
+    const action = detail.querySelector('.enlist') || detail;
+    if (action.getBoundingClientRect().bottom > innerHeight || top < 0) {
+      const mapRoom = Math.max(0, innerHeight - detail.offsetHeight - 18);
       window.scrollBy({ top: top - Math.min(top + scrollY, mapRoom), behavior: 'instant' });
     }
   } else if (mode !== 'stay' && mode !== 'chapter') window.scrollTo({ top: 0, behavior: 'instant' });
 }
 function updateFilters() {
-  chapter = 1;
-  const items = filtered();
-  if (!items.includes(active)) active = pickDefault(items);
-  noRecord = '';
-  render($('region').value ? 'area' : 'world');
+  explore($('region').value ? 'area' : 'world');
 }
 $('region').onchange = updateFilters;
 $('theme').onchange = updateFilters;
 $('home').onclick = () => {
   clearFilters();
-  noRecord = '';
-  updateFilters();
+  closeArticle();
 };
 $('past').onclick = () => setEra(era - 1);
 $('future').onclick = () => setEra(era + 1);
@@ -261,62 +266,39 @@ function updateSave() {
   $('save').title = label;
   $('saved').classList.toggle('has-items', saved.size > 0);
 }
-// Only the current period's battles are shown on the map. The directory
-// stays reachable in periods or regions with no playable battles.
-$('flag-key').innerHTML = banner + '参戦可能';
-function battleButton(route, compact = false) {
-  const { stage, event, place } = route;
-  return `<button data-battle="${stage.id}" aria-label="${dateLabel(event)} ${stage.title}の歴史をたどる" aria-pressed="${routeFor(active) === route}">
-    <img src="./${stage.scene || stage.biome}.webp" alt="" loading="lazy">
-    <span><small>${dateLabel(event)}</small>
-    ${compact ? '<b>' + place + '</b>' : ''}<strong>${stage.title}</strong></span></button>`;
-}
-function updateRoutes() {
-  const route = routeFor(active);
-  const available = routes.filter((r) => visible.includes(r.event));
-  $('flag-key').hidden = !available.length;
-  const str = available.length
-    ? available.map((r) => battleButton(r, true)).join('')
-    : '<span class="no-battles">' +
-      (route
-        ? dateLabel(route.event) + '　' + route.stage.title + 'の前史'
-        : 'この条件で参戦できる戦いはありません') +
-      '</span>';
-  $('routes').innerHTML =
-    '<button id="campaigns">' +
-    banner +
-    '全' +
-    routes.length +
-    '戦場' +
-    icon('down') +
-    '</button><div class="era-battles">' +
-    str +
-    '</div>';
-  $('campaigns').onclick = () =>
-    show('参戦できる戦い', '<div id="directory">' + routes.map((r) => battleButton(r)).join('') + '</div>');
-  const current = $('routes').querySelector('[aria-pressed="true"]');
-  if (current) {
-    const track = current.parentNode;
-    track.scrollLeft = current.offsetLeft + current.offsetWidth / 2 - track.clientWidth / 2;
+$('flag-key').innerHTML = banner + '戦いの記録';
+function historyCard({ stage, event, place }) {
+  let best;
+  try {
+    best = Number(localStorage.getItem('echoes:' + stage.id));
+  } catch {
+    /* Reading the atlas never requires storage. */
   }
-  document.querySelector('.brand').href = route ? '../../?stage=' + route.stage.id : '../../';
-  $('detail').classList.toggle('chronicle', !!route);
+  return `<button data-battle="${stage.id}" aria-pressed="${routeFor(active)?.stage === stage}">
+    <img src="./${stage.scene || stage.biome}.webp" alt="" loading="lazy">
+    <span><small>${dateLabel(event)}　${place}</small><strong>${stage.title}</strong>
+    ${best ? '<small>踏破　' + best.toLocaleString() + ' 点</small>' : ''}</span></button>`;
 }
-function chooseBattle(e) {
+$('campaigns').onclick = () =>
+  show(
+    '歴史の旅',
+    '<p class="note">各地の戦いを、前史からその後までたどります。途中で物語に参加することもできます。</p><div id="directory">' +
+      routes.map(historyCard).join('') +
+      '</div>',
+  );
+content.addEventListener('click', (e) => {
   const button = e.target.closest('[data-battle]');
-  if (button) select(byId.get(button.dataset.battle), 'world');
-}
-$('routes').addEventListener('click', chooseBattle);
-content.addEventListener('click', chooseBattle);
+  if (button) select(byId.get(button.dataset.battle), 'world', 0);
+});
 
 function chapterText(route) {
   const { stage, record } = route;
   const step = active.id === route.opening ? 0 : chapter;
   const synopsis = [route.prologue || active.text, route.battle, route.aftermath][step];
   const action =
-    step === 0
-      ? `<button class="enlist" data-chapter="1"><span><small>戦いへ進む</small>${stage.title}</span>${icon('arrow')}</button>`
-      : `<a class="enlist" href="../../?stage=${stage.id}&amp;join=1">${banner}<span><small>${record.hero}として</small>戦いに参加</span>${icon('arrow')}</a>`;
+    step === 1
+      ? `<a class="enlist" href="../../?stage=${stage.id}&amp;join=1">${banner}<span><small>${record.hero}として</small>戦いに参加</span>${icon('arrow')}</a>`
+      : `<button class="enlist" data-chapter="1"><span><small>${step === 0 ? '続きを読む' : '戦いを振り返る'}</small>${stage.title}</span>${icon('arrow')}</button>`;
   const steps = ['前史', '戦い', 'その後']
     .map((label, i) => `<button data-chapter="${i}" aria-pressed="${step === i}">${label}</button>`)
     .join('');
@@ -328,8 +310,10 @@ function chapterText(route) {
         ? `<button class="follow" data-event="${next.id}">${dateLabel(next)}　${next.title}${icon('next')}</button>`
         : '';
   return `<div class="steps" role="group" aria-label="戦いの経緯">${steps}</div>
-    <p>${synopsis}</p>${extra}${action}
-    ${step ? '<small class="fiction">操作人物・台詞・戦いの展開は創作です。</small>' : ''}`;
+    <p>${synopsis}</p>${extra}
+    <button id="chapterPeople">${icon('people')}この物語の人物と史実${icon('next')}</button>
+    ${action}
+    ${step === 1 ? '<small class="fiction">主人公と台詞、戦闘の展開は創作です。</small>' : ''}`;
 }
 function references(route) {
   const { stage, record, event } = route;
@@ -364,6 +348,16 @@ $('detail').addEventListener('click', (e) => {
 });
 $('detail').addEventListener('click', handleSelection);
 function renderDetail() {
+  const exploring = !active && !noRecord;
+  $('detail').hidden = exploring && visible.length > 0;
+  document.querySelector('.workspace').classList.toggle('exploring', $('detail').hidden);
+  $('guide').hidden = !$('detail').hidden;
+  $('flag-key').hidden = !visible.some(playable);
+  $('detail').classList.toggle('chronicle', !!routeFor(active));
+  if ($('detail').hidden) {
+    $('detail').replaceChildren();
+    return;
+  }
   if (!active) {
     const other = noRecord ? events.filter((e) => e.country === noRecord) : inPeriod(era);
     const area = noRecord
@@ -393,6 +387,9 @@ function renderDetail() {
   $('detail').innerHTML =
     '<div class="cover">' +
     image +
+    '<button id="unselect" aria-label="解説を閉じて世界地図に戻る">' +
+    icon('close') +
+    '</button>' +
     '<button id="save">' +
     icon('save') +
     '</button></div>' +
@@ -416,7 +413,11 @@ function renderDetail() {
     '<button id="compare" class="primary">' +
     icon('compare') +
     '同時代と比較</button></div></div>';
-  if (route) $('detail').querySelector('.source').onclick = () => references(route);
+  $('unselect').onclick = closeArticle;
+  if (route) {
+    $('chapterPeople').onclick = () => openPeople(route);
+    $('detail').querySelector('.source').onclick = () => references(route);
+  }
   updateSave();
   $('save').onclick = () => {
     if (saved.has(e.id)) saved.delete(e.id);
@@ -448,7 +449,7 @@ function row(item) {
     dateLabel(item) +
     '　' +
     country(item.country) +
-    (playable(item) ? '　参戦可能' : '') +
+    (playable(item) ? '　戦いの記録' : '') +
     '</small><b>' +
     item.title +
     '</b></span>' +
@@ -467,10 +468,9 @@ function showList(title, items) {
 function render(mode) {
   visible = filtered();
   renderTime();
+  renderDetail();
   map.update(visible, active, noRecord, mode);
   $('count').textContent = '出来事 ' + visible.length + '件';
-  updateRoutes();
-  renderDetail();
   const all = inPeriod(era);
   const others = all.filter((e) => e !== active);
   const featured = [
@@ -497,7 +497,7 @@ function render(mode) {
         dateLabel(e) +
         '　' +
         country(e.country) +
-        (playable(e) ? '　参戦可能' : '') +
+        (playable(e) ? '　戦いの記録' : '') +
         '</small><b>' +
         e.title +
         '</b></span></button>',
@@ -506,6 +506,9 @@ function render(mode) {
   $('cards').scrollLeft = 0;
   const nextHash = active ? '#' + active.id : '';
   const params = new URLSearchParams(location.search);
+  params.delete('open');
+  if (active || era === 7) params.delete('era');
+  else params.set('era', era);
   if (chapter !== 1 && playable(active)) params.set('route', chapter === 2 ? 'after' : '1');
   else params.delete('route');
   const nextSearch = params.toString() ? '?' + params.toString() : '';
@@ -696,7 +699,7 @@ $('help').onclick = () =>
     '世界史アトラスの使い方',
     '<h3>年代を選ぶ</h3><p>年を押して西暦・紀元前を入力するか、目盛りを動かして年代を選びます。目盛りは時代ごとに間隔が異なります。</p>' +
       '<h3>地図を探索する</h3><p>ピンや国を押して解説を読みます。数字は近くの出来事の件数です。＋で拡大して地図を動かせます。地域とテーマの絞り込みは地図に適用されます。</p>' +
-      '<h3>戦いに参加する</h3><p>年代の下にある戦場を選ぶか、金の旗が付いたピンから戦いを選びます。「前史」「戦い」「その後」を押すと、歴史を順にたどれます。「戦いに参加」で、当時の人々をモデルにした架空の主人公としてゲームを始めます。</p>' +
+      '<h3>戦いに参加する</h3><p>金の旗は戦いの記録がある場所です。地図の下の「歴史の旅」や上の人物一覧から、各地の前史を開くこともできます。「前史」「戦い」「その後」を押すと、歴史を順にたどれます。「戦いに参加」で、当時の人々をモデルにした架空の主人公としてゲームを始めます。</p>' +
       '<h3>比べる・ふり返る</h3><p>「同時代と比較」で別の国の出来事を並べて読めます。しおりはこのブラウザに保存されます。「クイズ」では今の年代から5問出題します。</p>' +
       '<h3>収録範囲と資料</h3><p>紀元前3500年〜2025年の代表的な出来事を選んで収録しています。年は開始年や代表年を、地点は関連地の一例を示します。現在の国名と簡略化した境界線は位置を探すための目安で、当時の領域を表しません。</p>' +
       '<p>挿絵はAIで制作した時代や地域のイメージです。参考資料には外国語のページやPDFも含まれます。地図データは Natural Earth を利用しています。</p>',
@@ -704,5 +707,8 @@ $('help').onclick = () =>
 window.addEventListener('hashchange', () => {
   const next = byId.get(location.hash.slice(1));
   if (next) select(next, 'world');
+  else explore();
 });
-select(start, 'world', chapter);
+$('saved').classList.toggle('has-items', saved.size > 0);
+if (entry) select(entry, 'world', chapter);
+else explore();

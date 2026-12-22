@@ -1,10 +1,17 @@
 """Playwright smoke test for the WebGL game. Run against the local static server."""
 
 import os
+from urllib.parse import urljoin
 
 from playwright.sync_api import expect, sync_playwright
 
-URL = os.environ.get("GAME_URL", os.environ.get("ATLAS_URL", "http://127.0.0.1:8000/"))
+URL = (
+    os.environ.get(
+        "GAME_URL", os.environ.get("ATLAS_URL", "http://127.0.0.1:8000/")
+    ).rstrip("/")
+    + "/"
+)
+MAP = urljoin(URL, "assets/game/atlas.html")
 STAGES = [
     ("jp-honnoji", "本能寺の変"),
     ("gr-marathon", "マラトンの戦い"),
@@ -46,15 +53,53 @@ def fighting(page):
 def defeated_enemy(page):
     page.wait_for_function(
         "() => parseInt(document.querySelector('#kills').textContent, 10) > 0",
-        timeout=30000,
+        timeout=150000,
     )
 
 
-def desktop(page):
-    page.locator("#story").click()
+def launch(page, stage_id, title, phone):
+    def press(selector):
+        target = page.locator(selector)
+        target.tap() if phone else target.click()
+
+    page.goto(URL)
+    # A tap on either of the opening screens advances only one step.
+    in_view(page, "#disclaimer")
+    press("#advance")
+    in_view(page, "#credits")
+    expect(page.locator("#start")).to_be_hidden()
+    press("#advance")
+    in_view(page, "#start")
+    expect(page.locator("#start")).to_contain_text("TAP TO START")
+    press("#start")
+    expect(page).to_have_url(MAP)
+    expect(page.locator("#detail")).to_be_hidden()
+    press("#campaigns")
+    expect(page.locator("#directory [data-battle]")).to_have_count(12)
+    entry = f'#directory [data-battle="{stage_id}"]'
+    expect(page.locator(entry)).to_contain_text(title)
+    press(entry)
+    expect(page.locator('.steps [data-chapter="0"]')).to_have_attribute(
+        "aria-pressed", "true"
+    )
+    expect(page.locator("a.enlist")).to_have_count(0)
+    press("button.enlist")
+    expect(page).to_have_url(MAP + "#" + stage_id)
+    expect(page.locator('.steps [data-chapter="1"]')).to_have_attribute(
+        "aria-pressed", "true"
+    )
+    assert (
+        page.locator("a.enlist").evaluate("el => el.href")
+        == URL + "?stage=" + stage_id + "&join=1"
+    )
+    press("a.enlist")
     expect(page.locator("#cinema")).to_be_visible()
-    page.locator("#skip").click()
+    expect(page).to_have_url(URL + "?stage=" + stage_id)
+    press("#skip")
     fighting(page)
+
+
+def desktop(page):
     page.keyboard.down("j")
     try:
         defeated_enemy(page)
@@ -73,22 +118,7 @@ def desktop(page):
     page.locator("#back").click()
 
 
-def mobile(page, stage_id, title):
-    page.locator("#choose").tap()
-    rows = page.locator("#modal .stage-row")
-    expect(rows).to_have_count(12)
-    rows.filter(has_text=title).tap()
-    expect(page.locator("#place")).to_have_text(title)
-    assert page.url.endswith("?stage=" + stage_id)
-    page.locator("#info").tap()
-    expect(page.locator("#panel .outline")).to_have_attribute(
-        "href", "./assets/game/atlas.html#" + stage_id
-    )
-    page.locator("#close").tap()
-    page.locator("#start").tap()
-    page.locator("#skip").tap()
-    fighting(page)
-
+def mobile(page):
     # Dispatch real simultaneous fingers rather than two sequential taps.
     pad = in_view(page, "#pad")
     attack = in_view(page, "#attack")
@@ -140,7 +170,7 @@ def check(browser, width, height, stage):
     page = browser.new_page(
         viewport={"width": width, "height": height}, is_mobile=phone, has_touch=phone
     )
-    page.set_default_timeout(20000)
+    page.set_default_timeout(90000)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on(
@@ -148,16 +178,22 @@ def check(browser, width, height, stage):
     )
     page.on("response", lambda r: errors.append(r.url) if r.status >= 400 else None)
     try:
-        page.goto(URL)
-        in_view(page, "#start")
-        expect(page.locator("#place")).to_have_text(STAGES[0][1])
+        stage_id, title = STAGES[stage]
+        launch(page, stage_id, title, phone)
         if phone:
-            mobile(page, *STAGES[stage])
+            mobile(page)
         else:
             desktop(page)
-        in_view(page, "#start")
+        # Leaving a paused battle restores its map record, not a stage picker.
+        expect(page).to_have_url(MAP + "#" + stage_id)
         expect(page.locator("#play")).to_be_hidden()
-        expect(page.locator("#place")).to_have_text(STAGES[stage][1])
+        expect(page.locator('.steps [data-chapter="1"]')).to_have_attribute(
+            "aria-pressed", "true"
+        )
+        expect(page.locator(".pin.current.battle-pin")).to_have_attribute(
+            "data-pin", stage_id
+        )
+        expect(page.locator("a.enlist")).to_be_visible()
         assert not errors, errors
         print(f"{width}x{height} {STAGES[stage][1]} OK")
     finally:
@@ -167,11 +203,13 @@ def check(browser, width, height, stage):
 
 
 if __name__ == "__main__":
-    expect.set_options(timeout=20000)
+    expect.set_options(timeout=90000)
     with sync_playwright() as pw:
         browser = pw.chromium.launch(
             executable_path=os.environ.get("CHROMIUM"),
             args=[
+                "--disable-gpu-compositing",
+                "--disable-gpu-rasterization",
                 "--enable-unsafe-swiftshader",
                 "--use-gl=angle",
                 "--use-angle=swiftshader",

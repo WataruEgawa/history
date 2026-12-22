@@ -7,7 +7,7 @@
     <title>ECHOES OF WAR ｜ 時空戦記</title>
     <meta
       name="description"
-      content="世界地図で歴史をたどり、12の戦場で記憶を守る。ブラウザで遊べる3D歴史アクション。"
+      content="世界地図で時代と場所を選び、世界各地の歴史をたどる。12の物語では、架空の主人公として戦いに参加できます。"
     />
     <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/helmet-32.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/helmet-180.png" />
@@ -15,47 +15,45 @@
     <link rel="preload" as="font" type="font/woff2" href="./assets/game/cinzel.woff2" crossorigin />
     <link rel="stylesheet" href="./assets/game/game.css" />
     <link rel="stylesheet" href="./assets/game/hud.css" />
-    <script type="module" src="./assets/game/menu.js"></script>
+    <link rel="stylesheet" href="./assets/game/opening.css" />
+    <script type="module" src="./assets/game/opening.js"></script>
   </head>
   <body>
-    <main id="title">
-      <div class="paintings" aria-hidden="true">
-        <img class="active" alt="" src="./assets/game/kyoto.webp" fetchpriority="high" />
-        <img alt="" src="./assets/game/marathon.webp" />
-        <img alt="" src="./assets/game/tenochtitlan.webp" />
-      </div>
-      <div id="embers" aria-hidden="true"></div>
-      <div class="chrome">
-        <button id="story" class="utility" data-i="film">序章</button>
-        <a id="atlas" class="utility" href="./assets/game/atlas.html" data-i="map">歴史地図</a>
-        <button id="how" class="round" aria-label="遊び方" title="遊び方" data-i="help"></button>
-        <button class="round sound" aria-label="サウンド"></button>
-      </div>
-      <div class="title-stack">
-        <h1 aria-label="ECHOES OF WAR 時空戦記">
-          <span class="word">ECHOES</span>
-          <span class="war"><span class="of">OF</span>WAR</span>
-          <span class="sub"><i></i>時空戦記<i></i></span>
-        </h1>
-        <div class="launch">
-          <div class="chapter">
-            <button class="arrow" id="prev" aria-label="前の戦場" data-i="prev"></button>
-            <button id="chapter" aria-label="戦場を選ぶ">
-              <span id="year"></span><strong id="place"></strong>
-            </button>
-            <button class="arrow" id="next" aria-label="次の戦場" data-i="next"></button>
-          </div>
-          <div class="jewels" id="jewels"></div>
-          <button class="gold" id="start"><span>出 陣</span><i data-i="fast"></i></button>
-          <a id="journey" href="./assets/game/atlas.html" data-i="map">地図で歴史をたどる</a>
-          <div class="links">
-            <button id="choose" data-i="grid">戦場選択</button><span></span
-            ><button id="info" data-i="book">人物と史実</button>
-          </div>
+    <main id="title" hidden>
+      <div id="prologue">
+        <div aria-live="polite" aria-atomic="true">
+          <section id="disclaimer" class="slate" aria-label="この作品について">
+            <img src="./assets/rose.svg" alt="" />
+            <h2>史実と創作について</h2>
+            <p>本作は、世界の歴史を題材にした<wbr />フィクションです。</p>
+            <p>主人公や台詞、戦闘の展開は創作です。<br />勝敗によって史実は変わりません。</p>
+          </section>
+          <section id="credits" class="slate" aria-label="オープニングクレジット" hidden>
+            <div class="imprint"><img src="./assets/rose.svg" alt="" /></div>
+            <h2 lang="en">KAGILE GAMES</h2>
+            <span lang="en">PRESENTS</span>
+            <p>地図データ　Natural Earth　／　3D描画　Three.js</p>
+          </section>
         </div>
+        <button type="button" id="advance">次へ <span aria-hidden="true">›</span></button>
       </div>
-      <button id="notes" data-history-note>史実と創作</button>
-      <div id="best"></div>
+      <section id="front" hidden aria-label="タイトル">
+        <div class="observatory" aria-hidden="true"></div>
+        <div id="dust" aria-hidden="true"></div>
+        <h1 aria-label="ECHOES OF WAR 時空戦記">
+          <span class="wordmark" lang="en">ECHOES <small>OF</small> WAR</span>
+          <span class="subtitle">時空戦記</span>
+        </h1>
+        <a id="start" href="./assets/game/atlas.html?open=1">
+          <span class="invitation"
+            ><strong lang="en">TAP TO START</strong><span>タップして世界地図へ</span></span
+          >
+        </a>
+        <div class="fineprint">
+          <button id="notes" data-history-note>史実と創作</button>
+          <button id="replay">オープニング再生</button>
+        </div>
+      </section>
     </main>
     <div id="loading" hidden>
       <span></span>

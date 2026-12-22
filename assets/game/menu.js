@@ -1,9 +1,7 @@
-import { cast, portraits } from './cast.js';
-import './notice.js';
+import { portraits } from './cast.js';
 import { routes } from './routes.js';
 import { stages } from './battle.js';
-import { army } from './armies.js';
-import { portrait, dialogue } from './lines.js';
+import { dialogue } from './lines.js';
 import { ITEMS } from './actions.js';
 import { recordFor } from './history.js';
 import { makeAudio } from './audio.js';
@@ -14,13 +12,6 @@ const paths = {
   mend: 'M9 3h6M10 3v5l-5 7a4 4 0 0 0 4 6h6a4 4 0 0 0 4-6l-5-7V3M7 12h10M12 14v5M9.5 16.5h5',
   ward: 'M12 2 3 6v5q0 7 9 11 9-4 9-11V6L12 2Zm0 4-4 5 4 6 4-6-4-5Z',
   haste: 'M3 21 16 8M7 17l1-7Q10 3 21 3q0 7-3 10l-4 1 1 1-3 2-5 0Z',
-  film: 'M3 5h18v14H3zM10 9l5 3-5 3zM6 5v14M18 5v14',
-  map: 'M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2zM9 3v15m6-12v15',
-  grid: 'M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z',
-  book: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
-  help: 'M8 8a4 4 0 1 1 6 3q-2 1-2 4M12 19h.01',
-  prev: 'M16 4 8 12l8 8',
-  next: 'M8 4l8 8-8 8',
   fast: 'm5 5 7 7-7 7m8-14 7 7-7 7',
   close: 'M5 5l14 14M19 5 5 19',
   pause: 'M6 4h3v16H6zM15 4h3v16h-3z',
@@ -51,29 +42,17 @@ function save(k, v) {
   }
 }
 const query = new URLSearchParams(location.search);
-const requested = query.get('stage') || load('stage');
-const arriving = query.get('join') === '1' && stages.some((s) => s.id === query.get('stage'));
+const requested = query.get('stage');
 const journal = (stage, tab = '') =>
   './assets/game/atlas.html' + (tab ? '?route=' + tab : '') + '#' + stage.id;
-const illustration = (s) => portrait(s);
 const chapter = (s) => routes.find((r) => r.stage === s);
-const order = routes.map((r) => stages.indexOf(r.stage));
-function browse(direction) {
-  const position = order.indexOf(index);
-  choose(order[(position + direction + order.length) % order.length]);
-}
 const qualityNames = { auto: '自動', high: '高画質', light: '軽量' };
 let quality = Object.hasOwn(qualityNames, load('quality')) ? load('quality') : 'auto';
-let index = Math.max(
-  0,
-  stages.findIndex((s) => s.id === requested),
-);
+const index = stages.findIndex((s) => s.id === requested);
 let trackBoss = load('tracking') !== 'off';
 let muted = load('mute') === '1',
   match,
   busy = false;
-if (/^#[a-z]{2}-[a-z0-9-]+$/.test(location.hash))
-  location.replace('./assets/game/atlas.html' + location.hash);
 function sound() {
   sounds.mute(muted);
   document.querySelectorAll('.sound').forEach((b) => {
@@ -90,66 +69,6 @@ function sound() {
   });
 }
 sound();
-for (let i = 0; i < 42; i++) {
-  const mote = document.createElement('i');
-  mote.style.cssText =
-    'left:' +
-    Math.random() * 93 +
-    '%;animation-duration:' +
-    (5 + Math.random() * 8) +
-    's;animation-delay:-' +
-    Math.random() * 12 +
-    's';
-  $('embers').append(mote);
-}
-function choose(i, manual = true) {
-  index = (i + stages.length) % stages.length;
-  const s = stages[index];
-  if (manual) {
-    save('stage', s.id);
-    sounds.unlock();
-    sounds.play('click');
-    history.replaceState(null, '', '?stage=' + s.id);
-  }
-  $('title').dataset.stage = s.id;
-  $('title').classList.toggle('voyage', !!s.scene);
-  $('journey').href = journal(s, '1');
-  $('atlas').href = journal(s);
-  if (s.scene) {
-    let im = $('horizon');
-    if (!im) {
-      im = new Image();
-      im.id = 'horizon';
-      im.alt = '';
-      document.querySelector('.paintings').append(im);
-    }
-    im.src = illustration(s);
-  }
-  [...document.querySelectorAll('.paintings img')].forEach((im, n) =>
-    im.classList.toggle('active', s.scene ? im.id === 'horizon' : n === index),
-  );
-  $('year').textContent = s.place + '　' + (s.era === 'BC' ? '紀元前' : '') + s.year + '年';
-  $('place').textContent = s.title;
-  $('place').classList.toggle('long', s.title.length >= 10);
-  $('jewels').innerHTML = routes
-    .map((r) => r.stage)
-    .map(
-      (e, n) =>
-        '<button aria-label="' +
-        e.title +
-        '" class="' +
-        (e === s ? 'selected' : '') +
-        '" aria-pressed="' +
-        (e === s) +
-        '"></button>',
-    )
-    .join('');
-  [...$('jewels').children].forEach((b, n) => (b.onclick = () => choose(order[n])));
-  $('best').textContent = load(s.id) ? 'BEST　' + Number(load(s.id)).toLocaleString() : '';
-}
-choose(index, false);
-$('prev').onclick = () => browse(-1);
-$('next').onclick = () => browse(1);
 const modal = $('modal'),
   panel = $('panel');
 let onDismiss;
@@ -174,95 +93,6 @@ function popup(title, html, back) {
   modal.scrollTop = 0;
   $('close').focus({ preventScroll: true });
 }
-function gallery() {
-  const entries = routes.flatMap(({ stage }) => cast(stage).map((person) => ({ person, stage })));
-  popup(
-    '武将と戦士の記録',
-    '<p class="note">この人物が登場する戦場へ進めます。肖像は想像を含みます。</p><div class="gallery">' +
-      entries
-        .map(
-          ({ person, stage }) =>
-            '<button class="fromCast"><img loading="lazy" alt="" src="' +
-            person.face +
-            '"><span><b>' +
-            person.name +
-            '</b><small>' +
-            stage.title +
-            '</small></span></button>',
-        )
-        .join('') +
-      '</div>',
-  );
-  panel.querySelectorAll('.fromCast').forEach(
-    (button, n) =>
-      (button.onclick = () => {
-        const { person, stage } = entries[n];
-        choose(stages.indexOf(stage));
-        const sources = recordFor(stage);
-        popup(
-          person.name,
-          '<section class="portrait selected"><img alt="" src="' +
-            person.face +
-            '"><div><small>' +
-            person.role +
-            '</small><b>' +
-            stage.title +
-            '</b><p>' +
-            person.bio +
-            '</p></div></section>' +
-            '<a href="' +
-            (person.source || sources.sources[0]) +
-            '" target="_blank" rel="noopener noreferrer">' +
-            (person.label || sources.sourceTitles[0]) +
-            ' ↗</a>' +
-            '<p class="note">この戦場では「' +
-            sources.hero +
-            '」を操作します。実在人物は肖像と伝令で登場します。</p><div class="stack"><button id="fromBiography" class="gold">この戦場へ出陣</button><button class="outline" id="returnCast">人物一覧に戻る</button></div>',
-        );
-        $('fromBiography').onclick = () => start();
-        $('returnCast').onclick = gallery;
-      }),
-  );
-}
-const openGallery = '<button id="openCast">' + icon('book') + '人物から戦場を選ぶ</button>';
-const selectStage = () => {
-  popup(
-    '戦場選択',
-    openGallery +
-      routes
-        .map((r) => r.stage)
-        .map(
-          (s) =>
-            '<button class="stage-row"><img loading="lazy" src="' +
-            illustration(s) +
-            '" alt=""><span><small>' +
-            s.era +
-            ' ' +
-            s.year +
-            '　' +
-            s.place +
-            '</small><b>' +
-            s.title +
-            '</b><small>' +
-            cast(s)
-              .map((p) => p.name)
-              .join('・') +
-            (load(s.id) ? '　✓ 踏破' : '') +
-            '</small></span></button>',
-        )
-        .join(''),
-  );
-  $('openCast').onclick = gallery;
-  [...panel.querySelectorAll('.stage-row')].forEach(
-    (b, n) =>
-      (b.onclick = () => {
-        close();
-        choose(order[n]);
-      }),
-  );
-};
-$('choose').onclick = selectStage;
-$('chapter').onclick = selectStage;
 function how(back) {
   popup(
     '遊び方',
@@ -294,68 +124,6 @@ function how(back) {
     back,
   );
 }
-$('how').onclick = () => how();
-$('info').onclick = () => {
-  const s = stages[index],
-    r = recordFor(s);
-  const { event, battle, aftermath } = chapter(s);
-  const enemy = army(s);
-  const context =
-    portraits(s) +
-    '<div class="profile"><img alt="" src="' +
-    portrait(s) +
-    '"><div><small>操作人物 ／ 創作</small><b>' +
-    r.hero +
-    '</b></div></div><p>' +
-    r.outfit +
-    '</p>' +
-    '<div class="profile villain"><img alt="" src="' +
-    portrait(s, 'soldier') +
-    '"><div><small>対戦部隊 ／ ' +
-    enemy.name +
-    '</small><b>' +
-    enemy.soldier +
-    '</b></div></div><p>' +
-    enemy.uniform +
-    '</p>' +
-    '<div class="profile villain"><img alt="" src="' +
-    portrait(s, 'boss') +
-    '"><div><small>最終ボス ／ 創作</small><b>' +
-    s.boss +
-    '</b><p>「' +
-    dialogue(s, r.hero, 3).text +
-    '」</p></div></div>';
-  const sources = [...new Set([event.source, ...r.sources, enemy.url])];
-  popup(
-    '人物と史実',
-    openGallery +
-      '<h3>' +
-      s.title +
-      '</h3><p>' +
-      battle +
-      '</p><p>' +
-      aftermath +
-      '</p>' +
-      context +
-      '<p class="note">軍の所属や名称を史実から取り、個々の兵士と主人公、台詞、任務、最終ボスは創作しました。衣装や建築には演出を含みます。</p><p class="note">出来事・人物・服装の参考資料</p>' +
-      sources
-        .map(
-          (url, i) =>
-            '<a href="' +
-            url +
-            '" target="_blank" rel="noopener noreferrer">' +
-            (url === enemy.url
-              ? enemy.reference
-              : r.sourceTitles?.[r.sources.indexOf(url)] || (i === 0 ? '出来事' : '人物・衣装 ' + i)) +
-            ' ↗</a>',
-        )
-        .join('') +
-      '<div class="stack"><a class="outline" href="' +
-      journal(s) +
-      '">歴史地図で見る</a></div>',
-  );
-  $('openCast').onclick = gallery;
-};
 function leave() {
   close();
   match?.dispose();
@@ -363,8 +131,7 @@ function leave() {
   sounds.stop();
   sounds.pause(false);
   $('play').hidden = true;
-  $('title').hidden = false;
-  choose(index, false);
+  location.replace(journal(stages[index]));
 }
 function logbook(log) {
   return log
@@ -396,9 +163,7 @@ function pause() {
       (trackBoss ? '追尾' : '固定') +
       '</button><button class="outline" id="quality">画質　' +
       qualityNames[quality] +
-      '（次の出陣から）</button><button class="outline" id="retry">やり直す</button><a class="outline" href="' +
-      journal(stages[index]) +
-      '">歴史地図へ</a><button class="outline" id="back">タイトルへ</button></div>',
+      '（次の出陣から）</button><button class="outline" id="retry">やり直す</button><button class="outline" id="back">歴史地図に戻る</button></div>',
     resume,
   );
   $('resume').onclick = resume;
@@ -424,7 +189,7 @@ function pause() {
       pause,
     );
   $('helpPlay').onclick = () => how(pause);
-  $('retry').onclick = () => start(false, true);
+  $('retry').onclick = () => start(true);
 }
 $('pause').onclick = pause;
 function finish(game) {
@@ -468,27 +233,15 @@ function finish(game) {
       ending +
       '<h3>史実の記録</h3><p>' +
       chapter(s).aftermath +
-      '</p><a href="' +
+      '</p><div class="stack"><a class="gold" href="' +
       journal(s, 'after') +
-      '">地図でその後をたどる ↗</a>' +
-      '<div class="stack">' +
-      (won ? '<button class="gold" id="another">次の戦場へ</button>' : '') +
-      '<button id="retry" class="' +
-      (won ? 'outline' : 'gold') +
-      '">再挑戦</button><button class="outline" id="back">タイトルへ</button></div>',
-    leave,
+      '">地図でその後をたどる</a><button id="retry" class="outline">再挑戦</button></div>',
+    () => location.replace(journal(s, 'after')),
   );
-  $('back').onclick = leave;
-  $('retry').onclick = () => start(false, true);
-  if (won)
-    $('another').onclick = () => {
-      browse(1);
-      start();
-    };
+  $('retry').onclick = () => start(true);
 }
 let playCounted = false;
 function enterBattle() {
-  save('intro', 1);
   // Title, map and intro views do not count. Count only the first playable stage per page.
   if (playCounted || location.origin !== 'https://world-history-atlas-one.vercel.app') return;
   playCounted = true;
@@ -500,21 +253,20 @@ function enterBattle() {
   }).catch(() => {});
 }
 
-async function start(replay = false, retry = false, fromMap = false) {
+async function start(retry = false) {
   if (busy) return;
   busy = true;
   close();
-  if (!fromMap) sounds.unlock();
+  if (retry) sounds.unlock();
   sounds.pause(false);
   sounds.play('click');
   match?.dispose();
   match = null;
-  $('title').hidden = true;
   $('play').hidden = false;
   $('loading').hidden = false;
   try {
     const { run } = await import('./engine.js');
-    const showIntro = replay || (!retry && !load('intro'));
+    const showIntro = !retry;
     match = await run({
       index,
       lockOn: trackBoss,
@@ -529,19 +281,20 @@ async function start(replay = false, retry = false, fromMap = false) {
     if (document.hidden) pause();
   } catch (error) {
     console.error(error);
-    leave();
+    $('play').hidden = true;
     $('loading').hidden = true;
     popup(
       '3D画面を開けませんでした',
-      '<p>WebGL 2を利用できるブラウザで開き直してください。読み込みが中断された場合は、再読み込みをお試しください。</p><div class="stack"><button class="gold" id="reload">再読み込み</button><a class="outline" href="./assets/game/atlas.html">歴史地図を開く</a></div>',
+      '<p>WebGL 2を利用できるブラウザで開き直してください。読み込みが中断された場合は、再読み込みをお試しください。</p><div class="stack"><button class="gold" id="reload">再読み込み</button><a class="outline" href="' +
+        journal(stages[index]) +
+        '">歴史地図を開く</a></div>',
+      leave,
     );
-    $('reload').onclick = () => location.reload();
+    $('reload').onclick = () => location.replace('?stage=' + requested + '&join=1');
   } finally {
     busy = false;
   }
 }
-$('start').onclick = () => start();
-$('story').onclick = () => start(true);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause();
 });
@@ -550,48 +303,19 @@ window.addEventListener('blur', () => {
 });
 window.addEventListener('keydown', (e) => {
   if (e.repeat || document.querySelector('dialog[open]') || busy) return;
-  if (match) {
-    if (e.code === 'Escape') {
-      e.preventDefault();
-      pause();
-    }
-    return;
+  if (match && e.code === 'Escape') {
+    e.preventDefault();
+    pause();
   }
-  if (e.code === 'ArrowLeft') browse(-1);
-  if (e.code === 'ArrowRight') browse(1);
-  if (e.code === 'Enter' && document.activeElement === document.body) start();
 });
-let touch;
-$('title').addEventListener(
-  'touchstart',
-  (e) => {
-    touch = e.touches[0];
-  },
-  { passive: true },
-);
-$('title').addEventListener(
-  'touchend',
-  (e) => {
-    if (!touch) return;
-    const dx = e.changedTouches[0].clientX - touch.clientX,
-      dy = e.changedTouches[0].clientY - touch.clientY;
-    if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.5) browse(-Math.sign(dx));
-    touch = null;
-  },
-  { passive: true },
-);
 
-// A map action enters exactly one battle. Replace the action URL so reloads
-// open stage selection and browser Back returns to the reader's map.
-if (arriving) {
-  history.replaceState(null, '', '?stage=' + requested);
-  save('stage', requested);
-  const unlock = () => {
-    sounds.unlock();
-    window.removeEventListener('pointerdown', unlock, true);
-    window.removeEventListener('keydown', unlock, true);
-  };
-  window.addEventListener('pointerdown', unlock, true);
-  window.addEventListener('keydown', unlock, true);
-  start(false, false, true);
-}
+// Reloading a battle URL leads back to the historical context, never an automatic replay.
+history.replaceState(null, '', '?stage=' + requested);
+const unlock = () => {
+  sounds.unlock();
+  window.removeEventListener('pointerdown', unlock, true);
+  window.removeEventListener('keydown', unlock, true);
+};
+window.addEventListener('pointerdown', unlock, true);
+window.addEventListener('keydown', unlock, true);
+start();
