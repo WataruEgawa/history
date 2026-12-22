@@ -1,0 +1,79 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import {
+  events,
+  byId,
+  themes,
+  regions,
+  region,
+  inPeriod,
+  periods,
+  periodOf,
+  dateLabel,
+  search,
+  art,
+} from '../atlas.js';
+import world from '../data/world.js';
+import { project, groupPins } from '../map.js';
+
+test('each event has a stable key, modern locator, dates and further reading', () => {
+  assert.equal(byId.size, events.length);
+  for (const e of events) {
+    assert.match(e.id, /^[a-z]{2}-[a-z0-9-]+$/);
+    assert.ok(Number.isInteger(e.year) && periodOf(e.year) >= 0, e.id);
+    assert.ok(world[e.country] && regions.includes(region(e.country)), e.country);
+    assert.ok(themes.includes(e.theme) && e.title && e.place && e.text.length >= 42, e.id);
+    assert.equal(new URL(e.source).protocol, 'https:');
+    assert.doesNotMatch(e.source, /["<>]/);
+    assert.ok(Math.abs(e.lat) < 90 && Math.abs(e.lon) <= 180, e.id);
+    const [x, y] = project(e.lon, e.lat);
+    assert.ok(x > 0 && x < 1440 && y > 0 && y < 720, e.id);
+    if (art(e)) assert.ok(existsSync(new URL('../' + art(e), import.meta.url)));
+  }
+});
+test('all years except zero fall in one period, including BCE boundaries', () => {
+  for (let year = -3500; year <= 2025; year++) {
+    if (!year) continue;
+    assert.equal(periods.filter(([a, b]) => a <= year && year <= b).length, 1);
+  }
+  for (const year of [-3501, 0, 2026]) assert.equal(periodOf(year), -1);
+  assert.equal(periodOf(-1), 1);
+  assert.equal(periodOf(1), 2);
+  assert.equal(dateLabel({ year: -500, approx: true }), '紀元前500年ごろ');
+});
+test('every period offers cross-regional comparison and at least five questions', () => {
+  for (let i = 0; i < periods.length; i++) {
+    const entries = inPeriod(i);
+    assert.ok(entries.length >= 5);
+    assert.ok(entries.some((e) => e.country === 'JP'));
+    assert.ok(new Set(entries.map((e) => region(e.country))).size >= 4);
+    assert.equal(regions.flatMap((area) => inPeriod(i, area)).length, entries.length);
+  }
+});
+test('search and filters support ordinary Japanese input', () => {
+  assert.deepEqual(
+    search('京都　１５８２').map((e) => e.id),
+    ['jp-honnoji'],
+  );
+  assert.ok(search('るたー').includes(byId.get('de-luther')));
+  assert.ok(inPeriod(7, 'アジア', '戦争・紛争').includes(byId.get('jp-honnoji')));
+  assert.equal(
+    inPeriod(7, '南米', '戦争・紛争').some((e) => e.country === 'JP'),
+    false,
+  );
+});
+test('grouping preserves every map event at phone and desktop sizes', () => {
+  for (let i = 0; i < periods.length; i++) {
+    for (const w of [320, 390, 850, 1440, 3000]) {
+      const points = inPeriod(i).map((event) => {
+        const [x, y] = project(event.lon, event.lat).map((n) => (n * w) / 1440);
+        return { x, y, event };
+      });
+      const clusters = groupPins(points, 29);
+      const ids = clusters.flatMap((c) => c.items.map((e) => e.id));
+      assert.equal(new Set(ids).size, points.length);
+      assert.equal(ids.length, points.length);
+    }
+  }
+});

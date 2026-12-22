@@ -1,0 +1,135 @@
+import extra from './data/extra.js';
+import connections from './data/connections.js';
+import asia from './data/asia.js';
+import europe from './data/europe.js';
+import africa from './data/africa.js';
+import pacific from './data/pacific.js';
+
+export const events = [...asia, ...europe, ...africa, ...pacific, ...connections, ...extra].sort(
+  (a, b) => a.year - b.year,
+);
+export const byId = new Map(events.map((item) => [item.id, item]));
+export const themes = ['政治・社会', '戦争・紛争', '文化・宗教', '科学・技術', '交易・交流'];
+export const periods = [
+  [-3500, -501, '古代文明'],
+  [-500, -1, '古代'],
+  [1, 499, '古代'],
+  [500, 999, '中世'],
+  [1000, 1199, '中世'],
+  [1200, 1399, '中世'],
+  [1400, 1499, '15世紀ごろ'],
+  [1500, 1599, '16世紀ごろ'],
+  [1600, 1699, '17世紀ごろ'],
+  [1700, 1799, '18世紀ごろ'],
+  [1800, 1849, '19世紀前半'],
+  [1850, 1899, '19世紀後半'],
+  [1900, 1918, '20世紀初頭'],
+  [1919, 1945, '戦間期と第二次世界大戦'],
+  [1946, 1989, '第二次世界大戦後'],
+  [1990, 2025, '現代'],
+];
+export const periodOf = (year) => periods.findIndex(([a, b]) => year >= a && year <= b && year !== 0);
+export const yearLabel = (year) => (year < 0 ? '紀元前' : '') + Math.abs(year);
+export const dateLabel = (item) => yearLabel(item.year) + '年' + (item.approx ? 'ごろ' : '');
+export const rangeLabel = (i) => yearLabel(periods[i][0]) + ' – ' + Math.abs(periods[i][1]) + '年';
+const names = new Intl.DisplayNames(['ja'], { type: 'region' });
+export function country(code) {
+  return (
+    { US: 'アメリカ', GB: 'イギリス', AE: 'アラブ首長国連邦', TR: 'トルコ', KR: '韓国' }[code] ||
+    names.of(code)
+  );
+}
+
+const codes = (entries) => new Set(entries.map((e) => e.country));
+const west = new Set('IQ TR IR JO SA SY IL OM KW AE'.split(' '));
+const south = new Set('PE BO BR CL'.split(' '));
+const oceania = new Set('TO NZ AU FM'.split(' '));
+const europeCodes = codes([...europe, ...extra]);
+const africanCodes = codes(africa);
+const americas = codes(pacific);
+export const regions = ['アジア', 'ヨーロッパ', 'アフリカ', '北・中米', '南米', 'オセアニア'];
+export function region(code) {
+  if (europeCodes.has(code)) return regions[1];
+  if (south.has(code)) return regions[4];
+  if (oceania.has(code)) return regions[5];
+  if (americas.has(code)) return regions[3];
+  if (africanCodes.has(code) && !west.has(code)) return regions[2];
+  return regions[0];
+}
+
+export function inPeriod(i, area = '', theme = '') {
+  return events.filter(
+    (e) => periodOf(e.year) === i && (!area || region(e.country) === area) && (!theme || e.theme === theme),
+  );
+}
+
+const normalize = (s) =>
+  s
+    .normalize('NFKC')
+    .trim()
+    .toLowerCase()
+    .replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 96));
+export function search(query, items = events) {
+  const parts = normalize(query).split(/\s+/);
+  return items.filter((item) => {
+    const terms = normalize(
+      [
+        item.title,
+        item.place,
+        country(item.country),
+        region(item.country),
+        item.theme,
+        item.text,
+        dateLabel(item),
+        item.year,
+      ].join(' '),
+    );
+    return parts.every((part) => terms.includes(part));
+  });
+}
+
+// Use regional illustrations only where the subject or setting fits.
+// Other entries display a locator map centered on their own coordinates.
+const illustrations = [
+  'jp-honnoji',
+  'de-luther',
+  'mx-capital mx-fall',
+  'in-panipat in-jantar',
+  'tr-suleiman tr-dictionary',
+  'cn-single-whip cn-qing cn-macartney',
+  'bs-columbus pt-da-gama in-calicut ke-malindi es-magellan ke-mombasa cn-macao',
+  'ml-songhai mr-ghana ml-musa ml-askia ml-tondibi',
+  'pe-inca pe-cajamarca',
+  'nl-voc fr-nantes ca-quebec ru-petersburg',
+  'jp-ino',
+  'to-lapita to-lapaha nz-settlement fm-nan-madol',
+  'eg-khufu',
+  'gr-olympia gr-cleisthenes gr-marathon',
+  'it-augustus it-western-rome',
+  'cn-qin cn-yuan',
+  'mn-chinggis',
+  'ir-isfahan ir-safavid ir-zuhab ir-nader',
+  'fr-bastille',
+  'gb-railway gb-watt jp-railway',
+  'us-independence',
+  'pl-invasion',
+  'us-charter et-oau th-asean it-rome-treaties fr-ocean br-earth',
+  'jp-shinkansen jp-kyoto',
+  'jp-sannai',
+  'jp-gold-seal',
+  'jp-heian',
+  'jp-kamakura',
+  'jp-bunei',
+  'jp-ryukyu',
+  'jp-edo',
+  'jp-kaitai',
+  'jp-yokohama',
+  'jp-yawata',
+  'jp-kanto',
+  'jp-hiroshima jp-hidankyo',
+];
+const views = new Map(illustrations.flatMap((set, index) => set.split(' ').map((id) => [id, index])));
+export function art(e) {
+  const index = views.get(e.id);
+  return index == null ? '' : './assets/view-' + String(index).padStart(2, '0') + '.webp';
+}
