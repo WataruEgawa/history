@@ -338,10 +338,22 @@ export function drawOverlay(ctx, camera, game, w, h) {
     for (const f of game.foes) if (f.hp && f.wind > 0) warning(f);
     ctx.restore();
   }
+  const camp = game.orders?.target;
+  if (camp && behind(camp.x, camp.z) < 2.35) {
+    groundPath(camp, 2.35);
+    fill('#23e59f1a');
+    stroke('#12574a98', 6);
+    stroke('#6affbb', 2.1);
+    if (game.orders.charge) {
+      groundPath(camp, 2.17, game.orders.charge);
+      stroke('#ffe3a0', 4);
+    }
+  }
   for (const item of game.loot) heal(item);
   for (const a of game.allies) health(a);
   for (const f of game.foes) health(f);
   for (const r of game.runes) guide(r, '#00baff');
+  if (camp) guide(camp, '#52ff96');
   for (const f of game.foes) {
     if (f.hp && f.kind === 'guard') guide(f, '#ffb93f');
     if (f.hp && f.kind === 'boss') guide(f, '#ff3838');

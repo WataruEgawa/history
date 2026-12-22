@@ -1,3 +1,4 @@
+import { symbol, preferencesPanel } from './preferences.js';
 import './notice.js';
 
 const $ = (id) => document.getElementById(id);
@@ -63,6 +64,16 @@ function opening() {
   function next() {
     if (scene < 2) present(scene + 1);
   }
+  const prefs = $('titlePrefs'),
+    modal = $('modal');
+  prefs.insertAdjacentHTML('afterbegin', symbol('settings'));
+  prefs.onclick = () => {
+    const close = () => modal.close();
+    $('close').textContent = '×';
+    $('close').onclick = close;
+    preferencesPanel($('panel'), close);
+    modal.showModal();
+  };
   advance.onclick = next;
   $('replay').onclick = () => {
     present(0);

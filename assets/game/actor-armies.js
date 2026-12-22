@@ -1,7 +1,7 @@
 // These are visual interpretations of one contingent in each campaign.
 // The rank accents are gameplay cues, not proposed historical uniforms.
 // The player-facing notes distinguish the sources and the invented details.
-import { silk, lacquer, leather, gold, braid, brocade, scales, mail, quilt } from './actor-forms.js';
+import { silk, lacquer, lamella, leather, gold, braid, brocade, scales, mail, quilt } from './actor-forms.js';
 
 const goldThread = 0xcda567;
 const { cos, sin, PI } = Math;
@@ -22,7 +22,7 @@ export const armies = {
     skin: 0xc88e6d,
     hair: 0x21181b,
     hem: 0.289,
-    material: lacquer,
+    material: lamella,
     style: 'jingasa',
     tassets: true,
   },
@@ -239,7 +239,7 @@ function turban(shape, p, n, tall) {
 export function headwear(shape, p, n, veteran) {
   const { loft, cord, oval } = shape;
   const hat = p.cap;
-  const crown = (rows) => loft(head, hat, p.style === 'bronze' ? gold : lacquer, rows, n);
+  const crown = (rows) => loft(head, hat, p.style === 'bronze' ? gold : lacquer, rows, n + 6);
   const rim = (y, w, d, z = -0.013, c = hat, material = gold) =>
     loft(
       head,
@@ -285,7 +285,7 @@ export function headwear(shape, p, n, veteran) {
           [0.183, 0.273, 0.277, -0.012],
           [0.194, 0.282, 0.286, -0.012],
         ],
-        n,
+        n + 6,
       );
       oval(head, hat, lacquer, 0, 0.35, -0.011, 0.039, 0.016, 0.04, 7, 3);
       ties(p.trim, braid);
@@ -630,6 +630,22 @@ export function insignia(shape, p, n, guard, officer) {
       );
     }
     for (const s of sides) {
+      // The visible lacing continues from the shoulder seam to the belt.
+      for (const front of sides) {
+        cord(
+          body,
+          p.collar,
+          braid,
+          [
+            [0.174 * s, 0.614, 0.16 * front, 0.012],
+            [0.158 * s, 0.498, 0.187 * front, 0.01],
+            [0.149 * s, 0.388, 0.161 * front, 0.011],
+            [0.134 * s, 0.271, 0.168 * front, 0.009],
+            [0.122 * s, 0.186, 0.165 * front, 0.012],
+          ],
+          4,
+        );
+      }
       cord(body, p.collar, braid, [
         [s * 0.183, 0.582, 0.159, 0.027],
         [s * 0.201, 0.679, 0.046, 0.033],

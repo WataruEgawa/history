@@ -95,7 +95,12 @@ export function steer(a, target, speed, dt, obstacles, offset = 0, face = target
   }
   const stride = hypot(a.x - fromX, a.z - fromZ) / dt;
   a.move += (min(1, stride / (a.speed * 0.88)) - a.move) * (1 - exp(-dt * 16));
-  if (face) turn(a, speed > 0 && a.avoiding ? dir : angle(a, face), dt, a.kind === 'boss' ? 5.7 : 9.8);
+  if (face) {
+    // Face the direction of travel on a curved run. A close sidestep or a
+    // retreat still faces the opposing actor, never a sudden half-turn.
+    const running = speed > 0 && (a.avoiding || (abs(offset) < 1.1 && range(a, face) > 4.5));
+    turn(a, running ? dir : angle(a, face), dt, a.kind === 'boss' ? 5.7 : 9.8);
+  }
 }
 export function stop(a, dt) {
   a.vx = a.vz = 0;

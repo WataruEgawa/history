@@ -80,35 +80,57 @@ const moves = {
   sector: { zone: 6.35, arc: 1.18, duration: 0.84, damage: 21 },
   ring: { zone: 8.6, inner: 2.65, duration: 1.08, damage: 28 },
 };
+// Troops have separate cadences, not a shared cooldown. The same patterns
+// drive anticipation, the zone on the floor and the final simulation check.
+const troopMoves = {
+  foot: [
+    { motion: 'sweep', shape: 'sector', zone: 2.95, arc: 1.24, duration: 0.79, reach: 2.35, damage: 9 },
+    { motion: 'rise', shape: 'disc', zone: 2.3, duration: 0.74, reach: 1.85, damage: 8 },
+    { motion: 'rush', shape: 'line', zone: 3.85, halfWidth: 0.91, duration: 0.88, reach: 3.2, damage: 9 },
+  ],
+  runner: [
+    { motion: 'rush', shape: 'line', zone: 5.65, halfWidth: 1.06, duration: 0.84, reach: 4.85, damage: 11 },
+    { motion: 'sweep', shape: 'sector', zone: 2.65, arc: 1.53, duration: 0.73, reach: 2.2, damage: 8 },
+    { motion: 'rise', shape: 'disc', zone: 2.15, duration: 0.7, reach: 1.8, damage: 8 },
+  ],
+  officer: [
+    { motion: 'sweep', shape: 'sector', zone: 3.25, arc: 1.1, duration: 0.8, reach: 2.6, damage: 11 },
+    { motion: 'spin', shape: 'disc', zone: 2.9, duration: 0.98, reach: 2.15, damage: 12 },
+    { motion: 'rush', shape: 'line', zone: 4.55, halfWidth: 1.25, duration: 0.93, reach: 3.8, damage: 11 },
+  ],
+  guard: [
+    { motion: 'spin', shape: 'disc', zone: 3.8, duration: 0.94, reach: 2.8, damage: 16 },
+    { motion: 'sweep', shape: 'sector', zone: 5.4, arc: 1.07, duration: 0.82, reach: 4.5, damage: 16 },
+    { motion: 'rush', shape: 'line', zone: 6.9, halfWidth: 1.56, duration: 1.08, reach: 5.75, damage: 17 },
+    { motion: 'rise', shape: 'sector', zone: 4.6, arc: 1.38, duration: 0.88, reach: 3.7, damage: 15 },
+  ],
+};
+const bossMotions = { sector: 'sweep', line: 'rush', ring: 'cast', disc: 'pulse' };
+
 export function nextMove(game, f) {
-  if (f.role === 'runner' && f.cycle % 2 === 0)
-    return { shape: 'line', zone: 5.65, duration: 0.84, damage: 11, reach: 4.85, halfWidth: 1.06 };
-  if (f.role === 'officer')
-    return { shape: 'sector', zone: 3.25, duration: 0.8, damage: 11, reach: 2.6, arc: 1.1 };
-  if (f.kind === 'soldier') return { shape: 'disc', zone: 2.3, duration: 0.74, damage: 8, reach: 1.85 };
-  if (f.kind === 'guard') {
-    const wide = f.cycle % 2 === 0;
-    return {
-      shape: wide ? 'disc' : 'sector',
-      zone: wide ? 3.8 : 5.4,
-      arc: 1.07,
-      duration: wide ? 0.94 : 0.82,
-      damage: 16,
-      reach: wide ? 2.8 : 4.5,
-    };
+  if (f.kind !== 'boss') {
+    const choices = troopMoves[f.role || f.kind] || troopMoves.foot;
+    return choices[(f.cycle + f.variant) % choices.length];
   }
   const pattern = game.patterns[game.rage ? 1 : 0];
   const shape = pattern[f.cycle % pattern.length],
     spec = moves[shape];
-  return { shape, ...spec, duration: spec.duration * (game.rage ? 0.82 : 1), reach: spec.zone * 0.82 };
+  return {
+    shape,
+    motion: bossMotions[shape],
+    ...spec,
+    duration: spec.duration * (game.rage ? 0.82 : 1),
+    reach: spec.zone * 0.82,
+  };
 }
 export function windUp(game, f, target, move) {
+  f.arc = f.inner = f.halfWidth = undefined;
   Object.assign(f, move);
   if (move.shape !== 'disc' && move.shape !== 'ring') f.yaw = angle(f, target);
   f.wind = f.duration;
-  if (game.rally && f.kind === 'soldier') f.wind = f.duration *= 0.86;
+  if (game.rally && f.kind === 'soldier') f.wind = f.duration = Math.max(0.68, f.duration * 0.86);
   f.cycle++;
-  f.vx = f.vz = 0;
+  f.knock = f.vx = f.vz = 0;
   f.attackStep = (f.cycle % 3) + 1;
   if (f.kind !== 'soldier') {
     game.fx('danger', f, {

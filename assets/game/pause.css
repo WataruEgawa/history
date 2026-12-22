@@ -1,0 +1,336 @@
+/* The resume command, preferences, and exits are three distinct groups. */
+#titlePrefs,
+#hud #pause {
+  z-index: 4;
+  min-height: 44px;
+  padding: 0 13px;
+  font-weight: 700;
+  font-size: 14px;
+  border: 1px solid #f6dfaa85;
+  border-radius: 24px;
+  width: auto;
+  color: var(--light);
+  background: linear-gradient(#202e3bd9, #09121fe6);
+}
+#titlePrefs {
+  position: absolute;
+  top: var(--top);
+  right: var(--right);
+}
+#titlePrefs svg,
+#hud #pause svg {
+  width: 17px;
+  color: var(--gold);
+}
+#modal {
+  border-color: #cba86c80;
+  background: linear-gradient(128deg, #1a303a 0%, #0b1924 44%, #08101c 81%);
+  box-shadow: 0 24px 100px #03070ad1;
+}
+#modal #panel {
+  padding: 24px clamp(18px, 4vw, 30px);
+}
+#modal #heading {
+  margin: 0 0 16px;
+  letter-spacing: 0.1em;
+  font-size: 22px;
+}
+#modal #close {
+  font-size: 20px;
+  border-color: #d6dbc33d;
+}
+#modal button:hover,
+#titlePrefs:hover {
+  filter: brightness(1.22);
+}
+#modal button:active {
+  transform: translateY(1px);
+}
+#modal button svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+.chapterArt {
+  background-image: linear-gradient(90deg, #080e17fa, #08111a96 60%, #08111a1c), var(--scene);
+  background-position: center 48%;
+  background-size: cover;
+  border-left: 2px solid var(--gold);
+  padding: 14px 18px;
+  text-shadow: 0 2px 5px #000;
+}
+.chapterArt b {
+  display: block;
+  font: 700 clamp(17px, 4.7vw, 25px) / 1.6 var(--mincho);
+}
+.chapterArt small {
+  font-size: 12px;
+  color: var(--sand);
+  letter-spacing: 0.08em;
+}
+#resume {
+  margin: 18px 0 10px;
+  width: 100%;
+  min-height: 59px;
+  background: linear-gradient(108deg, #dcaa5e, #ffe5ac 40%, #edbd70);
+  color: #261907;
+  border: 1px solid #f7d198;
+  outline: 1px solid #72542c88;
+  outline-offset: -5px;
+  letter-spacing: 0.09em;
+  font-size: 18px;
+  font-weight: 800;
+  box-shadow: 0 4px 16px #050a115c;
+}
+#resume:focus-visible {
+  outline: 2px solid #fff5d0;
+  outline-offset: 3px;
+}
+#resume svg {
+  fill: currentColor;
+}
+.pauseInfo {
+  font-size: 13px;
+  color: #d5e0e7;
+  line-height: 1.65;
+}
+.pauseInfo span,
+#orderInfo {
+  color: #9de6d1;
+}
+#orderInfo {
+  font-size: 12px;
+  margin-top: 3px;
+}
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 18px 0;
+}
+.controls button {
+  justify-content: start;
+  text-align: left;
+  gap: 12px;
+  padding: 8px 15px;
+  font-size: 15px;
+  background: #82acc411;
+  border: 1px solid #a7bfcd33;
+  min-height: 46px;
+}
+.controls button:hover {
+  background: #448d9a40;
+}
+.controls button svg {
+  color: #c2dfeb;
+}
+.controls button:after {
+  content: '›';
+  font-size: 21px;
+  color: #acc4d5;
+  margin-left: auto;
+  line-height: 1;
+}
+.exitRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px solid #f4ba6c44;
+}
+.exitRow button {
+  flex: 1;
+  min-height: 45px;
+  font-size: 14px;
+  color: #c3d1de;
+}
+#retry:not(.outline),
+#confirmExit {
+  color: #ffb4a1;
+}
+#confirmExit {
+  border: 1px solid #f0977f99;
+  background: #491e22;
+}
+.return {
+  min-height: 46px;
+  border: 1px solid #8baeb6;
+  color: #d9f1ff;
+  background: #142734;
+}
+#prefBack {
+  width: 100%;
+  margin-top: 16px;
+}
+.options > label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 15px;
+  min-height: 54px;
+  cursor: pointer;
+  border-bottom: 1px solid #a6c8ce29;
+}
+.options input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.options input:focus-visible + span {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+.options > label span {
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  background: #1f2a3a;
+  border: 1px solid #8b97a6;
+  border-radius: 22px;
+  width: 66px;
+  justify-content: space-between;
+}
+.options > label span:before {
+  content: '';
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #d7e1ea;
+}
+.options > label span:after {
+  content: 'OFF';
+  font: 700 11px/1 sans-serif;
+  margin-inline: 5px;
+}
+.options input:checked + span {
+  background: #8ee7d0;
+  color: #072127;
+  border-color: #abfff1;
+}
+.options > label input:checked + span:after {
+  content: 'ON';
+  order: -1;
+}
+.options > label input:checked + span:before {
+  background: #102e34;
+}
+#quality {
+  padding: 0;
+  margin: 18px 0 0;
+  border: none;
+}
+#quality small {
+  font-size: 12px;
+  color: #ced6dc;
+}
+#quality div {
+  display: flex;
+  gap: 4px;
+  margin-top: 8px;
+}
+#quality label {
+  flex: 1;
+  cursor: pointer;
+}
+#quality span {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border: 1px solid #708194;
+  color: #c2cbd5;
+  font-size: 14px;
+}
+#quality :checked + span {
+  background: #f4d395;
+  color: #281c12;
+  font-weight: bold;
+}
+@media (max-height: 650px) {
+  #modal #panel {
+    padding: 17px;
+  }
+  #modal #heading {
+    margin: 0 0 10px;
+    font-size: 19px;
+  }
+  #modal #close {
+    top: 5px;
+    right: 7px;
+    width: 40px;
+    min-height: 40px;
+  }
+  #resume {
+    min-height: 48px;
+    margin: 11px 0;
+  }
+  .chapterArt {
+    padding: 7px 10px;
+  }
+  .controls {
+    margin: 9px 0;
+  }
+  .controls button {
+    padding: 6px 10px;
+    min-height: 44px;
+  }
+  .exitRow {
+    padding-top: 6px;
+  }
+  .options > label {
+    min-height: 45px;
+  }
+  #quality,
+  #prefBack {
+    margin-top: 10px;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 540px) {
+  #modal {
+    max-height: 98dvh;
+    width: min(720px, 96vw);
+  }
+  #modal.paused #panel {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 18px;
+  }
+  #modal.paused h2 {
+    grid-column: 1/-1;
+  }
+  .chapterArt b {
+    font-size: 17px;
+  }
+  .controls {
+    margin: 0 0 8px;
+  }
+  .pauseInfo {
+    font-size: 12px;
+  }
+  .exitRow button {
+    font-size: 13px;
+  }
+  #quality div {
+    margin-top: 2px;
+  }
+  #modal #panel:has(.options) {
+    padding-block: 12px;
+  }
+}
+@media (max-width: 680px), (max-height: 560px) {
+  #hud #pause {
+    font-size: 12px;
+    gap: 4px;
+    padding: 0 8px;
+  }
+  #hud #pause svg {
+    width: 14px;
+  }
+}
+@media (max-width: 350px) {
+  .pauseInfo {
+    font-size: 12px;
+  }
+  .exitRow button {
+    font-size: 12px;
+  }
+}

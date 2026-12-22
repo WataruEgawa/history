@@ -2,7 +2,9 @@ import { portraits } from './cast.js';
 import { routes } from './routes.js';
 import { stages } from './battle.js';
 import { dialogue } from './lines.js';
-import { ITEMS } from './actions.js';
+import { save, load, preferences, preferencesPanel, symbol } from './preferences.js';
+import { grades } from './flair.js';
+import { ITEMS, skillFor } from './actions.js';
 import { recordFor } from './history.js';
 import { makeAudio } from './audio.js';
 
@@ -15,8 +17,7 @@ const paths = {
   fast: 'm5 5 7 7-7 7m8-14 7 7-7 7',
   close: 'M5 5l14 14M19 5 5 19',
   pause: 'M6 4h3v16H6zM15 4h3v16h-3z',
-  on: 'M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14',
-  off: 'M3 9h4l5-5v16l-5-5H3zM16 9l6 6m-6 0 6-6',
+  skill: 'M12 2 3 12l9 10 9-10zM12 7l-3 5 3 5 3-5zM2 4l3 2m17-2-3 2',
   dash: 'M3 6h8l5 6-5 6H3l5-6zM14 5l7 7-7 7',
   attack: 'M4 19 21 3l-7 11-3-1-1 3zM3 5l5 2 1 3-2 2zm9 12 3-2 6 6z',
   burst: 'M12 1l2 7 6-4-3 7 6 1-7 2 4 6-6-3-2 6-2-6-6 3 4-6-7-2 6-1-3-7 6 4z',
@@ -27,48 +28,15 @@ function icon(k) {
 document
   .querySelectorAll('[data-i]')
   .forEach((el) => el.insertAdjacentHTML('afterbegin', icon(el.dataset.i)));
-function load(k) {
-  try {
-    return localStorage.getItem('echoes:' + k);
-  } catch {
-    return null;
-  }
-}
-function save(k, v) {
-  try {
-    localStorage.setItem('echoes:' + k, String(v));
-  } catch {
-    /* storage disabled */
-  }
-}
 const query = new URLSearchParams(location.search);
 const requested = query.get('stage');
 const journal = (stage, tab = '') =>
   './assets/game/atlas.html' + (tab ? '?route=' + tab : '') + '#' + stage.id;
 const chapter = (s) => routes.find((r) => r.stage === s);
-const qualityNames = { auto: '自動', high: '高画質', light: '軽量' };
-let quality = Object.hasOwn(qualityNames, load('quality')) ? load('quality') : 'auto';
 const index = stages.findIndex((s) => s.id === requested);
-let trackBoss = load('tracking') !== 'off';
-let muted = load('mute') === '1',
-  match,
+let match,
   busy = false;
-function sound() {
-  sounds.mute(muted);
-  document.querySelectorAll('.sound').forEach((b) => {
-    b.innerHTML = icon(muted ? 'off' : 'on');
-    b.title = muted ? '音を出す' : '消音する';
-    b.setAttribute('aria-label', b.title);
-    b.onclick = () => {
-      sounds.unlock();
-      muted = !muted;
-      save('mute', Number(muted));
-      sound();
-      sounds.play('click');
-    };
-  });
-}
-sound();
+sounds.mute(!preferences.sound);
 const modal = $('modal'),
   panel = $('panel');
 let onDismiss;
@@ -88,15 +56,29 @@ modal.oncancel = (e) => {
 };
 function popup(title, html, back) {
   onDismiss = back;
+  modal.classList.remove('paused');
+  $('close').setAttribute('aria-label', back === pause ? 'メニューに戻る' : '閉じる');
   panel.innerHTML = '<h2 id="heading">' + title + '</h2>' + html;
   if (!modal.open) modal.showModal();
   modal.scrollTop = 0;
   $('close').focus({ preventScroll: true });
 }
 function how(back) {
+  const skill = skillFor(stages[index]);
   popup(
     '遊び方',
     '<p>味方とともに敵陣を突破し、戦場ごとの任務を果たそう。最後に現れる創作ボスを倒せば勝利。</p>' +
+      '<h3>固有技　' +
+      skill.name +
+      '</h3><p>緑の「' +
+      skill.name +
+      '」か L で' +
+      skill.effect +
+      '。' +
+      skill.cooldown +
+      '秒で再使用できる。</p>' +
+      '<h3>連携とスタイル</h3><p>連撃が当たったらすぐ固有技。固有技から連撃につなぐと一気に3段目が出る。連撃 → 固有技 → 連撃の順で当てると空中連携になり、奥義をさらに12蓄えられる。連携で奥義を蓄え、見切りや反撃を交えて最高評価の S⁺ を目指そう。</p>' +
+      '<h3>緑の旗と副任務</h3><p>伝令の依頼は任意。ボス登場前に緑の旗へ向かい、画面の指示を達成すると戦況が有利になり、得点が1,200加算される。依頼と報酬は一時停止中にも確認できる。</p>' +
       '<h3>伝令</h3><p>任務が進むと、実在の人物に関する伝令が届く。加速や体力回復、敵の増援など、その場で戦況が変わる。肖像は想像を交えたもので、伝令の内容と効果はゲーム独自の演出。</p>' +
       '<h3>戦場の目印</h3><p>青い矢印は任務への道しるべ。灯籠はそばで待ち、黒い結晶は環の中で連撃。金の箱は青い光へ届け、門は順にくぐろう。隊長が手を上げたら号令の合図。連撃を当てると中断できる。</p>' +
       '<h3>移動と連撃</h3><p>画面左のパッドか WASD・矢印キーで移動。「連撃」または J を押し続けると、近くの敵に向き直って攻撃。3段目は周囲を一掃する。</p>' +
@@ -157,39 +139,68 @@ function pause() {
     sounds.unlock();
     sounds.pause(false);
   };
-  popup(
-    '一時停止',
-    '<div class="stack"><button class="gold" id="resume">再開</button><button class="outline" id="readLog">会話と武将の記録</button><button class="outline" id="helpPlay">遊び方</button><button class="outline" id="tracking">ボス戦の視点　' +
-      (trackBoss ? '追尾' : '固定') +
-      '</button><button class="outline" id="quality">画質　' +
-      qualityNames[quality] +
-      '（次の出陣から）</button><button class="outline" id="retry">やり直す</button><button class="outline" id="back">歴史地図に戻る</button></div>',
-    resume,
-  );
-  $('resume').onclick = resume;
-  $('tracking').onclick = () => {
-    trackBoss = !trackBoss;
-    match.setTracking(trackBoss);
-    save('tracking', trackBoss ? 'on' : 'off');
-    $('tracking').textContent = 'ボス戦の視点　' + (trackBoss ? '追尾' : '固定');
-  };
-  $('quality').onclick = () => {
-    const choices = Object.keys(qualityNames);
-    quality = choices[(choices.indexOf(quality) + 1) % choices.length];
-    save('quality', quality);
-    $('quality').textContent = '画質　' + qualityNames[quality] + '（次の出陣から）';
-  };
-  $('back').onclick = leave;
-  $('readLog').onclick = () =>
+  const stage = stages[index],
+    skill = skillFor(stage);
+  const button = (id, glyph, label) => '<button id="' + id + '">' + symbol(glyph) + label + '</button>';
+  const showMenu = () => {
     popup(
-      '会話の記録',
-      (logbook(match.log) || '<p>まだ会話はありません。</p>') +
-        '<h3>この戦場の人物</h3>' +
-        portraits(stages[index]),
+      '一時停止',
+      `
+    <div class="pauseMain">
+    <div class="chapterArt" style="--scene:url('${new URL('./' + (stage.scene || stage.biome) + '.webp', import.meta.url).href}')">
+      <small>${stage.era === 'BC' ? '紀元前' : ''}${stage.year}年　${stage.place}</small><b>${stage.title}</b>
+    </div>
+    ${button('resume', 'resume', 'ゲームに戻る')}
+    <div class="pauseInfo"><span>${skill.name}</span>　${skill.effect}<div id="orderInfo"></div></div>
+    </div>
+    <div class="pauseNav">
+    <div class="controls">
+    ${button('settings', 'settings', '設定')}
+    ${button('helpPlay', 'game', '操作方法')}
+    ${button('readLog', 'book', '会話と人物')}
+    </div>
+    <div class="exitRow">${button('retry', 'retry', 'やり直す')}${button('back', 'map', '歴史地図へ')}</div>
+    </div>`,
+      resume,
+    );
+    modal.classList.add('paused');
+    $('close').setAttribute('aria-label', 'ゲームに戻る');
+    $('orderInfo').textContent = match.orderInfo || '';
+    $('resume').onclick = resume;
+    $('resume').focus({ preventScroll: true });
+    $('settings').onclick = () => {
+      popup('設定', '', pause);
+      preferencesPanel(panel, dismiss, (p) => {
+        sounds.mute(!p.sound);
+        match.setTracking(p.track);
+      });
+      $('audioOn').focus({ preventScroll: true });
+    };
+    $('readLog').onclick = () =>
+      popup(
+        '会話の記録',
+        (logbook(match.log) || '<p>まだ会話はありません。</p>') +
+          '<h3>この戦場の人物</h3>' +
+          portraits(stage),
+        pause,
+      );
+    $('helpPlay').onclick = () => how(pause);
+    $('retry').onclick = () => confirmExit(true);
+    $('back').onclick = () => confirmExit(false);
+  };
+  function confirmExit(retry) {
+    popup(
+      retry ? '最初からやり直す？' : '歴史地図に戻る？',
+      '<p>今の戦闘の進み具合は失われます。</p><div class="exitRow"><button class="return" id="cancelExit">キャンセル</button><button id="confirmExit">' +
+        (retry ? 'やり直す' : '地図に戻る') +
+        '</button></div>',
       pause,
     );
-  $('helpPlay').onclick = () => how(pause);
-  $('retry').onclick = () => start(true);
+    $('cancelExit').onclick = dismiss;
+    $('cancelExit').focus({ preventScroll: true });
+    $('confirmExit').onclick = retry ? () => start(true) : leave;
+  }
+  showMenu();
 }
 $('pause').onclick = pause;
 function finish(game) {
@@ -230,6 +241,17 @@ function finish(game) {
       '　道具 ' +
       game.used +
       '</p>' +
+      '<p class="technique">最高評価 ' +
+      (grades[game.flair.best] || '—') +
+      '　連携 ' +
+      game.links +
+      '回　空中連携 ' +
+      game.aerials +
+      '回　副任務「' +
+      game.orders.title +
+      '」' +
+      (game.orders.bonus ? '達成 ＋1,200' : '未達成') +
+      '</p>' +
       ending +
       '<h3>史実の記録</h3><p>' +
       chapter(s).aftermath +
@@ -269,9 +291,9 @@ async function start(retry = false) {
     const showIntro = !retry;
     match = await run({
       index,
-      lockOn: trackBoss,
+      lockOn: preferences.track,
       sounds,
-      quality,
+      quality: preferences.quality,
       finish,
       showIntro,
       retry,

@@ -10,12 +10,11 @@ import {
   Matrix4,
   Skeleton,
   SkinnedMesh,
-  MeshStandardMaterial,
-  DoubleSide,
 } from './three.js';
+import { surface } from './actor-surface.js';
 
 const tau = Math.PI * 2;
-const { cos, sin } = Math;
+const { cos, sin, abs, min, max } = Math;
 const shades = new Map();
 function colour(c) {
   if (!shades.has(c)) shades.set(c, new Color(c));
@@ -25,10 +24,14 @@ function colour(c) {
 // Per-vertex material channels let silk, skin, lacquer, gilt and spell
 // light coexist in a single opaque, shadow-casting mesh.
 export const silk = [0.77, 0.02, 0],
-  skin = [0.64, 0, 0, -1],
-  hairFiber = [0.578, 0.027, 0, -3],
-  lacquer = [0.38, 0.26, 0],
-  gold = [0.33, 0.48, 0.014],
+  skin = [0.59, 0, 0, -1],
+  facial = [0.57, 0, 0, -4],
+  ocular = [0.41, 0, 0, -5],
+  damask = [0.626, 0.05, 0, 9],
+  lamella = [0.35, 0.35, 0, 10],
+  hairFiber = [0.453, 0.034, 0, -3],
+  lacquer = [0.325, 0.37, 0],
+  gold = [0.302, 0.595, 0.016],
   leather = [0.64, 0.04, 0, -2],
   jewel = [0.27, 0.18, 0.05],
   flame = [0.41, 0, 3.2];
@@ -43,112 +46,55 @@ export const check = [0.81, 0.01, 0, 1],
   scales = [0.42, 0.29, 0, 6],
   mail = [0.52, 0.43, 0, 7],
   quilt = [0.83, 0, 0, 8];
-function surface(flashes, tone, stride) {
-  const mat = new MeshStandardMaterial({ vertexColors: true, side: DoubleSide });
-  mat.onBeforeCompile = (shader) => {
-    shader.uniforms.flash = { value: flashes };
-    shader.uniforms.stride = { value: stride };
-    shader.uniforms.tone = { value: tone };
-    shader.vertexShader =
-      'attribute vec4 surface; varying vec4 vFinish; varying vec4 vWeave; uniform float flash[24];uniform float tone[24];uniform int stride;\n' +
-      shader.vertexShader.replace(
-        '#include <begin_vertex>',
-        '#include <begin_vertex>\n int unitIndex=int(skinIndex.x)/stride; vFinish = vec4(surface.xyz,flash[unitIndex]); vColor.rgb*=1.+tone[unitIndex]*vec3(1.,.87,.72); vWeave=vec4(uv,position.z,surface.w);',
-      );
-    shader.fragmentShader =
-      'varying vec4 vFinish; varying vec4 vWeave;\n' +
-      shader.fragmentShader.replace(
-        '#include <metalnessmap_fragment>',
-        `
-    #include <metalnessmap_fragment>
-    vec3 cell=fract(floor(vWeave.xyz*350.)*vec3(.1031,.11369,.13787));
-    cell+=dot(cell,cell.yzx+19.19);
-    float grain=fract((cell.x+cell.y)*cell.z)-.5;
-    float footprint=length(fwidth(vWeave.xy));
-    float visibility=1.-smoothstep(.009,.036,footprint);
-    float motif=vWeave.w;
-    float relief=0.;
-    float woven=step(.66,vFinish.x)*step(-.5,motif);
-    float fabric=step(.5,motif)+.59*woven;
-    float warp=vWeave.y*51.+sin(vWeave.x*17.+vWeave.z*11.)+vWeave.z*9.;
-    float ridge=abs(sin(warp+.4*sin(warp*1.76)));
-    float wrinkle=(.27-smoothstep(.03,.329,ridge))*woven;
-    float fibers=sin(vWeave.y*510.+2.*sin(vWeave.x*126.))*cos(vWeave.x*371.);
-    if (motif< -2.5) {
-      float strand=sin(613.*(vWeave.x+.39*vWeave.z)+2.37*sin(vWeave.y*22.));
-      diffuseColor.rgb*=1.+strand*.197*visibility;
-      relief=.041*strand;
-    }
-    if (motif<-.5 && motif>-1.5) {
-      // Warm skin tones in the hollows. Skin does not receive the woven pattern.
-      diffuseColor.rgb*=vec3(1.018,.977,.986);
-    }
-    if(motif>.5) {
-      vec2 cellUV=vWeave.xy*vec2(4.,4.);
-      vec2 phase=fract(cellUV)-.5;
-      vec2 edge=abs(phase);
-      float fade=1.-smoothstep(.016,.085,footprint);
-      float line=max(.012,footprint*2.);
-      vec3 textile=diffuseColor.rgb;
-      if(motif<1.5) {
-        float dark=sign(phase.x*phase.y)*smoothstep(0.,line,min(min(edge.x,edge.y),.5-max(edge.x,edge.y)));
-        textile=mix(textile,vec3(.009,.018,.029),.49+.49*dark);
-      } else if(motif<2.5) {
-        textile*=1.-.42*step(.19,edge.x)-.32*step(.215,edge.y);
-        float stripe=1.-smoothstep(.008,.022+line,abs(max(edge.x,edge.y)-.343));
-        textile=mix(textile,vec3(.68,.43,.19),stripe*.68);
-      } else if(motif<3.5) {
-        float diamond=edge.x+edge.y;
-        float silkMark=1.-smoothstep(.025,.034+line,abs(diamond-.23));
-        textile=mix(textile,vec3(.84,.78,.57),max(silkMark,1.-step(.08,diamond))*.82);
-      } else if(motif<4.5) {
-        float strand=abs(fract((abs(phase.x*2.)-phase.y)*4.)-.5);
-        textile*=.5+.5*smoothstep(.12,.39,strand);
-      } else if(motif<5.5) {
-        float petal=length(phase)-.109-.033*cos(6.*atan(phase.y,phase.x+.00001));
-        textile=mix(textile,vec3(.64,.35,.06),.87*(1.-smoothstep(.017,.023+line,abs(petal))));
-      } else if (motif<6.5) {
-        float flake=fract(cellUV.y*3.+edge.x*1.37);
-        textile*=.57+.65*smoothstep(0.,.43,flake);
-      } else if (motif<7.5) {
-        vec2 metal=cellUV*vec2(11.,14.);
-        metal.x+=.5*mod(floor(metal.y),2.);
-        vec2 link=fract(metal)-.5;
-        float ring=abs(length(link)-.362);
-        float highlight=(1.-smoothstep(.05,.153,ring))*(1.+link.y);
-        relief=.11*highlight;
-        textile*=mix(1.,.32+highlight,.93*(1.-smoothstep(.008,.032,footprint)));
-      } else {
-        vec2 folds=fract(vec2(cellUV.x+cellUV.y,cellUV.x-cellUV.y)*1.75);
-        float seam=min(abs(folds.x-.5),abs(folds.y-.5));
-        relief=.187*smoothstep(.01,.32,seam);
-        textile*=.61+.45*smoothstep(.018,.14,seam);
+const clamp = (x) => max(0, min(1, x));
+const dip = (x) => max(0, 1 - x * x);
+
+// Local contact shadows follow the joints, even on devices with no shadow
+// map. Keep the upper face and outward-facing folds open to the light.
+function cavity(bone, x, y, z) {
+  if (typeof bone !== 'string') return 1;
+  if (bone === 'chest') {
+    const neck = clamp((y - 0.643) * 8) * clamp(2.5 - abs(x) * 12);
+    const flank = dip((y - 0.452) * 3.7) * clamp((abs(x) - 0.105) * 6.5);
+    const belt = dip((y - 0.165) * 16);
+    return 1 - 0.48 * neck - 0.42 * flank - 0.2 * belt;
+  }
+  if (bone === 'head') return 1 - 0.35 * clamp((0.052 - y) * 20) * clamp((0.116 - z) * 11);
+  if (bone.startsWith('foot')) return 0.49 + 0.51 * clamp((y + 0.124) * 8);
+  const inner = bone.endsWith('-1') ? x : -x;
+  if (bone.startsWith('arm')) return 1 - 0.37 * clamp(inner * 8.5) - 0.19 * dip((y - 0.042) * 10);
+  if (bone.startsWith('hand')) return 1 - 0.32 * clamp((y + 0.145) * 6);
+  if (bone.startsWith('thigh')) return (1 - 0.32 * clamp(inner * 7)) * (1 - 0.47 * clamp((y + 0.35) * 4.6));
+  if (bone.startsWith('calf')) return 1 - 0.27 * clamp((y + 0.138) * 7) - 0.18 * clamp(inner * 9);
+  return 1;
+}
+
+// Add rings only to cloth that needs a rounded silhouette and pronounced
+// compressive folds. Interpolate radii and section centres along the axis.
+function tailor(rows) {
+  const result = [rows[0]];
+  for (let i = 1; i < rows.length; i++) {
+    const a = rows[i - 1],
+      b = rows[i],
+      span = b[0] - a[0];
+    const steps = min(4, Math.ceil(span / 0.047));
+    for (let j = 1; j < steps; j++) {
+      const row = [],
+        u = j / steps;
+      for (let k = 0; k < 6; k++) {
+        const v0 = a[k] ?? (k === 5 ? 1 : 0),
+          v1 = b[k] ?? (k === 5 ? 1 : 0);
+        const curve =
+          k === 1 || k === 2
+            ? 0.16 * sin(u * Math.PI) * (v0 - (rows[i - 2]?.[k] ?? v0) + (v1 - (rows[i + 1]?.[k] ?? v1)))
+            : 0;
+        row.push(v0 + (v1 - v0) * u + curve);
       }
-      diffuseColor.rgb=mix(diffuseColor.rgb,textile,fade);
+      result.push(row);
     }
-    float clothGrain=grain*(.102+fabric*.13)+woven*(.052*fibers-.09*wrinkle);
-    diffuseColor.rgb*=1.+visibility*clothGrain;
-    relief+=woven*(.027*fibers-.069*wrinkle)+(.028+.08*woven)*grain;
-    roughnessFactor=clamp(vFinish.x+.147*grain*visibility,.16,1.);
-    metalnessFactor=vFinish.y;
-    totalEmissiveRadiance+=vFinish.z*diffuseColor.rgb+max(0.,vFinish.w)*vec3(1.,.58,.22)+max(0.,-vFinish.w)*vec3(.14,.85,1.);
-   `,
-      );
-    // Recover the surface gradient in screen space, fading away subpixel
-    // weave on distant troops. No texture fetch or per-frame upload.
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <normal_fragment_maps>',
-      `#include <normal_fragment_maps>
-      vec3 flowX=dFdx(-vViewPosition),flowY=dFdy(-vViewPosition);
-      vec3 dirX=cross(flowY,normal), dirY=cross(normal,flowX);
-      float metric=dot(flowX,dirX);
-      vec3 delta=dirX*dFdx(relief)+dirY*dFdy(relief);
-      normal=normalize(normal-.0026*visibility*sign(metric)*delta/max(.0000003,abs(metric)));
-      `,
-    );
-  };
-  mat.customProgramCacheKey = () => 'garment';
-  return mat;
+    result.push(b);
+  }
+  return result;
 }
 
 export function sculpt(sides) {
@@ -166,6 +112,7 @@ export function sculpt(sides) {
   function vertex(bone, c, mat, x, y, z, shade = 1) {
     position.push(x, y, z);
     const color = colour(c);
+    shade *= cavity(bone, x, y, z);
     colors.push(color.r * shade, color.g * shade, color.b * shade);
     finishes.push(mat[0], mat[1], mat[2], mat[3] ?? 0);
     if (Array.isArray(bone)) {
@@ -188,31 +135,62 @@ export function sculpt(sides) {
   // Horizontal cross-sections ordered bottom to top. Each row contains
   // height, lateral and sagittal radii, center z and x, and optional shade.
   function loft(bone, c, mat, sections, n = sides, folds = 0, pleats = 6) {
-    const creased =
-      mat[0] > 0.66 &&
-      sections.length >= 5 &&
-      typeof bone === 'string' &&
-      /^(arm|hand|chest|thigh|calf)/.test(bone);
+    const robe = typeof bone === 'function';
+    const textile = mat[0] > 0.66 || mat === damask;
+    const tailored = textile && sections.length >= 5 && (robe || /^(arm|hand|chest|thigh|calf)/.test(bone));
+    const anatomy = mat === skin && sections.length >= 6 && /^(arm|thigh|calf)/.test(bone);
+    if (tailored && sides >= 16) sections = tailor(sections);
+    const first = sections[0][0],
+      height = max(0.001, sections.at(-1)[0] - first);
+    const mirrored = typeof bone === 'string' && bone.endsWith('-1') ? -1 : 1;
     for (let r = 0; r < sections.length; r++) {
       const [y, w, d, z = 0, x = 0, ao = 1] = sections[r];
       const start = position.length / 3;
+      const u = clamp((y - first) / height),
+        taper = sin(Math.PI * u);
       for (let i = 0; i < n; i++) {
         const a = (tau * i) / n,
-          wave = folds * cos(pleats * a + r * 0.39),
-          tension =
-            creased && r > 0 && r < sections.length - 1
-              ? 0.019 * sin(4 * a + 22 * y) + 0.016 * cos(7 * a - 15 * y)
-              : 0,
-          swell = 1 + wave + tension;
-        const bind = typeof bone === 'function' ? bone(y, a) : bone;
+          side = sin(a),
+          front = cos(a);
+        let wave = folds * cos(pleats * a + r * 0.39),
+          crimp = 0,
+          tint = 1,
+          rise = 0;
+        if (robe) {
+          // The two stitched bands and the fabric share a common pleat
+          // phase so the raised edges remain attached as the hem sways.
+          const phase = pleats * a + sin(3 * a + 0.7) + 0.44 * sin(2.2 * y + 1.2 * a);
+          const trough = max(0, -cos(phase));
+          wave =
+            mat === lamella || (pleats === 8 && mat === braid)
+              ? 0.012 * cos(8 * a)
+              : (folds + 0.013) * (0.84 * cos(phase) - 0.44 * trough * trough + 0.23 * sin(2 * phase));
+          rise = 0.012 * sin(3 * a + 0.36) + 0.004 * cos(phase);
+          tint = 1 - 0.28 * trough * trough;
+        } else if (tailored) {
+          const turn = a * mirrored;
+          const lengthwise = cos(pleats * turn + 0.79 * sin(y * 6.2) + 0.53 * sin(3 * turn - 2.2 * y));
+          const tuck = cos(y * 47 + 3.5 * sin(2 * turn + 3 * y) + 0.88 * sin(5 * turn));
+          const valley = max(0, -lengthwise);
+          wave = folds * (lengthwise - 0.51 * valley * valley);
+          crimp = taper * (0.038 * tuck + 0.031 * sin(3 * turn + 22 * y) + 0.025 * cos(6 * turn - 17 * y));
+          rise = taper * (0.016 * sin(3 * turn + 8 * y) + 0.005 * tuck);
+          tint = 1 - 0.27 * valley * valley * (0.5 + 0.5 * taper);
+        } else if (anatomy) {
+          const muscle = bone.startsWith('calf') ? -front : front;
+          crimp = taper * (0.072 * muscle + 0.032 * cos(3 * a + 6 * y));
+          tint = 1 - 0.17 * dip((u - 0.14) * 8);
+        }
+        const swell = 1 + wave + crimp;
+        const bind = robe ? bone(y, a) : bone;
         vertex(
           bind,
           c,
           mat,
-          x + w * sin(a) * swell,
-          y + tension * 0.226,
-          z + d * cos(a) * swell,
-          ao * (1 + wave * 2.6 + tension * 3),
+          x + w * side * swell,
+          y + rise,
+          z + d * front * swell,
+          ao * tint * max(0.34, 1 + wave * 2.5 + crimp * 2.7),
         );
       }
       if (r) connect(start - n, n);
@@ -278,17 +256,48 @@ export function sculpt(sides) {
     points.push(path.at(-1));
     cord(bone, color, hairFiber, points, width);
   }
-  const rest = [];
-  function sheet(bone, c, mat, rows, axis = 2) {
+  const rest = [],
+    scarfUV = [];
+  function sheet(bone, c, mat, rows, axis = 2, step = 0.2) {
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i],
         start = position.length / 3;
       for (const p of row) {
-        if (Array.isArray(bone)) rest.push([position.length + axis, i * 0.2]);
+        if (Array.isArray(bone) && step) {
+          const arc = i * step;
+          rest.push([position.length + axis, arc]);
+          if (axis === 2) scarfUV.push([position.length / 3, -arc]);
+        }
         vertex(Array.isArray(bone) ? bone[i] : bone, c, mat, ...p);
       }
       if (i) connect(start - row.length, row.length, false);
     }
+  }
+  // Smooth a drape in motion using a quadratic B-spline on three adjacent
+  // cloth joints. Two of the four skinning weights share the middle bone.
+  function train(bones, c, mat, rows, axis = 1) {
+    const chain = [],
+      folds = [];
+    const last = bones.length - 1;
+    for (let i = -1; i < last; i++) {
+      for (let j = 0; j < (i === last - 1 ? 4 : 3); j++) {
+        const t = j / 3;
+        const sum = 0.5 + t,
+          discr = Math.sqrt(sum * sum - 2 * t * t);
+        const a = max(0, i),
+          b = i + 1,
+          d = min(last, i + 2);
+        chain.push([bones[a], bones[b], bones[b], bones[d], (sum + discr) / 2, (sum - discr) / 2]);
+        const wa = 0.5 * (1 - t) * (1 - t),
+          wd = 0.5 * t * t;
+        folds.push(
+          rows[b].map((point, k) =>
+            point.map((v, q) => v * (1 - wa - wd) + rows[a][k][q] * wa + rows[d][k][q] * wd),
+          ),
+        );
+      }
+    }
+    sheet(chain, c, mat, folds, axis, 0.2 / 3);
   }
   function build(scene, kind, limit) {
     const stride = names.size,
@@ -321,6 +330,7 @@ export function sculpt(sides) {
       uv[2 * i] = restPosition[3 * i];
       uv[2 * i + 1] = restPosition[3 * i + 1];
     }
+    for (const [index, v] of scarfUV) uv[2 * index + 1] = v;
     attribute('uv', uv, 2);
     attribute('surface', finishes, 4);
     attribute('skinIndex', joints, 4, stride);
@@ -346,10 +356,11 @@ export function sculpt(sides) {
     }
     const flashes = new Float32Array(24);
     const tone = new Float32Array(24);
-    const mesh = new SkinnedMesh(geometry, surface(flashes, tone, stride));
+    const mesh = new SkinnedMesh(geometry, surface(scene, flashes, tone, stride));
     mesh.name = 'Warriors · ' + kind;
     mesh.frustumCulled = false;
     mesh.castShadow = true;
+    mesh.receiveShadow = true;
     mesh.bind(new Skeleton(bones), new Matrix4());
     scene.add(mesh);
     return {
@@ -365,5 +376,5 @@ export function sculpt(sides) {
       },
     };
   }
-  return { loft, oval, cord, sheet, build, joint, lock };
+  return { loft, oval, cord, sheet, train, build, joint, lock };
 }

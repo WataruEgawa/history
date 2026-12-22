@@ -112,10 +112,12 @@ def desktop(page):
     fighting(page)
     page.locator("#pause").click()
     page.locator("#retry").click()
+    page.locator("#confirmExit").click()
     fighting(page)
     expect(page.locator("#kills")).to_have_text("0")
     page.locator("#pause").click()
     page.locator("#back").click()
+    page.locator("#confirmExit").click()
 
 
 def mobile(page):
@@ -124,6 +126,7 @@ def mobile(page):
     attack = in_view(page, "#attack")
     in_view(page, "#dash")
     in_view(page, "#burst")
+    in_view(page, "#skill")
     cdp = page.context.new_cdp_session(page)
 
     def touch(kind, *points):
@@ -163,6 +166,7 @@ def mobile(page):
     fighting(page)
     page.locator("#pause").tap()
     page.locator("#back").tap()
+    page.locator("#confirmExit").tap()
 
 
 def check(browser, width, height, stage):

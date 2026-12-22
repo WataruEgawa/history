@@ -91,7 +91,7 @@ def check_engine(page):
       assert(peak()>.001 && delays.size===1,'unmute failed');
       for (const cue of ['start','spawn','stride','strike','hit','dash','hurt','evade',
         'danger','perfect','counter','break','charge','burst','vanish','pickup',
-        'wave','dispatch','field','step','objective','mend','ward','haste','boss','slam','rage','shock']){
+        'wave','dispatch','field','courier','parcel','skill','link','aerial','step','objective','mend','ward','haste','boss','slam','rage','shock']){
         const n=created;
         sounds.play(cue,{step:3,x:3,z:1,duration:.84,shape:'sector'},{x:0,z:0});
         assert(created>n,'missing '+cue);

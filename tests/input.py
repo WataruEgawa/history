@@ -12,9 +12,10 @@ def point(page, selector, finger=1, dx=0, dy=0):
     return dict(id=finger, x=box["x"] + box["width"] / 2 + dx, y=box["y"] + box["height"] / 2 + dy)
 
 
-def check(page, x=0, z=0, attack=False, dash=False, burst=False):
+def check(page, x=0, z=0, attack=False, dash=False, burst=False, skill=False):
     state = page.evaluate("padInput.read()")
     assert abs(state["x"] - x) < 0.02 and abs(state["z"] - z) < 0.02, state
+    assert state["skill"] == skill, state
     assert (state["attack"], state["dash"], state["burst"]) == (attack, dash, burst), state
     if x == z == 0:
         pad, nub = point(page, "#pad"), point(page, "#nub")
@@ -85,7 +86,7 @@ def fingers(page):
         send("touchEnd")
         check(page)
     session.detach()
-    for skill in ("dash", "attack", "burst"):
+    for skill in ("dash", "attack", "burst", "skill"):
         page.locator("#" + skill).tap()
         check(page, **{skill: True})
         check(page)
@@ -111,7 +112,7 @@ def pointer(page):
         check(page, z=-1)
         dispatch(kind, buttons=0)
         check(page)
-    for action in ("attack", "dash", "burst"):
+    for action in ("attack", "dash", "burst", "skill"):
         dispatch("pointerdown", target="#" + action)
         check(page, **{action: True})
         check(page, attack=action == "attack")
@@ -202,6 +203,9 @@ def run(browser, phone):
             page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => resolve(true)))")
             fingers(page)
         else:
+            page.keyboard.press('l')
+            check(page, skill=True)
+            check(page)
             for i, item in enumerate(("mend", "ward", "haste"), start=1):
                 page.keyboard.down(str(i))
                 assert page.evaluate("padInput.read().item") == item
