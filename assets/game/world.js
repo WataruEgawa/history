@@ -1,4 +1,8 @@
-import { courtyard } from './terrain.js';
+import { procession } from './procession.js';
+import { district } from './districts.js';
+import { climate } from './weather.js';
+import { furnish } from './furnishings.js';
+import { courtyard, verge } from './terrain.js';
 import { props, batch, seededRandom } from './landscape.js';
 import { skyDome, weatherMap, lagoon, firelight } from './atmosphere.js';
 import { nursery } from './vegetation.js';
@@ -53,7 +57,7 @@ const palettes = {
   },
 };
 
-export function makeWorld(THREE, scene, biome = 'kyoto') {
+export function makeWorld(THREE, scene, biome = 'kyoto', lightMode = false) {
   const T = THREE;
   const p = palettes[biome];
   const kyoto = biome === 'kyoto',
@@ -63,7 +67,7 @@ export function makeWorld(THREE, scene, biome = 'kyoto') {
   const update = [];
   scene.background = new T.Color(p.horizon);
   const noise = weatherMap(T, seededRandom(839224));
-  scene.fog = new T.Fog(p.haze, kyoto ? 16 : 20, kyoto ? 90 : 104);
+  scene.fog = new T.Fog(p.haze, kyoto ? 16 : 20, kyoto ? 90 : 116);
   scene.add(new T.HemisphereLight(p.fill, p.bounce, kyoto ? 1.13 : 1.33));
   const key = new T.DirectionalLight(p.sunlight, kyoto ? 3.06 : greece ? 3.63 : 3.45);
   key.name = 'sun';
@@ -73,15 +77,19 @@ export function makeWorld(THREE, scene, biome = 'kyoto') {
   const fill = new T.DirectionalLight(kyoto ? 0xffe3c9 : 0xfff2d7, kyoto ? 1.08 : 1.2);
   fill.position.set(greece ? -5 : 7, 5, 9);
   scene.add(key, fill);
-  update.push(skyDome(T, scene, p, noise));
-  courtyard(T, scene, biome);
-  if (!kyoto) update.push(lagoon(T, scene, !greece, p, noise));
-  const solid = batch(T, scene, false, noise, kyoto),
-    bright = batch(T, scene, true, noise, kyoto);
+  const id = kyoto ? 'jp-honnoji' : greece ? 'gr-marathon' : 'mx-fall';
+  const { wind, pressure, step } = climate(T, scene, id, key, fill, noise, lightMode);
+  update.push(
+    step,
+    courtyard(T, scene, id, pressure, lightMode),
+    procession(T, scene, id, wind, pressure, noise),
+  );
+  update.push(skyDome(T, scene, p, noise, pressure));
+  if (!kyoto) update.push(lagoon(T, scene, !greece, p, noise, pressure, greece));
+  const solid = batch(T, scene, false, noise, kyoto, null, lightMode),
+    bright = batch(T, scene, true, noise, kyoto, null, lightMode);
   const { face } = solid;
-  const wind = { value: 0 };
-  const flags = batch(T, scene, false, noise, kyoto, wind);
-  update.push((t) => (wind.value = t));
+  const flags = batch(T, scene, false, noise, kyoto, wind, lightMode);
   const foliage = nursery(T, scene, biome, seededRandom(96318));
   const directions = [-1, 1];
   const { box, post, rock, pennant, undergrowth, masonry, palm, boat } = props(
@@ -89,7 +97,7 @@ export function makeWorld(THREE, scene, biome = 'kyoto') {
     flags,
     foliage,
     rand,
-    kyoto,
+    id,
   );
   function shade(x, z, w, d, y = -0.025) {
     for (let i = 0; i < 10; i++) {
@@ -127,31 +135,52 @@ export function makeWorld(THREE, scene, biome = 'kyoto') {
         );
     }
   }
-  // Nested ridges with fractal silhouettes, and broken crests beyond the water.
+  // Foothills, distant rock faces and interrupted tree lines. Sample
+  // periodic ridges to avoid a seam in the reverse portrait shot.
+  const crests = seededRandom(441679);
   for (let layer = 0; layer < 3; layer++) {
     const rows = [];
-    let height = 0;
-    for (let i = 0; i <= 270; i++) {
-      const a = (i / 270 - 0.5) * Math.PI * 1.76;
-      const rad = 82 - 9 * layer + sin(13 * a) * 3 + rand() * 1.3;
-      const sunGap = Math.exp(-35 * (a - Math.atan(p.sun[0])) ** 2);
-      height = 0.78 * height + (rand() - 0.5) * 1.56;
+    const divisions = lightMode ? 215 : 380;
+    let shale = 0;
+    const dark = kyoto ? 0x282333 : greece ? 0x2c3e36 : 0x303e35;
+    for (let i = 0; i <= divisions; i++) {
+      const a = (i / divisions - 0.5) * TAU;
+      const rad = 83 - 10 * layer + sin(13 * a) * 3 + crests() * 1.4;
+      const gap = Math.exp(-24 * (a - Math.atan(p.sun[0])) ** 2);
+      shale = 0.71 * shale + (crests() - 0.5) * 1.94;
       const peak =
-        Math.sin(a * 8 + layer * 23) + 0.57 * sin(a * 17 + layer * 3) + 0.27 * sin(a * 28 + layer * 5);
-      let h = (16 - layer * 4 + peak * 3.36 + height) * (1 - 0.74 * sunGap) * (greece ? 0.84 : 1);
+        sin(a * 8 + layer * 23) +
+        0.57 * sin(a * 17 + layer * 3) +
+        0.27 * sin(a * 28 + layer * 5) +
+        0.14 * sin(a * 53);
+      let h = (15.1 - layer * 4.16 + peak * 3.81 + shale) * (1 - 0.83 * gap) * (greece ? 0.781 : 1);
       if (!kyoto && !greece && layer === 0) h += Math.max(0, 14 - 29 * Math.abs(a - 0.44));
-      const line = (r, y) => [sin(a) * r, y, -cos(a) * r];
-      rows.push([line(rad - 12, -2), line(rad - 5, h * 0.62), line(rad, h)]);
-      if (i > 0) {
-        const prev = rows[i - 1],
-          curr = rows[i];
-        face(p.near, prev[0], curr[0], curr[1], prev[1]);
-        face(layer ? p.near : p.far, prev[1], curr[1], curr[2], prev[2]);
+      const point = (r, y, offset = 0) => [sin(a + offset) * r, y, -cos(a + offset) * r];
+      rows.push(
+        i === divisions
+          ? rows[0]
+          : [
+              point(rad - 14, -2.4),
+              point(rad - 10, h * 0.31 + 0.45 * shale, 0.012 * sin(17 * a)),
+              point(rad - 4.8, h * 0.68 + shale * 0.31, -0.018 * sin(8 * a)),
+              point(rad, h),
+            ],
+      );
+      if (!i) continue;
+      const before = rows[i - 1],
+        after = rows[i];
+      face(dark, before[0], after[0], after[1], before[1]);
+      face(layer === 2 ? dark : p.near, before[1], after[1], after[2], before[2]);
+      face(layer ? p.near : p.far, before[2], after[2], after[3], before[3]);
+      if (layer === 2) {
+        const a1 = point(rad - 10, -1.28);
+        const a2 = point(rad - 11, -1.28, -0.03);
+        const height = 1.67 + crests() * 1.79;
+        face(dark, a1, a2, point(rad - 10, height, -0.014));
+        face(dark, point(rad - 11, -0.95, -0.027), a2, point(rad - 11, height * 1.14, -0.02));
       }
     }
   }
-  post(0, -1.9, 0, 16.75, 16.75, 1.865, p.base, 112);
-  post(0, -0.4, 0, 16.82, 16.82, 0.23, p.trim, 112);
   for (let i = 0; i < 64; i++) {
     const a = (TAU * i) / 64;
     if (!kyoto)
@@ -176,8 +205,8 @@ export function makeWorld(THREE, scene, biome = 'kyoto') {
       const ex = bx + dx,
         ey = by + height,
         ez = bz + dz;
-      if (steps === 0) {
-        foliage.crown(ex, ey, ez, h * 0.17, 4);
+      if (steps === 0 || (lightMode && steps === 1)) {
+        foliage.crown(ex, ey, ez, h * (steps ? 0.21 : 0.17), 4);
         return;
       }
       for (let i = 0; i < (steps > 1 ? 3 : 2); i++) {
@@ -205,7 +234,7 @@ export function makeWorld(THREE, scene, biome = 'kyoto') {
   function eaves(x, y, z, w, d, h) {
     const roof = 0x30313a,
       trim = 0x9b7346;
-    const segments = Math.ceil(w / 0.32);
+    const segments = Math.ceil(w / (lightMode ? 0.58 : 0.32));
     const edge = (u, side, drop = 0) => [
       x + (u * w) / 2,
       y + Math.pow(u, 4) * h * 0.43 - drop,
@@ -303,12 +332,48 @@ export function makeWorld(THREE, scene, biome = 'kyoto') {
         if (Math.abs(dx) > w * 0.19) fires.push([x + dx, y + 3.24, front + 0.72, 1.02 + rand() * 2.17]);
       }
     }
-    flight(x, z + 5.2, 0, width * 0.56, 6, base / 6, 0.38, 0x7c5960);
+    flight(x, z + 4.22, 0, width * 0.56, 6, base / 6, 0.31, 0x7c5960);
     shade(x, z + 2, width * 0.65, 4.9);
   }
 
   if (kyoto) {
-    box(0, -0.64, 0, 108, 1.19, 108, 0x46332d);
+    box(0, -1.23, 0, 108, 1.19, 108, 0x46332d);
+    // South approach, framed in reverse by the introduction camera.
+    for (const side of directions) {
+      for (let i = 0; i < 15; i++) {
+        const x = side * (9.16 + 2.17 * i);
+        box(x, 1.08, 27.86, 2.16, 2.92, 0.56, 0x9c7259);
+        box(x, 2.61, 27.86, 2.19, 0.31, 0.9, 0x32252c);
+        box(x + side, 1.17, 27.52, 0.16, 2.89, 0.18, 0x4e291e);
+      }
+      for (let j = 0; j < 9; j++) {
+        const x = side * (21.88 + Math.sin(j * 0.341) * 1.27),
+          z = 5.77 + j * 2.55;
+        box(x, 1.11, z, 1.03, 3.42, 2.67, 0x9c7259);
+        box(x, 2.83, z, 1.52, 0.33, 2.69, 0x33272b);
+        box(x - side * 0.53, 1.13, z, 0.15, 3.24, 0.24, 0x4e291e);
+        if (j % 3 === 0) foliage.crown(x, 0.96, z, 1.47, 4);
+      }
+      for (let j = 0; j < 3; j++) {
+        const x = side * (4.3 + 9.8 * j);
+        const h = 4.24 + j * 0.52,
+          z = 37.56 + 2.3 * j;
+        box(x, h * 0.5 - 0.41, z, 9.68, h, 5.4, 0x572a20);
+        box(x, h * 0.5, z - 2.71, 8.6, 1.82, 0.04, 0xf98c3a, bright.face);
+        for (let k = -6; k <= 6; k++) box(x + k * 0.65, h * 0.5, z - 2.8, 0.12, 2.36, 0.17, 0x382024);
+        eaves(x, h - 0.47, z, 10.77, 6.23, 2.18);
+      }
+      for (let i = 0; i < 3; i++) {
+        const x = side * (7.45 + i * 4.7),
+          z = 22.68 + i * 1.34;
+        post(x, -0.5, z, 0.31, 0.16, 5.15, 0x483123, 7, 0.47);
+        foliage.crown(x, 4.6, z, 2.3, 6);
+        foliage.crown(x + 0.46, 5.81, z, 2.51, 6);
+        if (i) fires.push([x + 0.38, -0.13, z, 1.23 + i * 0.42]);
+      }
+    }
+    // Flat walkway between the stone lights and temple steps.
+    box(0, -0.16, -17.98, 18.84, 0.37, 1.34, 0x735849);
     temple(0, -23.1, 15.8, 2, 0.89);
     for (const s of directions) {
       temple(s * 23, -29, 11.8, 2, 0.8);
@@ -323,7 +388,7 @@ export function makeWorld(THREE, scene, biome = 'kyoto') {
       }
       for (let i = 0; i < 8; i++) {
         const x = s * (4.8 + rand() * 12.6);
-        const z = -19.3 + rand() * 1.71;
+        const z = -20.41 + rand() * 1.01;
         post(x, -0.012, z, 0.14, 0.126, 0.28 + rand() * 0.43, 0x352328, 5, s * (1 + rand() * 0.86), 0.52);
       }
       for (let i = 0; i < 12; i++) {
@@ -349,7 +414,7 @@ export function makeWorld(THREE, scene, biome = 'kyoto') {
       }
       for (let i = 0; i < 44; i++) {
         const x = s * (4 + rand() * 12);
-        fires.push([x, -0.025, -19.4 + rand() * 0.8, 1.35 + rand() * 2.9]);
+        fires.push([x, -0.025, -19.83 + rand() * 0.75, 1.35 + rand() * 2.9]);
       }
       for (const [x, z] of [
         [3.8, -16.82],
@@ -368,7 +433,7 @@ export function makeWorld(THREE, scene, biome = 'kyoto') {
         post(u, 2.08, z, 0.12, 0, 0.23, 0xc87d30);
       }
     }
-    for (let i = 0; i < 700; i++) {
+    for (let i = 0; i < (lightMode ? 251 : 700); i++) {
       const a = rand() * TAU,
         radius = 16.8 + rand() * 5;
       const x = sin(a) * radius,
@@ -380,14 +445,13 @@ export function makeWorld(THREE, scene, biome = 'kyoto') {
         [x + 0.06, -0.02, z + 0.16],
       );
     }
-    update.push(firelight(T, scene, fires, rand, noise));
   }
 
   function column(x, z, y, h, full) {
     const ivory = 0xeedfc0;
     box(x, y + 0.18, z, 1.4, 0.36, 1.4, 0xafa181);
     post(x, y + 0.36, z, 0.65, 0.6, 0.21, ivory, 12);
-    const channels = 28;
+    const channels = lightMode ? 16 : 28;
     for (let i = 0; i < channels; i++) {
       const a = (TAU * i) / channels,
         b = (TAU * (i + 1)) / channels;
@@ -496,12 +560,23 @@ export function makeWorld(THREE, scene, biome = 'kyoto') {
     box(-5, -0.94, -25, 24, 2.4, 12, 0x978770);
     box(-5, 0.26, -25, 24, 0.15, 12, 0xdebc87);
     sanctuary(-5, -25, 0.59);
-    flight(-5, -17.1, -1.18, 15.7, 10, 0.23, 0.42, 0xdcc7a7);
+    flight(-5, -17.1, -1.18, 15.7, 6, 0.253, 0.353, 0xdcc7a7);
+    flight(-5, -20.48, 0.335, 15.7, 4, 0.189, 0.251, 0xdcc7a7);
     masonry(-5, -1.13, -18.98, 24.21, 1.37, 0xad996e, [0x8c7563, 0x9b8768, 0x756658]);
     boat(11, -31, 1.29);
     boat(20, -43, 0.94);
     boat(27, -37, 1.95);
     boat(-33, -38, 1.7);
+    boat(-5, 31, 1.54);
+    boat(-19, 36, 1.29);
+    // A limestone outcrop supports the far end of the harbour.
+    const cliffs = seededRandom(36742);
+    for (let i = 0; i < 15; i++) {
+      const x = 5 + cliffs() * 14,
+        z = 28 + cliffs() * 6;
+      rock(x, -0.81, z, 1.91 + 0.82 * cliffs(), 0.87 + cliffs() * 1.4, 2.55, 0x92785f);
+      if (i % 3 === 0) grove(x, z, 5.1 + cliffs() * 2.4);
+    }
     for (const s of directions) {
       for (let i = 0; i < 10; i++) {
         rock(
@@ -594,7 +669,8 @@ export function makeWorld(THREE, scene, biome = 'kyoto') {
     box(0, -0.74, -27, 22, 1.73, 19, 0xa0644a);
     box(0, 0.14, -27, 22.26, 0.24, 19.18, 0xd7a56c);
     box(0, -0.47, -17.48, 8.94, 0.98, 1.97, 0x9b6444);
-    pyramid(0, -26, 0.26, 6);
+    box(0, 0.094, -17.39, 18.64, 0.339, 1.69, 0xc1945c);
+    pyramid(0, -27.12, 0.26, 6);
     masonry(0, -1.12, -17.38, 22.18, 1.26, 0xc38556, [0x7b5043, 0x8c5f45, 0x70473e]);
     for (const s of directions) {
       box(s * 22, -0.65, -26, 14.62, 1.79, 13, 0x926145);
@@ -602,15 +678,15 @@ export function makeWorld(THREE, scene, biome = 'kyoto') {
       masonry(s * 22, -1.12, -19.41, 14.66, 1.46, 0xbd966e, [0x8c5b3b, 0x85563b, 0x9b734a]);
       palm(s * 9.36, -22.9, 5.02);
       undergrowth(s * 9.49, 0.24, -19.25, 1.56);
-      pennant(s * 5.95 - 0.56, -18.16, 4.22, 0.26, s > 0 ? 0x90281b : 0x10524b, 0xd6a056);
+      pennant(s * 5.95 - 0.56, -18.67, 4.22, 0.26, s > 0 ? 0x90281b : 0x10524b, 0xd6a056);
       for (let k = 0; k < 4; k++)
-        foliage.crown(s * (4.27 + rand() * 5), 0.58 + rand() * 0.22, -18.41, 1.03, 4);
+        foliage.crown(s * (4.27 + rand() * 5), 0.58 + rand() * 0.22, -18.98, 1.03, 4);
       for (let i = 0; i < 4; i++) {
         const x = s * (21.42 + rand() * 1.52),
           z = -i * 5.45;
-        rock(x, -0.69, z, 1.94, 1.12, 2.34, 0x577d4b);
+        rock(x, -0.59, z, 3.37, 1.08, 2.73, 0x646043);
         palm(x, z, 4.2 + rand() * 2.47);
-        undergrowth(x, -0.27, z, 1.44);
+        undergrowth(x, -0.29, z, 1.08);
       }
       for (let i = 0; i < 4; i++) {
         const a = s * (0.44 + i * 0.311);
@@ -626,73 +702,55 @@ export function makeWorld(THREE, scene, biome = 'kyoto') {
         }
         box(x, h - 0.53, z + 0.68, 0.17, 0.22, 0.16, 0x705135);
         undergrowth(x - 0.6, -0.01, z - 0.32, 0.75);
-        box(x, h - 0.42, z + 0.54, 0.58, 0.56, 0.21, 0xfac246);
+        box(x, h - 0.42, z + 0.54, 0.58, 0.56, 0.21, 0xc68d51);
         for (const y of [0.54, h]) box(x, y, z, 1.24, 0.27, 1.24, 0xe9b25d);
         box(x, h + 0.23, z, 1, 0.27, 1, 0xab402a);
       }
+      // The rear shore continues the neighbourhood across a narrow canal.
+      box(s * 14, -0.67, 31, 27.67, 1.51, 8.1, 0x90694f);
       for (let i = 0; i < 24; i++) {
-        const x = s * (9.4 + rand() * 40),
-          z = -38 - rand() * 6;
-        box(x, -0.32, z, 4.2, 2.34, 3.5, 0xd69d66);
-        box(x, 1, z, 4.52, 0.37, 3.94, 0xb44326);
+        const near = i < 6;
+        const x = near ? s * (2.53 + 4.43 * i) : s * (9.4 + rand() * 40);
+        const z = near ? 30.52 + rand() * 2.03 : -38 - rand() * 6;
+        const roof = near ? 2.18 + rand() * 1.47 : 1;
+        const color = i % 3 === 0 ? 0xd8b67d : i % 3 === 1 ? 0xb78d60 : 0xc39c79;
+        box(x, roof * 0.5 - 0.46, z, 4.2, roof + 0.74, 3.5, color);
+        box(x, roof, z, 4.52, 0.34, 3.94, i % 3 ? 0x9a3d27 : 0x324844);
+        box(x, roof + 0.17, z, 4.19, 0.17, 3.57, color);
         if (i % 3 === 0) {
           post(x, 0.8, z, 0.12, 0.06, 1.47, 0x6b4a38);
-          foliage.crown(x, 2.31, z, 2.21, 5);
+          foliage.crown(x, roof + 1.21, z, 2.21, 5);
         }
-        box(x, 0, z + 1.76, 1.21, 1.39, 0.19, 0x5d3b29);
+        box(x, 0, z + (near ? -1.76 : 1.76), 1.21, 1.39, 0.19, 0x5d3b29);
+        if (near) {
+          box(x, 0.92, z - 1.84, 1.39, 1.67, 0.11, 0x412a22);
+          box(x, 1.89, z - 1.91, 1.79, 0.24, 0.24, 0x845136);
+          box(x, 0.16, z - 1.93, 1.71, 0.23, 0.29, 0xab7e58);
+          box(x + 1.34, 1.44, z - 1.76, 0.61, 0.69, 0.087, 0x482718);
+          for (let k = 0; k < 7; k++) box(x + 1.02 + k * 0.096, 1.44, z - 1.84, 0.035, 0.68, 0.049, 0x996846);
+          if (i % 3 === 1) {
+            box(x - 0.59, roof + 0.9, z + 0.48, 2.72, 1.52, 1.86, 0xc29d6f);
+            box(x - 0.59, roof + 1.65, z + 0.48, 2.92, 0.22, 2.14, 0x964326);
+            box(x - 0.59, roof + 0.97, z - 0.48, 0.89, 0.58, 0.21, 0x42281f);
+          }
+          if (i % 3 === 1) palm(x + s * 2.17, 28.73, 4.32);
+        }
       }
     }
   }
 
+  district(id, face, bright.face, fires);
+  verge(id, foliage, face, lightMode);
   update.push(foliage.bake());
+  furnish(id, face, bright.face);
   solid.bake();
-  if (kyoto) bright.bake();
+  if (kyoto) {
+    bright.bake();
+    update.push(firelight(T, scene, fires, rand, noise, pressure, lightMode));
+  }
   flags.bake();
 
-  // One dynamic point cloud for sparks or flecks of windblown pollen.
-  const count = kyoto ? 224 : 78,
-    data = new Float32Array(count * 3);
-  const drift = Array.from({ length: count }, () => [
-    rand() * 42 - 21,
-    rand() * 11,
-    rand() * 34 - 25,
-    rand() * 1.43 + 0.63,
-  ]);
-  const dust = new T.BufferGeometry();
-  dust.setAttribute('position', new T.BufferAttribute(data, 3).setUsage(T.DynamicDrawUsage));
-  const motes = new T.Points(
-    dust,
-    new T.PointsMaterial({
-      color: kyoto ? 0xffb847 : 0xfff2a4,
-      size: kyoto ? 0.23 : 0.133,
-      transparent: true,
-      opacity: kyoto ? 0.89 : 0.7,
-      blending: T.AdditiveBlending,
-      depthWrite: false,
-    }),
-  );
-  motes.material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <map_particle_fragment>',
-      `
-      vec2 xy=gl_PointCoord-.5;
-      float r=length(vec2(xy.x*1.33+xy.y*.28,xy.y));
-      diffuseColor.a*=(1.-smoothstep(.00,.5,r))*(1.-smoothstep(12.,22.,1./gl_FragCoord.w));
-      diffuseColor.rgb+=vec3(.55,.26,.05)*(1.-smoothstep(.0,.24,r));`,
-    );
-  };
-  motes.frustumCulled = false;
-  scene.add(motes);
-  update.push((t) => {
-    for (let i = 0; i < count; i++) {
-      const [x, y, z, speed] = drift[i];
-      data[i * 3] = x + 0.86 * sin(t * speed + y);
-      data[i * 3 + 1] = (y + t * speed * (kyoto ? 1 : 0.25)) % 11;
-      data[i * 3 + 2] = z + 0.65 * cos(t * speed);
-    }
-    dust.attributes.position.needsUpdate = true;
-  });
-  return function animate(timeSeconds) {
-    for (const tick of update) tick(timeSeconds);
+  return function animate(timeSeconds, game) {
+    for (const tick of update) tick(timeSeconds, game);
   };
 }

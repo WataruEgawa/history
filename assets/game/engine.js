@@ -1,13 +1,20 @@
+import { cast, dispatch, muster } from './cast.js';
 import * as T from './three.js';
 import { Battle, STEP, stages } from './battle.js';
+import { screenToWorld, panPoint, followAngle, cameraArm } from './view.js';
+import { army } from './armies.js';
+import { conversation, dialogue, portrait as face } from './lines.js';
+import { DASH_COOL, ITEMS } from './actions.js';
+import { threatens, encounters } from './encounters.js';
 import { makeActors } from './actors.js';
 import { makeWorld } from './world.js';
 import { preloadGround } from './terrain.js';
 import { routes } from './routes.js';
 import { makeEffects } from './effects.js';
+import { makeRelics } from './relics.js';
 import { controls } from './input.js';
 import { drawOverlay } from './overlay.js';
-import { records } from './history.js';
+import { recordFor } from './history.js';
 
 const $ = (id) => document.getElementById(id);
 const set = (id, value) => {
@@ -17,7 +24,7 @@ const set = (id, value) => {
 const bar = (id, fraction) => ($(id).style.width = 100 * fraction + '%');
 let renderer;
 
-export async function run({ index, sounds, finish, showIntro, retry, onIntro, quality }) {
+export async function run({ index, sounds, finish, showIntro, retry, onIntro, quality, lockOn = true }) {
   const chapter = routes.find((r) => r.stage === stages[index]);
   const landscape = stages[index].scene ? import('./outlands.js') : null;
   const panorama = new Image();
@@ -28,7 +35,7 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
     landscape,
   ]);
   const stage = stages[index],
-    record = records[stage.biome];
+    record = recordFor(stage);
   const abort = new AbortController(),
     { signal } = abort;
   renderer ??= new T.WebGLRenderer({
@@ -44,7 +51,9 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
   renderer.toneMappingExposure = 1.14;
   renderer.shadowMap.enabled = !lightMode;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
-  const world = extra ? extra.makeExpedition(T, scene, stage, panorama) : makeWorld(T, scene, stage.biome);
+  const world = extra
+    ? extra.makeExpedition(T, scene, stage, panorama, lightMode)
+    : makeWorld(T, scene, stage.biome, lightMode);
   const key = scene.getObjectByName('sun') || scene.children.find((n) => n.isDirectionalLight);
   if (key && !lightMode) {
     key.castShadow = true;
@@ -55,12 +64,33 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
     key.shadow.bias = -0.00024;
     key.shadow.normalBias = 0.036;
   }
-  const actors = makeActors(T, scene, stage.biome);
-  const fx = makeEffects(T, scene);
+  const actors = makeActors(T, scene, stage.biome, stage.id, feedback);
+  const fx = makeEffects(T, scene, { lightMode });
+  const relics = makeRelics(T, scene, stage);
   const canvas = $('overlay'),
     ctx = canvas.getContext('2d');
   const game = new Battle(index, feedback),
     hero = game.hero;
+  const talk = conversation(stage, record.hero);
+  const people = cast(stage);
+  $('muster').innerHTML = muster(stage);
+  const openingName = (people[2] || people[0]).name;
+  let orbit = 0,
+    aligned = false;
+  let shown,
+    slow = 0,
+    impact = 0,
+    introBoss = 0,
+    bossSeen = false,
+    noticePriority = 0;
+  $('heroFace').src = face(stage);
+  $('speech').hidden = $('arrival').hidden = true;
+  set('bossTitle', stage.boss);
+  set('bossQuote', '「' + dialogue(stage, record.hero, 3).text + '」');
+  for (const [id, meta] of Object.entries(ITEMS)) {
+    $(id).style.setProperty('--item', meta.color);
+    $(id).title = meta.name + '　' + meta.effect;
+  }
   const lowMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let w,
     h,
@@ -98,23 +128,35 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
   }
   resize();
   window.addEventListener('resize', resize, { signal });
-  function notice(text, duration = 2) {
+  function notice(text, duration = 2, priority = 0) {
+    if (game.time < noticeEnd && priority < noticePriority) return;
+    noticePriority = priority;
     set('notice', text);
     $('notice').hidden = false;
     noticeEnd = game.time + duration;
   }
   function feedback(e) {
+    if (e.type === 'boss') {
+      numbers = [];
+      slow = impact = red = shake = zoom = 0;
+      fx.clear();
+    }
     fx.emit(e);
-    sounds.play(e.type);
+    sounds.play(e.type, panPoint(e, hero, orbit), hero);
     switch (e.type) {
       case 'hit':
         if (e.byPlayer) {
           numbers.push({ ...e, at: game.time });
-          shake = Math.max(shake, 0.042);
+          shake = Math.max(shake, e.move === 'finisher' ? 0.098 : 0.04);
+          if (e.move === 'finisher' || e.move === 'counter')
+            impact = Math.max(impact, e.move === 'counter' ? 0.065 : 0.033);
         }
         break;
       case 'hurt':
-        shake = 0.21;
+        shake = e.ward ? 0.055 : 0.17;
+        if (game.cool > 0) notice('回避で緊急離脱', 0.6, 1);
+        else if (hero.hp <= 50 && game.bag.mend) notice('命の雫で回復', 1.5);
+
         red = 0.36;
         break;
       case 'slam':
@@ -125,19 +167,73 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
         zoom = 7;
         break;
       case 'perfect':
-        notice('見切り　＋28', 0.95);
+        slow = 0.54;
+        notice('見切り　連撃で反撃！', 1.2, 4);
+        break;
+      case 'counter':
+        notice('返しの一閃', 0.75, 4);
+        zoom = 4;
+        break;
+      case 'break':
+        notice('体勢崩し　追撃の好機', 1.1, 4);
+        slow = 0.3;
+        break;
+      case 'evade':
+        notice('緊急離脱', 0.68, 2);
+        break;
+      case 'report':
+        talk.add({ ...dispatch(stage, e.person), effect: e.effect }, game.time, e.person === 1);
+        break;
+      case 'dispatch':
+        talk.add(7, game.time);
+        notice(e.title, 1.9, 1);
+        break;
+      case 'objective':
+        notice(e.title, 1.6, 1);
+        break;
+      case 'rally':
+        notice('隊長の号令　敵兵が加速', 1.4);
+        break;
+      case 'field':
+        notice(e.name + '　赤い範囲を避けろ', 1.7);
+        break;
+      case 'mend':
+      case 'ward':
+      case 'haste':
+        if (e.report) break;
+        notice(ITEMS[e.type].name + '　' + ITEMS[e.type].effect, 1.45, 2);
+        break;
+      case 'pickup':
+        if (e.item) notice(ITEMS[e.item].name + '　＋1', 1.1);
+        break;
+      case 'step':
+        if (e.role === 'carry') notice('荷を受け取った　青い光へ', 1.5, 2);
+        else if (e.role === 'return') notice('運搬完了　体力回復', 1, 2);
+        else if (game.phase === 1 && game.task === 2) notice('記憶のかけら　' + game.progress + ' / 3', 1);
         break;
       case 'charge':
         notice('奥義発動可能', 1.4);
         break;
       case 'wave':
-        notice(stage.taskText || ['影の護衛が出現', '光の環を守れ', '三つの封印を解け'][game.task]);
+        talk.add(2, game.time);
+        notice(stage.taskText || ['敵の護衛が出現', '光の環を守れ', '三つの封印を解け'][game.task]);
         break;
       case 'boss':
-        notice(stage.boss + '　出現');
+        talk.add(3, game.time, true);
+        notice(stage.boss + '　出現', 1.6, 2);
+        if (!lowMotion && !bossSeen) {
+          inputs.reset();
+          introBoss = 1.38;
+          game.boss.entrance = 0;
+          $('hud').hidden = true;
+          $('arrival').hidden = false;
+          noticeEnd = 0;
+        } else game.boss.entrance = 1;
+        bossSeen = true;
         break;
       case 'rage':
-        notice('影の主が激昂した');
+        talk.add(4, game.time, true);
+        notice('激昂　' + encounters[stage.id][4], 1.55, 2);
         break;
     }
   }
@@ -147,11 +243,45 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
     bar('sp', game.power / 100);
     set('kills', game.kills);
     set('combo', game.combo > 1 ? game.combo + ' HIT' : '');
-    set('phase', ['第一陣', '第二陣', '最終決戦'][game.phase]);
+    if (!game.boss) set('phase', game.phase === 0 ? '戦記　' + openingName : '戦記　' + people[1].name);
     set('target', game.boss ? stage.boss : game.goal);
     $('bossMeter').hidden = !game.boss;
-    if (game.boss) bar('bossHp', game.boss.hp / game.boss.maxHp);
-    $('dash').classList.toggle('cool', game.cool > 0);
+    $('balance').hidden = !game.boss;
+    if (game.boss) {
+      bar('bossHp', game.boss.hp / game.boss.maxHp);
+      bar('stagger', game.boss.broken ? game.boss.broken / 2.45 : game.boss.stagger / 100);
+      $('mission').classList.toggle('exposed', game.boss.broken > 0);
+      set('phase', game.boss.broken ? '体勢崩し' : game.rage ? '激昂' : '創作ボス');
+    }
+    const canDodge = game.cool <= 0 || game.emergency > 0;
+    const now = [...game.foes, ...game.hazards].some((f) => f.wind && f.wind < 0.42 && threatens(f, hero));
+    $('dash').classList.toggle('cool', !canDodge);
+    $('dash').classList.toggle('alert', canDodge && now);
+    $('dash').style.setProperty('--progress', Math.round(100 * (1 - game.cool / DASH_COOL)) + '%');
+    $('dash').classList.toggle('emergency', game.emergency > 0);
+    set('dashText', game.emergency ? '離脱' : '回避');
+    $('attack').classList.toggle('riposte', game.response > 0);
+    set('attackText', game.response ? '反撃' : '連撃');
+    for (const id of Object.keys(ITEMS)) {
+      const active = game[id] > 0;
+      $(id).classList.toggle('empty', !game.bag[id] && !active);
+      $(id).classList.toggle('active', active);
+      set(id + 'Count', active ? Math.ceil(game[id]) + 's' : game.bag[id]);
+    }
+    const speech = talk.update(game.time);
+    if (shown !== speech) {
+      shown = speech;
+      $('speech').hidden = !speech;
+      if (speech) {
+        $('speech').dataset.side = speech.who;
+        $('speakerArt').src = speech.face;
+        set('speaker', speech.name);
+        set('words', speech.text);
+        set('reportEffect', speech.effect || '');
+        if (!lowMotion && speech.who !== 'dispatch')
+          $('speech').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150 });
+      }
+    }
     $('burst').classList.toggle('cool', game.power < 100);
     $('burst').classList.toggle('ready', game.power >= 100);
     $('notice').hidden = game.time >= noticeEnd;
@@ -189,7 +319,12 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
   // The opening is shot in the same scene the player takes control of.
   const shots = [
     ['序　章', '名もなき者たち', '戦のあと、歴史に刻まれるのは、ほんの一握りの名。', 3.9],
-    ['時の裂け目', '影の軍勢', '忘れられた人々の記憶を喰らい、影の主が目を覚ます。', 4.1],
+    [
+      '対陣　' + stage.place,
+      army(stage).name,
+      army(stage).soldier + 'が迫る。戦場から、名もなき人々の記憶を持ち帰れ。',
+      4.1,
+    ],
     ['記憶を守る者', record.hero, 'その手に宿る蒼い光で、消えゆく声を未来へつなげ。', 4.2],
     [
       (stage.era === 'BC' ? '紀元前' : '') + stage.year + '年　' + stage.place,
@@ -198,11 +333,12 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
       6.2,
     ],
   ];
-  if (stage.story) shots.push(['時を渡る者　' + record.hero, stage.subtitle, stage.story, 4.2]);
+  if (stage.story) shots.push(['記憶の主　' + record.hero, stage.subtitle, stage.story, 4.2]);
   let shot = showIntro ? 0 : 3,
     cutTime = 0;
   function cut() {
     const [label, title, caption] = shots[shot];
+    $('muster').hidden = shot !== 3;
     $('caption').innerHTML = '<small>' + label + '</small><h2>' + title + '</h2><p>' + caption + '</p>';
     if (shot === 1) sounds.play('wave');
     if (shot === 2) {
@@ -218,7 +354,9 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
     $('cinema').hidden = true;
     $('hud').hidden = false;
     set('heroName', record.hero);
-    notice('「連撃」か J を長押し', 2.6);
+    talk.add(0, 0);
+    talk.add(1, 0);
+    notice('「連撃」を長押し', 2.4);
     hud();
     sounds.play('start');
   }
@@ -246,39 +384,74 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
       camera.position.set(-1.25 + 1.82 * t, 1.54 + 0.4 * t, 5.68 + 0.67 * t);
       camera.lookAt(0, 1.72, 8);
     } else {
-      camera.position.set(2.25 - 2.25 * t, 2.1 + 1.8 * t, 11.7 + 3 * t);
+      // Keep the witness inside the narrow field of view on a tall phone.
+      const offset = portrait ? 0.78 : 2.25;
+      camera.position.set(offset * (1 - t), 2.1 + 1.8 * t, 11.7 + 3 * t);
       camera.lookAt(0, 1.6, 0);
     }
   }
-  const inputs = controls(signal, () => !cinematic && !paused && !game.result, enter);
+  const inputs = controls(signal, () => !cinematic && !introBoss && !paused && !game.result, enter);
+  function endArrival() {
+    introBoss = 0;
+    game.boss.entrance = 1;
+    $('arrival').hidden = true;
+    $('hud').hidden = false;
+    inputs.reset();
+  }
+  function skipBoss() {
+    if (introBoss && !paused) endArrival();
+  }
+  $('play').addEventListener('pointerdown', skipBoss, { signal });
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (!e.repeat && e.code !== 'Escape') skipBoss();
+    },
+    { signal },
+  );
   $('skip').addEventListener('click', enter, { signal });
   $('hud').hidden = true;
   $('cinema').hidden = false;
-  sounds.music(stage.biome);
+  sounds.music(stage.biome, stage.id);
   if (retry) enter();
   else cut();
 
   // Frame the character against the horizon on approach. Only pull up when
-  // threatened from behind or flanked; keep screen up aligned with movement.
+  // threatened from behind or flanked. Input follows any rotation used during duels.
   let pressure = 0;
   function track(dt) {
     follow.lerp(point.set(hero.x, 0, hero.z), 1 - Math.exp(-dt * 15));
     const jitter = lowMotion ? 0 : shake;
     const x = follow.x + Math.sin(elapsed * 94) * jitter,
       z = follow.z;
-    const danger = game.foes.some(
-      (f) => f.hp && f.z > hero.z - 1.1 && Math.hypot(hero.x - f.x, hero.z - f.z) < 6.4,
-    );
+    const danger = game.boss
+      ? !lockOn || Math.hypot(game.boss.x - hero.x, game.boss.z - hero.z) < 4
+      : game.foes.some((f) => f.hp && f.z > hero.z - 1.1 && Math.hypot(hero.x - f.x, hero.z - f.z) < 6.4);
     const target = lowMotion ? 0.66 : danger ? 1 : game.phase === 2 ? 0.58 : 0.0;
     pressure += (target - pressure) * (1 - Math.exp(-dt * (target > pressure ? 3.7 : 1.55)));
+    const focus = lockOn && !lowMotion && game.boss?.hp;
+    if (focus) {
+      orbit = followAngle(orbit, hero, game.boss, dt, !aligned);
+      aligned = true;
+    } else if (!game.finishTime) {
+      orbit = 0;
+      aligned = false;
+    }
     const side = portrait ? Math.min(1, (h / w - 1) * 1.3) : 0;
+    const wanted = 6.68 + pressure * 1.45 + side * 1.8 + (focus ? 0.42 : 0);
+    const back = cameraArm(x, z, orbit, wanted);
+    const ux = Math.sin(orbit),
+      uz = Math.cos(orbit);
     camera.position.set(
-      x,
-      3.98 + pressure * 3.25 + side * 1.62 + Math.cos(elapsed * 109) * jitter,
-      z + 7.18 + pressure * 1.34 + side * 1.65,
+      x + ux * back,
+      3.55 + (wanted - back) * 0.44 + pressure * 3.45 + side * 1.8 + Math.cos(elapsed * 109) * jitter,
+      z + uz * back,
     );
-    camera.lookAt(x, 1.15 - 0.4 * pressure, z - 2.72);
-    camera.fov = 54 + pressure * 4 + side * 16 + (lowMotion ? 0 : zoom);
+    const ahead = focus
+      ? Math.min(3.45 + 0.27 * (wanted - back), Math.hypot(game.boss.x - hero.x, game.boss.z - hero.z) * 0.38)
+      : 2.55;
+    camera.lookAt(x - ux * ahead, focus ? 1.25 : 1.13 - 0.35 * pressure, z - uz * ahead);
+    camera.fov = Math.min(88, 53 + pressure * 4 + side * 16 + (lowMotion ? 0 : zoom) + (wanted - back) * 4.6);
     zoom = Math.max(0, zoom - dt * 19);
     shake = Math.max(0, shake - dt * 1.4);
     red = Math.max(0, red - dt);
@@ -301,24 +474,48 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
       }
     }
     prev = now;
-    elapsed += dt;
+    const pace = cinematic || lowMotion ? 1 : impact > 0 ? 0.09 : slow > 0 ? 0.39 : 1;
+    slow = Math.max(0, slow - dt);
+    impact = Math.max(0, impact - dt);
+    const motion = dt * pace;
+    elapsed += motion;
     if (cinematic) intro(dt);
+    let arriving = false;
     if (!cinematic) {
-      acc += dt;
-      while (acc >= STEP) {
-        game.tick(STEP, inputs.read());
-        acc -= STEP;
+      if (introBoss > 0) {
+        arriving = true;
+        const boss = game.boss;
+        const t = 1 - introBoss / 1.38;
+        introBoss = Math.max(0, introBoss - dt);
+        const a = boss.yaw + 0.44 - 0.63 * t;
+        const distance = (portrait ? Math.min(9.5, Math.max(6.8, (3.52 * h) / w)) : 5.6) - t * 0.75;
+        camera.position.set(boss.x + Math.sin(a) * distance, 1.08 + t, boss.z + Math.cos(a) * distance);
+        boss.entrance = 1 - introBoss / 1.38;
+        camera.lookAt(boss.x, 2.1 + 0.3 * t, boss.z);
+        camera.fov = portrait ? 54 : 47;
+        if (!introBoss) endArrival();
+      } else {
+        acc += motion;
+        while (acc >= STEP) {
+          game.tick(STEP, screenToWorld(inputs.read(), orbit));
+          acc -= STEP;
+          if (introBoss > 0) {
+            acc = 0;
+            break;
+          }
+        }
+        track(dt);
       }
-      track(dt);
       hud();
     }
     camera.updateProjectionMatrix();
-    world(elapsed);
-    actors(game.actors, elapsed);
-    fx.update(dt);
+    world(elapsed, game);
+    relics(elapsed, cinematic || introBoss ? null : game);
+    actors(arriving ? [game.boss] : game.actors, elapsed);
+    fx.update(motion, arriving ? null : game);
     renderer.render(scene, camera);
     ctx.clearRect(0, 0, w, h);
-    if (!cinematic) overlay();
+    if (!cinematic && !arriving && !introBoss && !game.finishTime) overlay();
     if (game.result) {
       inputs.reset();
       finish(game);
@@ -328,6 +525,12 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
   }
   frame(performance.now());
   return {
+    log: talk.log,
+    setTracking(enabled) {
+      lockOn = enabled;
+      aligned = false;
+    },
+
     pause(value) {
       if (paused === value || game.result) return;
       paused = value;
@@ -340,7 +543,7 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
       abort.abort();
       cancelAnimationFrame(raf);
       inputs.reset();
-      $('cinema').hidden = $('hud').hidden = true;
+      $('arrival').hidden = $('cinema').hidden = $('hud').hidden = true;
       ctx.clearRect(0, 0, w, h);
       const resources = new Set();
       scene.traverse((o) => {

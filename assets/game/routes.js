@@ -1,7 +1,7 @@
 // A route starts at an existing atlas entry and leads to a playable one.
 // The aftermath stays attached to the historical battle, not a new atlas pin.
 import { stages } from './battle.js';
-import { records } from './history.js';
+import { recordFor } from './history.js';
 import { byId } from '../../atlas.js';
 
 const chapters = {
@@ -135,7 +135,7 @@ export const routes = stages
     ...chapters[stage.id],
     stage,
     event: byId.get(stage.id),
-    record: records[stage.biome],
+    record: recordFor(stage),
   }))
   .sort((a, b) => a.event.year - b.event.year);
 

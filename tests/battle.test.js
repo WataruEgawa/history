@@ -14,7 +14,7 @@ function controls(game) {
   const d = target ? distance(hero, target) : 0;
   const move = d > (runes.length ? 0.2 : 1.85);
   const dash = foes.some(
-    (f) => f.hp && f.kind !== 'shade' && f.wind > 0 && f.wind <= 0.22 && distance(hero, f) < f.zone,
+    (f) => f.hp && f.kind !== 'soldier' && f.wind > 0 && f.wind <= 0.22 && distance(hero, f) < f.zone,
   );
   return {
     x: move ? (target.x - hero.x) / d : 0,
@@ -113,7 +113,7 @@ test('held attack cycles through three strikes and resets after a break', () => 
 test('a dash protects against an imminent hit and cannot repeat during cooldown', () => {
   for (const dodge of [false, true]) {
     const { game, events } = practice();
-    const brute = game.spawn('brute', 0, 6, false);
+    const brute = game.spawn('guard', 0, 6, false);
     brute.cool = 0;
     game.tick(STEP, idle);
     assert.ok(brute.wind > 0);
@@ -136,8 +136,8 @@ test('a dash protects against an imminent hit and cannot repeat during cooldown'
 
 test('burst spends a full meter once and affects only enemies within reach', () => {
   const { game, events } = practice();
-  const near = game.spawn('shade', 0, 5, false);
-  const far = game.spawn('shade', 0, -6, false);
+  const near = game.spawn('soldier', 0, 5, false);
+  const far = game.spawn('soldier', 0, -6, false);
   const burst = { ...idle, burst: true };
   game.power = 99;
   game.tick(STEP, burst);

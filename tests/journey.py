@@ -14,8 +14,13 @@ with sync_playwright() as pw:
     page.set_default_timeout(60000)
     expect.set_options(timeout=60000)
     errors = []
-    page.on("pageerror", lambda error: errors.append(str(error)))
-    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+
+    def report(error):
+        errors.append(str(error))
+        print("Battle error", getattr(error, "stack", str(error)), flush=True)
+
+    page.on("pageerror", report)
+    page.on("console", lambda m: report(m.text) if m.type == "error" else None)
     page.on("response", lambda r: errors.append(r.url) if r.status >= 400 else None)
 
     # Accelerate battles by feeding ordinary input into the fixed-step simulation.
@@ -30,7 +35,7 @@ with sync_playwright() as pw:
             const target=[...candidates].sort((a,b)=>dist(a)-dist(b))[0];
             const d=target ? dist(target) : 0, go=d>(this.runes.length ? .2 : 1.85);
             tick.call(this,dt,{x:go?(target.x-h.x)/d:0,z:go?(target.z-h.z)/d:0,attack:true,burst:true,
-              dash:this.foes.some(f=>f.hp && f.kind!=='shade' && f.wind>0 && f.wind<=.22 && dist(f)<f.zone)});
+              dash:this.foes.some(f=>f.hp && f.kind!=='soldier' && f.wind>0 && f.wind<=.22 && dist(f)<f.zone)});
           }
         }
       });

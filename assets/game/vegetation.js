@@ -1,4 +1,6 @@
-// One small leaf-cluster mask reused for all the crowns and bushes.
+import { seededRandom } from './landscape.js';
+
+// Tree crowns and tufts share one atlas, one wind animation and one draw.
 // Each branch consists of several overlapping planes at different angles.
 export function nursery(T, scene, biome, rand) {
   const maple = biome === 'kyoto',
@@ -9,8 +11,13 @@ export function nursery(T, scene, biome, rand) {
       ? [0x49503d, 0x526044, 0x343e34, 0x676b42, 0x707547]
       : [0x3b603a, 0x234536, 0x394932, 0x71763c, 0x738a4f];
   const mask = document.createElement('canvas');
-  mask.width = mask.height = 256;
+  mask.width = 512;
+  mask.height = 256;
   const ctx = mask.getContext('2d');
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, 255, 256);
+  ctx.clip();
   ctx.translate(128, 128);
   ctx.fillStyle = '#ffffff';
   for (let i = 0; i < 535; i++) {
@@ -39,6 +46,28 @@ export function nursery(T, scene, biome, rand) {
       ctx.fill();
     }
     ctx.restore();
+  }
+  ctx.restore();
+  ctx.translate(256, 0);
+  const grass = seededRandom(719244);
+  for (let i = 0; i < 62; i++) {
+    const root = 34 + grass() * 184;
+    const h = (0.59 + grass() * 0.55) * (1 - (0.33 * Math.abs(128 - root)) / 97) * 216;
+    const slant = (root - 128) * 0.32 + (grass() - 0.5) * 29;
+    const value = Math.round(132 + grass() * 112);
+    ctx.fillStyle = 'rgb(' + value + ',' + value + ',' + value + ')';
+    ctx.beginPath();
+    const base = 249 - grass() * 34;
+    ctx.moveTo(root - 1.8, base);
+    ctx.quadraticCurveTo(root - 1.9 + slant * 0.21, base - h * 0.77, root + slant, base - h);
+    ctx.quadraticCurveTo(root + 2.1 + slant * 0.21, base - h * 0.58, root + 2.4, base);
+    ctx.fill();
+    if (i % 9 === 0) {
+      ctx.fillStyle = '#eddba2';
+      ctx.beginPath();
+      ctx.ellipse(root + slant, base - h, 2.25, 8.1, slant * 0.014, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
   const map = new T.CanvasTexture(mask);
   const pos = [],
@@ -69,10 +98,33 @@ export function nursery(T, scene, biome, rand) {
         );
         const light = t === 1 ? 1.07 : 0.44;
         tint.push(c.r * light, c.g * light, c.b * light);
-        uv.push(0.5 + 0.5 * s, 0.5 + 0.5 * t);
+        uv.push(0.25 + 0.246 * s, 0.5 + 0.5 * t);
       }
     }
   }
+  function tuft(x, z, width, height, tone) {
+    const turn = grass() * Math.PI;
+    c.set(tone);
+    for (let i = 0; i < 2; i++) {
+      const a = turn + i * 1.39;
+      const u = Math.cos(a) * width * 0.5,
+        v = Math.sin(a) * width * 0.5;
+      for (const [s, t] of [
+        [-1, 0],
+        [1, 0],
+        [1, 1],
+        [-1, 0],
+        [1, 1],
+        [-1, 1],
+      ]) {
+        pos.push(x + u * s + v * 0.27 * t, -0.032 + t * height, z + v * s - u * 0.26 * t);
+        const light = t ? 1.23 : 0.23;
+        tint.push(c.r * light, c.g * light, c.b * light);
+        uv.push(0.75 + s * 0.241, t);
+      }
+    }
+  }
+
   function bake() {
     const g = new T.BufferGeometry();
     for (const [name, data, size] of [
@@ -84,7 +136,8 @@ export function nursery(T, scene, biome, rand) {
     g.computeVertexNormals();
     const time = { value: 0 };
     const m = new T.MeshLambertMaterial({
-      alphaTest: 0.48,
+      alphaTest: 0.37,
+
       side: T.DoubleSide,
       map,
       vertexColors: true,
@@ -99,8 +152,9 @@ export function nursery(T, scene, biome, rand) {
           `
         #include <begin_vertex>
         float wind=sin(position.x*.9+position.z*.76+windClock*2.7);
-        transformed.x+=wind*(.019+.057*uv.y);
-        transformed.y+=.033*sin(windClock*3.7+position.y+wind);
+        bool grass=uv.x>.5;
+        transformed.x+=wind*(grass?.093*uv.y:.019+.057*uv.y);
+        transformed.y+=(grass?.024*uv.y:.033)*sin(windClock*3.7+position.y+wind);
       `,
         );
     };
@@ -108,7 +162,11 @@ export function nursery(T, scene, biome, rand) {
     plants.name = 'Canopies';
     plants.castShadow = true;
     scene.add(plants);
-    return (t) => (time.value = t);
+    let previous = 0;
+    return (t, game) => {
+      time.value += Math.min(0.18, Math.max(0, t - previous)) * (1 + 0.17 * (game?.phase || 0));
+      previous = t;
+    };
   }
-  return { crown, bake };
+  return { crown, tuft, bake };
 }
