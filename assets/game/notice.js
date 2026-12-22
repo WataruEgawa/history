@@ -34,11 +34,8 @@ const field = note.querySelector('textarea'),
 note.querySelector('button').onclick = () => note.close();
 document.addEventListener('click', (e) => {
   if (!e.target.closest('[data-history-note]')) return;
-  const stage =
-    document.querySelector('#place')?.textContent || document.querySelector('.reading h2')?.textContent || '';
+  const stage = document.querySelector('.reading h2')?.textContent || '';
   const url = new URL(location.href);
-  if (document.getElementById('title'))
-    url.search = '?stage=' + document.querySelector('#title').dataset.stage;
   field.value = ['時空戦記　' + stage, url.href, '該当箇所：', '修正案・別の見方：', '参考資料：'].join('\n');
   status.textContent = '';
   note.querySelector('details').open = false;

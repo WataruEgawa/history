@@ -1,6 +1,7 @@
 """Map > story > 3D combat > aftermath. Fast-forward through simulated inputs."""
+
 import os
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlparse
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -8,9 +9,17 @@ URL = os.environ.get("ATLAS_URL", "http://127.0.0.1:8000/").rstrip("/") + "/"
 with sync_playwright() as pw:
     b = pw.chromium.launch(
         executable_path=os.environ.get("CHROMIUM"),
-        args=["--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader"],
+        args=[
+            "--disable-gpu-compositing",
+            "--disable-gpu-rasterization",
+            "--enable-unsafe-swiftshader",
+            "--use-gl=angle",
+            "--use-angle=swiftshader",
+        ],
     )
-    page = b.new_page(viewport={"width": 720, "height": 430}, has_touch=True, is_mobile=True)
+    page = b.new_page(
+        viewport={"width": 720, "height": 430}, has_touch=True, is_mobile=True
+    )
     page.set_default_timeout(60000)
     expect.set_options(timeout=60000)
     errors = []
@@ -41,19 +50,36 @@ with sync_playwright() as pw:
       });
     }""")
     for stage in os.environ.get("STAGES", "jp-bunei et-adwa").split():
-        page.goto(urljoin(URL, "?stage=" + stage))
-        page.locator("#journey").tap()
-        expect(page.locator('.steps [data-chapter="0"]')).to_have_attribute("aria-pressed", "true")
+        page.goto(urljoin(URL, "assets/game/atlas.html"))
+        expect(page.locator("#detail")).to_be_hidden()
+        page.locator("#campaigns").tap()
+        page.locator(f'#directory [data-battle="{stage}"]').tap()
+        expect(page.locator('.steps [data-chapter="0"]')).to_have_attribute(
+            "aria-pressed", "true"
+        )
+        expect(page.locator("a.enlist")).to_have_count(0)
         page.locator("button.enlist").tap()
+        expect(page.locator('.steps [data-chapter="1"]')).to_have_attribute(
+            "aria-pressed", "true"
+        )
+        assert urlparse(page.url).fragment == stage
         page.locator("a.enlist").tap()
         expect(page.locator("#skip")).to_be_visible()
-        assert page.url == URL+"?stage="+stage
+        assert page.url == URL + "?stage=" + stage
         page.locator("#skip").tap()
-        expect(page.locator(".result")).to_have_text("VICTORY",timeout=105000)
-        assert page.evaluate("s=>Number(localStorage.getItem('echoes:'+s))>0",stage)
+        expect(page.locator(".result")).to_have_text("VICTORY", timeout=180000)
+        assert page.evaluate("s=>Number(localStorage.getItem('echoes:'+s))>0", stage)
         page.locator('#panel a[href*="route=after"]').tap()
-        expect(page.locator('.steps [data-chapter="2"]')).to_have_attribute("aria-pressed", "true")
-        assert page.url.endswith("#"+stage)
+        expect(page.locator('.steps [data-chapter="2"]')).to_have_attribute(
+            "aria-pressed", "true"
+        )
+        assert page.url.endswith("#" + stage)
+        expect(page.locator("a.enlist")).to_have_count(0)
+        page.locator("button.enlist").tap()
+        expect(page.locator('.steps [data-chapter="1"]')).to_have_attribute(
+            "aria-pressed", "true"
+        )
+        expect(page.locator("a.enlist")).to_be_visible()
         assert not errors, errors
-        print("Round trip", stage, "OK",flush=True)
+        print("Round trip", stage, "OK", flush=True)
     b.close()

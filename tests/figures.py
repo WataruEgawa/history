@@ -1,42 +1,98 @@
-"""Check the public gallery, all individual portraits, and the selection links."""
+"""Atlas gallery, portraits, chapter references and map hand-off."""
 
 import os
 
 from playwright.sync_api import expect, sync_playwright
 
-URL = os.environ.get("ATLAS_URL", "http://127.0.0.1:8000/").rstrip("/") + "/"
+ROOT = os.environ.get("ATLAS_URL", "http://127.0.0.1:8000/").rstrip("/") + "/"
+URL = ROOT + "assets/game/atlas.html"
 
-with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM"))
-    for w, h in [(320, 568), (390, 844), (844, 390), (1280, 720)]:
-        page = browser.new_page(viewport={"width": w, "height": h}, has_touch=True)
-        page.set_default_timeout(30000)
-        errors = []
-        page.on("pageerror", lambda e: errors.append(str(e)))
-        page.on("response", lambda r: errors.append(r.url) if r.status >= 400 else None)
-        page.goto(URL)
-        page.locator("#info").tap()
-        expect(page.locator(".portrait")).to_have_count(3)
-        page.locator("#openCast").tap()
-        expect(page.locator(".fromCast")).to_have_count(25)
-        assert page.locator("#modal").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
-        assert page.locator(".fromCast").evaluate_all(
+
+def verify(browser, w, h):
+    mobile = w < 950
+    page = browser.new_page(
+        viewport={"width": w, "height": h}, is_mobile=mobile, has_touch=mobile
+    )
+    page.set_default_timeout(12000)
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("response", lambda r: errors.append(r.url) if r.status >= 400 else None)
+
+    def press(selector):
+        target = page.locator(selector)
+        target.tap() if mobile else target.click()
+
+    def check_layout():
+        assert page.locator("#dialog, #content, .fromCast").evaluate_all(
             "els=>els.every(el=>el.scrollWidth<=el.clientWidth+1)"
         )
-        page.locator(".fromCast").filter(has_text="カエサル").tap()
-        assert page.url.endswith("?stage=fr-alesia")
-        expect(page.locator("#heading")).to_contain_text("カエサル")
-        expect(page.locator("#fromBiography")).to_be_visible()
-        page.locator("#returnCast").tap()
-        page.locator(".fromCast").filter(has_text="竹崎季長").tap()
-        assert page.url.endswith("?stage=jp-bunei")
-        page.locator("#close").tap()
-        expect(page.locator("#place")).to_have_text("文永の役")
-        page.locator("#choose").tap()
-        page.locator("#openCast").tap()
-        page.locator(".fromCast").filter(has_text="明智光秀").tap()
-        assert page.url.endswith("?stage=jp-honnoji")
+        expect(page.locator('#dialog a[href*="join="]')).to_have_count(0)
+
+    try:
+        page.goto(URL)
+        press("#people")
+        tiles = page.locator(".fromCast")
+        expect(tiles).to_have_count(25)
+        assert tiles.locator("img").evaluate_all(
+            """async imgs => {
+                for (const img of imgs) img.loading = 'eager';
+                await Promise.all(imgs.map(img => img.decode()));
+                return new Set(imgs.map(img => img.src)).size === 25;
+            }"""
+        )
+        check_layout()
+        search = page.get_by_role("searchbox", name="人物を検索")
+        search.fill("1582")
+        expect(page.locator(".fromCast:visible")).to_have_count(3)
+        search.fill("かえさる")
+        expect(page.locator(".fromCast:visible")).to_have_count(1)
+        press(".fromCast:visible")
+        expect(page.locator("#dialog-title")).to_contain_text("カエサル")
+        expect(page.locator(".person-bio a")).to_have_attribute("target", "_blank")
+        expect(page).to_have_url(URL)
+        check_layout()
+        press("#returnCast")
+        expect(search).to_have_value("かえさる")
+        search.fill("")
+        press('.fromCast:has-text("竹崎季長")')
+        expect(page.locator("#fromBiography")).to_have_text("地図で歴史をたどる")
+        press("#fromBiography")
+        expect(page.locator("#dialog")).to_be_hidden()
+        expect(page).to_have_url(URL + "#jp-kamakura")
+        expect(page.locator('.steps [data-chapter="0"]')).to_have_attribute(
+            "aria-pressed", "true"
+        )
+        expect(page.locator("a.enlist")).to_have_count(0)
+        press("button.enlist")
+        expect(page).to_have_url(URL + "#jp-bunei")
+        press("#chapterPeople")
+        expect(page.locator(".person-profile")).to_have_count(5)
+        expect(page.locator("#content")).to_contain_text("博多の御家人")
+        expect(page.locator("#content")).to_contain_text("菊池武房")
+        assert page.locator('.people-sources a[href^="https://"]').count() >= 3
+        check_layout()
+        press("#openCast")
+        press('.fromCast:has-text("明智光秀")')
+        press("#returnCast")
+        expect(tiles.filter(has_text="明智光秀")).to_be_focused()
+        press('.fromCast:has-text("明智光秀")')
+        press("#fromBiography")
+        expect(page).to_have_url(URL + "#jp-heian")
+        press("button.enlist")
+        press("#chapterPeople")
+        expect(page.locator(".person-profile")).to_have_count(6)
+        expect(page.locator("#content")).to_contain_text("森蘭丸")
+        press("#close")
+        expect(page).to_have_url(URL + "#jp-honnoji")
         assert not errors, errors
         print(w, h, "gallery OK", flush=True)
+    finally:
         page.close()
-    browser.close()
+
+
+if __name__ == "__main__":
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM"))
+        for size in [(320, 568), (390, 844), (844, 390), (768, 1024), (1280, 720)]:
+            verify(browser, *size)
+        browser.close()

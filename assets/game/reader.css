@@ -1,0 +1,35 @@
+#guide,
+#chapterPeople {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55em;
+  color: var(--muted);
+  font-size: clamp(12px, 1.1vw, 15px);
+}
+#guide {
+  margin: 0.9em auto 0.4em;
+  padding-inline: 4px;
+  text-align: center;
+  text-wrap: balance;
+}
+#guide[hidden],
+#detail[hidden] {
+  display: none;
+}
+#guide svg {
+  color: var(--gold);
+}
+#chapterPeople {
+  width: 100%;
+  min-height: 40px;
+  color: var(--gold);
+  border-block: 1px solid var(--line);
+  margin: 10px 0;
+}
+#chapterPeople:hover {
+  background: #b1975a1c;
+}
+#chapterPeople svg:last-child {
+  width: 14px;
+}

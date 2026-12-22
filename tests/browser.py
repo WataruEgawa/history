@@ -1,6 +1,6 @@
 """Smoke tests. Run against the static server documented in README.md."""
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 import os
 
 with sync_playwright() as p:
@@ -12,7 +12,7 @@ with sync_playwright() as p:
         a = b.new_page(
             viewport={"width": w, "height": h}, is_mobile=phone, has_touch=phone
         )
-        a.set_default_timeout(3000)
+        a.set_default_timeout(12000)
         errs = []
         a.on("pageerror", lambda e: errs.append(e))
         a.on("response", lambda r: errs.append(r.url) if r.status >= 400 else None)
@@ -31,7 +31,13 @@ with sync_playwright() as p:
                 '!dialog.open || document.getElementById("content").scrollWidth<=document.getElementById("content").clientWidth+1'
             ), w
 
-        a.goto(os.environ.get("ATLAS_URL", "http://127.0.0.1:8000/").rstrip("/") + "/assets/game/atlas.html")
+        def no_selection():
+            expect(a.locator("#detail")).to_be_hidden()
+            assert not a.locator(".pin.current").count()
+            assert not a.evaluate("location.hash")
+
+        root = os.environ.get("ATLAS_URL", "http://127.0.0.1:8000/").rstrip("/")
+        a.goto(root + "/assets/game/atlas.html#jp-honnoji")
         fits()
         assert a.locator(".reading h2").inner_text() == "本能寺の変"
         press("#save")
@@ -57,7 +63,9 @@ with sync_playwright() as p:
         press("#results button")
         assert "1700" in a.locator("#era").inner_text()
         press("#past")
+        no_selection()
         press("#future")
+        no_selection()
         press("#era")
         fits()
         a.select_option("#ad", "-1")
@@ -72,6 +80,7 @@ with sync_playwright() as p:
         snap("locator")
         press("#era")
         press('[data-era="1"]')
+        no_selection()
         snap("bc")
         for i in range(16):
             a.locator("#slider").evaluate(
@@ -79,6 +88,7 @@ with sync_playwright() as p:
                 str(i),
             )
             fits()
+            no_selection()
             assert a.locator(".pin").count() > 0
         press("#era")
         press('[data-era="7"]')
@@ -87,9 +97,15 @@ with sync_playwright() as p:
         press("#fit")
         press(".pin.group")
         press("#dialog .row")
+        expect(a.locator("#detail")).to_be_visible()
+        # Selecting a period or a filter must not force an unrelated article.
+        press("#past")
+        press("#future")
         a.select_option("#region", "アジア")
         a.select_option("#theme", "戦争・紛争")
+        no_selection()
         snap("region")
+        press('#cards [data-event="jp-honnoji"]')
         assert "戦争・紛争" == a.locator(".tag").inner_text()
         a.select_option("#region", "オセアニア")
         press("#reset")

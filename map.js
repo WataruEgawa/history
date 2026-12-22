@@ -19,12 +19,195 @@ function outline(rings) {
     })
     .join('');
 }
+// One continuous painted sheet for all the countries. The same ink runs
+// under the borders at every zoom, while the coastline stays a vector path.
+function engraving() {
+  let seed = 431947;
+  function random() {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+  const sheet = document.createElement('canvas');
+  sheet.width = 1440;
+  sheet.height = 720;
+  const pen = sheet.getContext('2d');
+  const base = pen.createLinearGradient(190, 8, 390, 693);
+  for (const [stop, tint] of [
+    [0, '#a68c59'],
+    [0.24, '#ead7a0'],
+    [0.61, '#d3b473'],
+    [0.9, '#bd9254'],
+    [1, '#94673b'],
+  ])
+    base.addColorStop(stop, tint);
+  pen.fillStyle = base;
+  pen.fillRect(0, 0, 1440, 720);
+  const tile = document.createElement('canvas');
+  const ink = tile.getContext('2d');
+  // Coarse mottling, fibres and fine plate grain.
+  for (const [cols, rows, strength] of [
+    [22, 12, 0.28],
+    [83, 63, 0.24],
+    [214, 174, 0.21],
+    [427, 680, 0.17],
+  ]) {
+    tile.width = cols;
+    tile.height = rows;
+    const pic = ink.createImageData(cols, rows);
+    for (let i = 0; i < pic.data.length; i += 4) {
+      const v = random();
+      pic.data[i] = 233 * v + 22;
+      pic.data[i + 1] = 198 * v + 26;
+      pic.data[i + 2] = 150 * v + 21;
+      pic.data[i + 3] = 255;
+    }
+    ink.putImageData(pic, 0, 0);
+    pen.globalCompositeOperation = 'overlay';
+    pen.globalAlpha = strength;
+    pen.drawImage(tile, 0, 0, 1440, 720);
+  }
+  pen.globalAlpha = 1;
+  pen.globalCompositeOperation = 'source-over';
+  // Traditional hachures follow the major mountain belts. These are
+  // illustrative relief marks, independent of the political boundaries.
+  const ridges = [
+    [
+      [-139, 60],
+      [-125, 55],
+      [-111, 43],
+      [-109, 30],
+      [-103, 24],
+      [-98, 19],
+    ],
+    [
+      [-74, 7],
+      [-77, -7],
+      [-69, -22],
+      [-70, -44],
+      [-72, -50],
+    ],
+    [
+      [-84, 35],
+      [-76, 42],
+      [-70, 46],
+    ],
+    [
+      [5, 45],
+      [11, 47],
+      [17, 46],
+    ],
+    [
+      [-5, 31],
+      [5, 35],
+    ],
+    [
+      [39, 14],
+      [36, -1],
+      [34, -12],
+    ],
+    [
+      [45, 38],
+      [51, 34],
+      [59, 30],
+    ],
+    [
+      [69, 37],
+      [79, 32],
+      [89, 28],
+      [95, 29],
+    ],
+    [
+      [78, 42],
+      [91, 44],
+      [99, 49],
+    ],
+    [
+      [57, 53],
+      [60, 65],
+    ],
+    [
+      [101, 26],
+      [103, 34],
+      [111, 40],
+    ],
+    [
+      [146, -37],
+      [150, -26],
+    ],
+  ];
+  for (const chain of ridges) {
+    for (let j = 1; j < chain.length; j++) {
+      const [x, y] = project(...chain[j - 1]),
+        [u, v] = project(...chain[j]);
+      const count = Math.ceil(Math.hypot(u - x, v - y) * 0.65);
+      for (let k = 0; k < count; k++) {
+        const px = x + ((u - x) * k) / count + (random() - 0.5) * 11;
+        const py = y + ((v - y) * k) / count + (random() - 0.5) * 8;
+        const w = 2 + random() * 5;
+        pen.fillStyle = '#5634183b';
+        pen.beginPath();
+        pen.moveTo(px, py - w);
+        pen.lineTo(px + w * 0.91, py);
+        pen.lineTo(px - w * 0.22, py + 1);
+        pen.fill();
+        pen.strokeStyle = '#fff5c575';
+        pen.lineWidth = 0.85;
+        pen.beginPath();
+        pen.moveTo(px - w, py);
+        pen.lineTo(px, py - w);
+        pen.stroke();
+      }
+    }
+  }
+  return sheet.toDataURL('image/jpeg', 0.9);
+}
+
+function decorate(chart) {
+  chart.querySelector('defs').insertAdjacentHTML(
+    'beforeend',
+    `
+    <pattern id="engraving" patternUnits="userSpaceOnUse" width="1440" height="720">
+      <rect width="1440" height="720" fill="url(#earth)"/>
+      <image width="1440" height="720" href="${engraving()}"/>
+    </pattern>`,
+  );
+  // Paint the texture once. A patterned <use href="#land"> tiles the entire
+  // painting for each country separately on every map interaction.
+  const plate = document.createElementNS(chart.namespaceURI, 'path');
+  plate.id = 'plate';
+  plate.setAttribute('fill', 'url(#engraving)');
+  plate.setAttribute('fill-rule', 'evenodd');
+  plate.setAttribute(
+    'd',
+    Array.from(chart.querySelectorAll('#land path'), (path) => path.getAttribute('d')).join(''),
+  );
+  chart.querySelector('use:last-of-type').replaceWith(plate);
+  const bearings = [];
+  for (const [cx, cy, r] of [
+    [202, 479, 107],
+    [606, 328, 54],
+    [960, 587, 70],
+    [1337, 242, 48],
+  ]) {
+    const lines = [];
+    for (let i = 0; i < 16; i++) {
+      const a = (i * Math.PI) / 8;
+      lines.push('M0 0L' + Math.round(Math.cos(a) * r * 2.87) + ' ' + Math.round(Math.sin(a) * r * 2.87));
+    }
+    bearings.push(`<g transform="translate(${cx} ${cy})">
+      <path d="${lines.join('')}"/><circle r="${r}"/><circle r="${r * 0.86}" stroke-dasharray="2 6"/>
+      <circle r="6"/><circle r="3" fill="currentColor"/></g>`);
+  }
+  chart.querySelector('#grid').insertAdjacentHTML('afterend', `<g id="bearings">${bearings.join('')}</g>`);
+}
+
 function buildChart() {
   const el = (id) => document.getElementById(id);
   const countries = Object.keys(shapes);
   el('land').innerHTML = countries
     .map((c) => '<path id="land-' + c + '" d="' + outline(shapes[c]) + '" fill-rule="evenodd"/>')
     .join('');
+  decorate(el('chart'));
   el('places').innerHTML = countries
     .map(
       (c) => '<use data-country="' + c + '" href="#land-' + c + '"><title>' + country(c) + '</title></use>',
@@ -43,14 +226,14 @@ function buildChart() {
   el('grid').innerHTML = grid;
   const labels = [
     [-103, 49, '北アメリカ'],
-    [-58, -16, '南アメリカ'],
-    [18, 65, 'ヨーロッパ'],
+    [-57, -20, '南アメリカ'],
+    [25, 64, 'ヨーロッパ'],
     [22, 6, 'アフリカ'],
     [89, 54, 'アジア'],
     [134, -26, 'オセアニア'],
-    [-137, 4, '太平洋'],
+    [-137, 10, '太平洋'],
     [-31, 13, '大西洋'],
-    [78, -14, 'インド洋'],
+    [78, -18, 'インド洋'],
   ];
   el('names').innerHTML = labels
     .map(([lon, lat, name]) => {
@@ -86,6 +269,13 @@ export function initMap({ pick, chooseGroup, chooseCountry }) {
   const view = document.querySelector('#viewport');
   const world = document.querySelector('#world');
   const pins = document.querySelector('#pins');
+  const names = [...world.querySelectorAll('#names text')].map((node) => ({
+    node,
+    x: Number(node.getAttribute('x')),
+    y: Number(node.getAttribute('y')),
+    letters: node.textContent.length,
+    sea: node.classList.contains('sea'),
+  }));
   const zoomIn = document.querySelector('#in');
   const zoomOut = document.querySelector('#out');
   let width, height, base, scale, left, top;
@@ -107,7 +297,7 @@ export function initMap({ pick, chooseGroup, chooseCountry }) {
     pixelY = clamp(pixelY, -maxY, maxY);
     if (zoom === 1) pixelX = pixelY = 0;
     left = width / 2 - 720 * scale + pixelX;
-    top = height / 2 - 360 * scale + pixelY + (zoom === 1 ? 10 : 0);
+    top = height / 2 - 343 * scale + pixelY + (zoom === 1 ? Math.min(8, height * 0.019) : 0);
     world.classList.toggle('enlarged', zoom > 1.5);
     world.style.transform = 'translate(' + left + 'px,' + top + 'px) scale(' + scale + ')';
     zoomIn.disabled = zoom >= 10;
@@ -122,7 +312,21 @@ export function initMap({ pick, chooseGroup, chooseCountry }) {
           Number(b.event === selected) - Number(a.event === selected) ||
           Number(playable(b.event)) - Number(playable(a.event)),
       );
-    const groups = groupPins(projected, width < 600 ? 29 : 25);
+    const groups = groupPins(projected, width < 600 ? 32 : 29);
+    // Keep lettering clear of event markers even as nearby records regroup.
+    if (zoom <= 1.5) {
+      const size = clamp(11 / scale, 20, 40);
+      for (const name of names) {
+        const x = left + name.x * scale,
+          y = top + (name.y - size * 0.42) * scale;
+        const half = (size + (name.sea ? 7 : 3)) * name.letters * scale * 0.5;
+        const obscured = groups.some(
+          (g) => Math.abs(x - g.x) < half + 11 && Math.abs(y - g.y) < size * scale * 0.5 + 12,
+        );
+        name.node.style.visibility = obscured ? 'hidden' : 'visible';
+        name.node.style.fontSize = size + 'px';
+      }
+    }
     const fragment = document.createDocumentFragment();
     let label;
     for (const { x, y, event, items } of groups) {
@@ -172,10 +376,16 @@ export function initMap({ pick, chooseGroup, chooseCountry }) {
     if (focused) pins.querySelector('[data-pin="' + focused + '"]')?.focus({ preventScroll: true });
   }
 
-  function reset() {
+  function reset(preserveFocus = false) {
+    const target =
+      preserveFocus === true && zoom > 1 ? [(width / 2 - left) / scale, (height / 2 - top) / scale] : null;
     width = view.clientWidth;
     height = view.clientHeight;
-    base = Math.min(width / 1440, (height - 30) / 660);
+    // In landscape the filters sit on the left next to Alaska.
+    const compact = height < 340 && width > 570;
+    const padding = compact ? 18 : width < 600 ? 82 : 56;
+    base = Math.min((width - (compact ? 180 : 8)) / 1440, Math.max(1, height - padding) / 644);
+    if (target) return focus(...target, zoom);
     zoom = 1;
     pixelX = pixelY = 0;
     draw();
@@ -183,7 +393,7 @@ export function initMap({ pick, chooseGroup, chooseCountry }) {
   function focus(x, y, k) {
     zoom = clamp(k, 1, 10);
     pixelX = (720 - x) * base * zoom;
-    pixelY = (360 - y) * base * zoom;
+    pixelY = (343 - y) * base * zoom;
     draw();
   }
   function zoomAt(k, x = width / 2, y = height / 2) {
@@ -228,7 +438,7 @@ export function initMap({ pick, chooseGroup, chooseCountry }) {
   }
   reset();
   new ResizeObserver(() => {
-    if (view.clientWidth !== width || view.clientHeight !== height) reset();
+    if (view.clientWidth !== width || view.clientHeight !== height) reset(true);
   }).observe(view);
   zoomIn.onclick = () => zoomAt(zoom * 1.55);
   zoomOut.onclick = () => zoomAt(zoom / 1.55);
