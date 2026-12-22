@@ -1,8 +1,10 @@
+import { createOrders, tickOrders } from './field-orders.js';
+import { createFlair, updateFlair, decayFlair } from './flair.js';
 import { report } from './orders.js';
 import { expeditions } from './expeditions.js';
 import { missionFor, objectiveText, advanceMission } from './missions.js';
 import { layoutFor } from './layout.js';
-import { action, collect } from './actions.js';
+import { action, collect, skillFor, land } from './actions.js';
 import { ally, enemy } from './tactics.js';
 import { advance, angle, constrain, separate } from './navigation.js';
 import { encounters, formation, reinforcement, placeObjective, objective, field } from './encounters.js';
@@ -55,6 +57,10 @@ export class Battle {
   constructor(index = 0, send = () => {}) {
     this.stage = stages[index];
     this.index = index;
+    this.skill = skillFor(this.stage);
+    this.skillCool = this.skillBuffer = 0;
+    this.linkWindow = this.links = 0;
+    this.linkFrom = null;
     this.level = this.stage.level ?? index;
     this.task = this.stage.objective ?? index;
     this.send = send;
@@ -99,6 +105,9 @@ export class Battle {
     this.runes = [];
     this.progress = 0;
     for (let i = 0; i < 12 + this.level * 2; i++) this.spawn('soldier', ...formation(this, i), false);
+    this.orders = createOrders(this);
+    this.flair = createFlair();
+    this.aerials = 0;
   }
   actor(kind, x, z, hp) {
     const id = ++this.serial;
@@ -113,6 +122,8 @@ export class Battle {
       yaw: ['hero', 'ally'].includes(kind) ? PI : 0,
       move: 0,
       attack: 0,
+      skill: 0,
+      motion: null,
       hit: 0,
       dead: 0,
       dash: false,
@@ -127,6 +138,8 @@ export class Battle {
       vx: 0,
       vz: 0,
       cycle: 0,
+      variant: 0,
+      flank: id % 2 ? 1 : -1,
       broken: 0,
       stagger: 0,
       roll: 0,
@@ -162,7 +175,11 @@ export class Battle {
         }
       }
       f.role ??= 'foot';
-      f.delay = flash ? 0 : (n % 4) * 0.13 + max(0, -z) * 0.048;
+      // Different initial beats even for troops in the same row. Keep
+      // retries reproducible; no random rolls alter reaction windows.
+      f.variant = (n + this.index) % 3;
+      f.flank = (n * 7 + this.index) % 11 < 5 ? 1 : -1;
+      f.delay = flash ? 0 : ((n * 5) % 13) * 0.044 + max(0, -z) * 0.045;
     }
     if (flash) {
       this.fx('spawn', f);
@@ -185,6 +202,7 @@ export class Battle {
     return 'ボスを倒せ';
   }
   fx(type, o, extra = {}) {
+    updateFlair(this, type, extra);
     this.send({ type, x: o.x, z: o.z, yaw: o.yaw, id: o.id, kind: o.kind, ...extra });
   }
   next() {
@@ -203,6 +221,17 @@ export class Battle {
       const p = this.hero;
       // The historical units withdraw before the fictional encounter.
       this.foes = this.foes.filter((f) => !f.hp);
+      // Cancel unfinished pulses and target locks when the field changes.
+      this.pending = this.riposte = null;
+      this.linkWindow = this.response = this.skillBuffer = this.burstBuffer = this.attackBuffer = 0;
+      this.swing = this.recovery = this.dashTime = p.attack = p.skill = p.counter = p.burst = 0;
+      p.dash = false;
+      p.roll = p.y = 0;
+      p.flight = null;
+      for (const a of this.allies) {
+        a.target = a.beat = null;
+        a.attack = 0;
+      }
       this.clock = Infinity;
       this.spawn('boss', p.x > 4 ? -3 : 3, p.z < -3 ? 4 : -7);
       this.fx('boss', this.boss);
@@ -218,6 +247,7 @@ export class Battle {
       this.invulnerable = 0.66;
       this.emergency = 0.58;
       this.wounds++;
+      this.linkWindow = 0;
       this.fx('hurt', victim, { value: dmg, ward: !!this.ward });
       if (!this.ward) {
         victim.dir = angle(from, victim);
@@ -246,7 +276,8 @@ export class Battle {
     } else {
       if (f.kind === 'guard' && !f.wind) f.knock = force * 0.28;
       if (f.hp && byPlayer && !f.broken) {
-        f.stagger += { counter: 52, burst: 27, finisher: 11, normal: 3 }[move] || 0;
+        f.stagger +=
+          { counter: 52, burst: 27, finisher: 11, normal: 3, skill: this.skill.stagger ?? 15 }[move] || 0;
         if (f.stagger >= 100) {
           this.breaks++;
           f.stagger = f.wind = f.attack = f.rush = 0;
@@ -262,7 +293,7 @@ export class Battle {
       this.chain = 2.2;
       this.best = max(this.best, this.combo);
       const before = this.power;
-      if (move !== 'burst' && dmg < 100) this.power = min(100, this.power + 4);
+      if (move !== 'burst' && move !== 'skill' && dmg < 100) this.power = min(100, this.power + 4);
       if (before < 100 && this.power >= 100) this.fx('charge', this.hero);
     }
     if (f.hp) return;
@@ -294,6 +325,7 @@ export class Battle {
       return;
     }
     this.time += dt;
+    decayFlair(this, dt);
     this.rally = max(0, this.rally - dt);
     this.chain -= dt;
     if (this.chain <= 0) this.combo = 0;
@@ -308,6 +340,7 @@ export class Battle {
     }
     const live = [];
     for (const a of this.actors) {
+      land(a, dt);
       a.hit = max(0, a.hit - 6.5 * dt);
       if (a.knock > 0) {
         advance(a, a.dir, a.knock * dt, this.obstacles);
@@ -335,6 +368,7 @@ export class Battle {
       for (let n = 0; n < 3 && this.foes.length < cap; n++) this.spawn();
       this.clock = this.phase === 1 ? 2.35 : 1.55;
     }
+    tickOrders(this, dt);
   }
   get score() {
     return max(
@@ -345,7 +379,8 @@ export class Battle {
         min(this.kills, this.stage.goal + 12) * 60 +
         this.perfects * 220 +
         this.counters * 130 +
-        this.breaks * 250,
+        this.breaks * 250 +
+        (this.orders.bonus || 0),
     );
   }
 }

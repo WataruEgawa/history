@@ -202,3 +202,43 @@ test('mission objects and supplies share two draws and only repack when inventor
     assert.ok(scene.children.every((o) => !o.visible));
   }
 });
+
+test('hand trails retain independent pose samples, fade and clear on a scene change', () => {
+  const { fx, scene } = sceneEffects();
+  const hero = { attack: 0.5, hp: 120 },
+    game = { hero, actors: [hero] };
+  const tip = new T.Vector3(1, 2, 3),
+    base = new T.Vector3(0, 1, 3);
+  const sample = () => ({ tip, base, color: 0xddffee });
+  fx.update(0.016, game, sample);
+  tip.x = 2;
+  fx.update(0.016, game, sample);
+  assert.ok(validFrame(scene) > 0);
+  const positions = scene.children.find((m) => m.visible).geometry.getAttribute('position');
+  assert.ok(positions.getX(3) > positions.getX(8));
+  hero.attack = 0;
+  fx.update(0.2, game, sample);
+  assert.equal(validFrame(scene), 0);
+  fx.clear();
+  hero.attack = 0.5;
+  fx.update(0.016, game, sample);
+  assert.equal(validFrame(scene), 0);
+});
+test('all four skill effects are bounded for low and high detail, including repeated pulses', () => {
+  for (const light of [false, true]) {
+    const { scene, fx } = sceneEffects(light);
+    for (const motion of ['spin', 'cast', 'rush', 'pulse']) {
+      for (const delay of [0, 0.18]) {
+        const hero = { x: 0, z: 0, skill: 1 };
+        fx.emit({ type: 'skill', kind: 'hero', motion, delay, duration: 0.6, radius: 6, x: 0, z: 0 });
+        for (let i = 0; i < 32; i++) {
+          hero.x += 0.12;
+          fx.update(1 / 60, { hero });
+          assert.ok(validFrame(scene) > 0);
+        }
+        fx.update(0.2, { hero });
+        assert.equal(validFrame(scene), 0);
+      }
+    }
+  }
+});

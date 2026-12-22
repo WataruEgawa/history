@@ -1,5 +1,7 @@
 import { troops } from './actor-soldiers.js';
 import { outfit } from './actor-costume.js';
+import { relics } from './actor-props.js';
+import { choreography } from './actor-motion.js';
 
 const { min, max, cos, sin, PI, atan2, hypot } = Math;
 const tau = PI * 2;
@@ -15,6 +17,9 @@ export function makeActors(T, scene, biome = 'kyoto', id = originals[biome], onF
   const models = new Map();
   for (const k of ['hero', 'ally', 'boss']) models.set(k, outfit(scene, k, biome, id));
   for (const k of ['soldier', 'guard', 'officer', 'runner']) models.set(k, troops(scene, k, id));
+  const props = relics(T, scene, models, id);
+  const body = choreography(T, id);
+  for (const model of models.values()) for (const rig of model.rigs) rig.relic = new T.Matrix4();
   const position = new T.Vector3(),
     scale = new T.Vector3(),
     rotation = new T.Quaternion(),
@@ -98,7 +103,7 @@ export function makeActors(T, scene, biome = 'kyoto', id = originals[biome], onF
   // the simulation removes a fallen soldier and compacts the front line.
   const motion = new WeakMap();
   function pose(model, b, a, t) {
-    const { size, width, friend, heavy, kind, greek, eagle } = model;
+    const { size, width, friend, kind, greek } = model;
     const hero = kind === 'hero',
       boss = kind === 'boss',
       officer = kind === 'officer',
@@ -160,25 +165,22 @@ export function makeActors(T, scene, biome = 'kyoto', id = originals[biome], onF
     const breathe = sin(t * 2.71 + offset),
       step = sin(phase);
     const hit = state.reel,
-      death = smooth(a.dead || 0);
-    const attack = clamp(a.attack || 0);
-    const burst = sin(PI * (a.burst || 0));
-    const stepId = friend ? a.attackStep : 1;
-    const counter = sin(PI * clamp(a.counter || 0));
-    const spin = stepId === 3 && !a.counter ? 1 : 0,
-      reverse = stepId === 2 ? -1 : 1;
+      death = smooth(a.dead || 0),
+      burst = sin(PI * (a.burst || 0)),
+      counter = sin(PI * clamp(a.counter || 0));
     const issuing = officer && a.ordering && a.wind > 0;
-    const strike = issuing ? 0 : sin(PI * attack) * (1 - dash) * (1 - burst) * (1 - 0.63 * counter);
     const cast = issuing ? 1 - clamp(a.wind / (a.duration || 1)) : 0;
     const cue = issuing ? smooth(clamp(0.13 + cast * 1.84)) : 0;
     state.order = dt ? approach(state.order, cue, 24) : cue;
     const command = state.order;
+    const clip = body.keys(a, model, stride, step, breathe, dash, command, hit, gather, defiance, state, dt);
+    const strike = clip.weight;
+    const attack = clip.progress;
     const wind = friend || issuing ? 0 : sin(PI * min(0.5, attack)) * clamp((0.57 - attack) * 14);
     const impact = issuing ? 0 : friend ? strike : sin(PI * clamp((attack - 0.43) * 1.8));
-    const swing = sin(tau * attack) * strike;
     const heightVar = hero || boss ? 1 : 1 + 0.041 * sin(offset * 2.972);
     const baseScale = (1 - 0.29 * death) * size * heightVar;
-    const yaw = state.yaw + (spin ? tau * smooth(attack) : 0);
+    const yaw = state.yaw + tau * clip.spin;
     transform(
       root,
       a.x,
@@ -191,6 +193,7 @@ export function makeActors(T, scene, biome = 'kyoto', id = originals[biome], onF
       baseScale,
       baseScale,
     );
+    const airborne = min(1, a.y || 0);
     const footfall = cos(phase * 2);
     const sideHit = hit * sin((a.dir ?? state.yaw + PI) - state.yaw);
     const backHit = hit * cos((a.dir ?? state.yaw + PI) - state.yaw);
@@ -199,27 +202,28 @@ export function makeActors(T, scene, biome = 'kyoto', id = originals[biome], onF
     const hip =
       1.09 +
       0.008 * breathe -
-      0.097 * counter -
+      0.027 * counter -
       (0.061 + 0.046 * footfall) * stride -
       0.274 * dash -
-      0.09 * strike -
-      0.164 * wind -
-      0.12 * burst -
+      0.046 * wind -
+      0.079 * burst +
+      clip.hip -
       0.356 * death -
       0.175 * falter -
       0.291 * gather +
       0.037 * defiance;
-    const pelvis = 0.105 * stride * step + 0.07 * reverse * strike;
-    const sway = 0.021 * rest * cos(offset) + 0.033 * stride * sin(phase + 0.7) + 0.035 * reverse * strike;
+    const pelvis = 0.105 * stride * step + 0.34 * clip.twist;
+    const sway = 0.021 * rest * cos(offset) + 0.033 * stride * sin(phase + 0.7) + 0.039 * clip.twist;
     place(hipFrame, root, sway, hip, 0, 0, pelvis, 0.032 * stride * step);
     const pitch =
       0.047 +
+      (hero ? 0.19 : -0.42) * airborne +
       (runner ? 0.38 : 0.18) * stride -
       0.12 * command +
       0.994 * dash +
-      0.288 * counter +
-      0.22 * impact -
-      0.19 * wind +
+      0.107 * counter +
+      clip.pitch -
+      0.05 * wind +
       0.286 * backHit -
       0.12 * burst +
       0.855 * death +
@@ -230,16 +234,11 @@ export function makeActors(T, scene, biome = 'kyoto', id = originals[biome], onF
     const twist =
       (0.114 + 0.04 * sin(offset)) * rest -
       0.228 * stride * step +
-      reverse * (0.68 * swing + 0.34 * impact) +
+      0.71 * clip.twist +
       0.214 * sideHit -
-      0.61 * counter;
+      0.089 * counter;
     const tilt =
-      -state.lean +
-      0.059 * step * stride -
-      0.12 * reverse * strike -
-      0.263 * sideHit +
-      0.56 * death -
-      0.163 * counter;
+      -state.lean + 0.059 * step * stride + clip.lean - 0.263 * sideHit + 0.56 * death - 0.163 * counter;
     place(
       b.waist,
       hipFrame,
@@ -319,6 +318,7 @@ export function makeActors(T, scene, biome = 'kyoto', id = originals[biome], onF
         0.091 * step,
       );
 
+    body.prepare(root, b);
     for (const s of sides) {
       if (b['wing' + s]) {
         const beat =
@@ -337,8 +337,6 @@ export function makeActors(T, scene, biome = 'kyoto', id = originals[biome], onF
       const leg = b['thigh' + s],
         shin = b['calf' + s],
         foot = b['foot' + s];
-      const arm = b['arm' + s],
-        hand = b['hand' + s];
       // Each ankle has a support interval and a smooth return arc. During
       // support, lock the planted position in world space, transforming it
       // back to the hip plane as the body moves over it. Break the lock for
@@ -354,16 +352,25 @@ export function makeActors(T, scene, biome = 'kyoto', id = originals[biome], onF
         : half * (2 * smooth(u) - 1) - 0.42 * length * (1 - stance) * u * (1 - u) * (1 - 2 * u);
       let reach =
         travel * free +
-        s * (0.139 * (1 - travel) * (1 - dash) + 0.151 * strike + 0.271 * counter) +
+        s * ((0.141 + 0.034 * sin(offset * 2.3)) * (1 - travel) * (1 - dash) + clip.reach + 0.057 * counter) +
         0.142 * dash;
+      // Draw the trailing ankle inward on turns, then switch support.
+      const pivotLift = clip.pivot * (0.5 + 0.5 * s * sin(tau * clip.spin));
+      reach *= 1 - 0.73 * clip.pivot;
       const lift =
-        0.126 + pass * (0.11 + 0.197 * stride) * (0.97 + 0.19 * cos(PI * u)) + 0.37 * dash + 0.021 * strike;
+        airborne * (s === 1 ? 0.34 : 0.16) +
+        0.174 * pivotLift +
+        0.126 +
+        pass * (0.11 + 0.197 * stride) * (0.97 + 0.19 * cos(PI * u)) +
+        0.37 * dash +
+        0.091 * sin(PI * clamp(attack * 2.46)) * (s === 1 ? 1 : 0.11);
       const height = hip - lift;
-      const side = s * (0.136 + 0.036 * (1 - stride) + 0.047 * strike + 0.059 * wind);
-      let lateral = s * (0.051 * (1 - stride) + 0.023 * stride + 0.032 * strike);
+      const side = s * (0.136 + (model.heavy ? 0.081 : 0.049) * (1 - stride) + 0.059 * strike + 0.047 * wind);
+      let lateral = s * (0.051 * (1 - stride) + 0.023 * stride + 0.032 * strike - 0.21 * clip.pivot);
       const dir = state.moveAngle * (1 - dash) - pelvis;
       const plant = state.feet[s < 0 ? 0 : 1];
-      const support = contact && speed > 0.48 && travel > 0.67 && !a.attack && !a.burst && !a.dash;
+      const support =
+        !airborne && contact && speed > 0.48 && travel > 0.67 && !a.attack && !a.skill && !a.burst && !a.dash;
       const facing = state.moveAngle * (1 - dash);
       let footYaw = yaw + facing + 0.115 * s;
       if (support) {
@@ -461,82 +468,13 @@ export function makeActors(T, scene, biome = 'kyoto', id = originals[biome], onF
       if (hero && onFootfall) {
         // Detect the phase crossing even when a slow frame misses the
         // brief contact interval at full sprint.
-        if (cycle < plant.lastCycle && moving && speed > 0.8 && !a.attack && !a.burst) {
+        if (cycle < plant.lastCycle && moving && speed > 0.8 && !a.attack && !a.skill && !a.burst) {
           onFootfall({ type: 'stride', x: px, z: pz, yaw: a.yaw, side: s });
         }
         plant.lastCycle = cycle;
       }
 
-      const lead = s === reverse;
-      const drive = (lead || spin ? 1 : 0.26) * impact;
-      const windup = issuing ? 0 : (heavy ? 1 : lead ? 1 : 0.34) * wind;
-      const running = 0.852 * s * step * stride * (1 - strike) * (1 - dash);
-      const guard = (friend ? -0.066 : -0.074) - rest * (0.06 + 0.102 * s + 0.049 * sin(offset * 3 + s));
-      const armPitch =
-        guard +
-        running -
-        1.05 * dash -
-        (lead ? 1.59 : 0.43) * counter -
-        1.72 * drive -
-        2.48 * windup -
-        (s === 1 ? 2.54 : 1.091) * command -
-        0.58 * burst +
-        0.063 * breathe -
-        0.22 * hit -
-        0.39 * falter -
-        0.324 * gather -
-        0.76 * defiance;
-      const armYaw = s * (0.42 * drive - 0.18 + 0.26 * windup - 0.31 * counter - 0.22 * dash);
-      const open =
-        0.212 +
-        0.06 * stride +
-        0.021 * dash +
-        (lead ? 0.126 : 0.83) * counter +
-        0.46 * strike +
-        0.59 * windup +
-        (s === 1 ? 0.097 : 0.267) * command +
-        0.93 * spin * strike +
-        1.08 * burst +
-        (eagle ? 1.21 : greek ? 0.84 : 0.96) * defiance;
-      const breadth = boss ? 1 : heavy ? 0.948 : 0.913;
-      place(
-        arm,
-        b.chest,
-        s * (model.shoulder ?? 0.324),
-        0.566,
-        0.003,
-        armPitch,
-        armYaw,
-        s * open,
-        breadth,
-        1,
-        breadth,
-      );
-      place(
-        hand,
-        arm,
-        0,
-        -0.37,
-        0,
-        -0.73 +
-          0.131 * s * rest -
-          0.43 * stride +
-          0.53 * drive -
-          1.109 * dash +
-          (lead ? 0.41 : -0.66) * counter -
-          0.64 * windup -
-          0.23 * burst +
-          0.27 * command,
-        -s * 0.174,
-        -s * 0.12,
-      );
-      if (b['digits' + s]) {
-        const curl =
-          0.254 + 0.739 * max(strike, wind, dash, impact) + 0.18 * stride - 0.213 * command - 0.237 * burst;
-        // Pivot about the knuckle arc in the forearm frame.
-        place(b['digits' + s], hand, 0, -0.436, 0, 0, 0, -s * curl);
-        b['digits' + s].multiply(local.makeTranslation(0, 0.436, 0));
-      }
+      body.arm(root, b, s, model, hip, hit, death, dash, command);
     }
     if (b.cloth0) {
       const full = greek || !!model.capeLength;
@@ -599,10 +537,12 @@ export function makeActors(T, scene, biome = 'kyoto', id = originals[biome], onF
       }
     }
     if (roll > 0 && roll < 1) rollBody(b, a, yaw, roll, hip, baseScale, dash);
+    props.place(model, a, b.relic, b['hand-1']);
     transform(local, a.x, 0.023, a.z, -PI * 0.5, 0, yaw, 1.57 * size * width, 1.11 * size, 1);
     contact.setMatrixAt(contact.count++, local);
   }
-  return function drawActors(actors, time) {
+  function drawActors(actors, time) {
+    props.begin(time);
     contact.count = 0;
     for (const a of actors) {
       const variant =
@@ -616,5 +556,8 @@ export function makeActors(T, scene, biome = 'kyoto', id = originals[biome], onF
     }
     contact.instanceMatrix.needsUpdate = true;
     for (const model of models.values()) model.apply();
-  };
+    props.end();
+  }
+  drawActors.relic = props.get;
+  return drawActors;
 }

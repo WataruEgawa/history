@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="./assets/game/game.css" />
     <link rel="stylesheet" href="./assets/game/hud.css" />
     <link rel="stylesheet" href="./assets/game/opening.css" />
+    <link rel="stylesheet" href="./assets/game/pause.css" />
     <script type="module" src="./assets/game/opening.js"></script>
   </head>
   <body>
@@ -49,6 +50,7 @@
             ><strong lang="en">TAP TO START</strong><span>タップして世界地図へ</span></span
           >
         </a>
+        <button id="titlePrefs">設定</button>
         <div class="fineprint">
           <button id="notes" data-history-note>史実と創作</button>
           <button id="replay">オープニング再生</button>
@@ -79,17 +81,16 @@
         </div>
         <div id="mission">
           <small id="phase"></small>
-          <div id="target"></div>
+          <div id="target"></div><div id="subGoal" hidden></div>
           <div class="meter" id="bossMeter" hidden><div id="bossHp"></div></div>
           <div id="balance" hidden><div id="stagger"></div></div>
         </div>
         <div class="tools">
-          <button class="round sound" aria-label="サウンド"></button>
-          <button id="pause" class="round" aria-label="一時停止" data-i="pause"></button>
+          <button id="pause" class="round" aria-label="一時停止" data-i="pause">メニュー</button>
         </div>
         <div id="counter">
           <b id="kills">0</b> 撃破
-          <div id="combo"></div>
+          <div id="combo"></div><div id="flair" hidden><small>STYLE</small><strong id="grade"></strong></div>
         </div>
         <div id="notice" role="status"></div>
         <div id="speech" hidden>
@@ -114,11 +115,12 @@
         <div id="pad"><div id="nub"></div></div>
         <div class="keys">
           <span><kbd>WASD</kbd> 移動</span><span><kbd>J</kbd> 連撃</span><span><kbd>Space</kbd> 回避</span
-          ><span><kbd>K</kbd> 奥義</span>
+          ><span><kbd>L</kbd> 固有技</span><span><kbd>K</kbd> 奥義</span>
         </div>
         <div class="skills">
           <button id="dash" class="skill" data-i="dash"><span id="dashText">回避</span></button>
           <button id="attack" class="skill" data-i="attack"><span id="attackText">連撃</span></button>
+          <button id="skill" class="skill" data-i="skill"><span id="skillText">固有技</span></button>
           <button id="burst" class="skill" data-i="burst"><span>奥義</span></button>
         </div>
       </div>

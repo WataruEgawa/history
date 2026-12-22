@@ -4,6 +4,10 @@ import { hz } from './mixer.js';
 // length distinguish a reward, an incoming threat and a successful dodge.
 const chimes = {
   start: [0, 7, 12],
+  aerial: [16, 19, 24],
+  courier: [7, 12, 7, 16],
+  parcel: [12, 16],
+  link: [12, 19],
   pickup: [7, 12],
   mend: [4, 7, 12],
   ward: [12, 7, 0, 7],
@@ -93,6 +97,15 @@ export function playCue(mix, cue, event, t, root, pan = 0, terrain = 'embers') {
       tone('wood', t, 765, 0.126, 0.137, 930);
       air(t, 1200, 440, 0.045, 0.129, transient);
       break;
+    case 'skill': {
+      const interval = { pulse: 3, spin: 7, rush: 12, cast: 5 }[event.motion] || 0;
+      const f = hz(root + interval + 12);
+      air(t, 280, 3620, 0.19, 0.27, { attack: 0.038, pan });
+      tone('silk', t, f, 0.41, 0.16, f * 1.52, send);
+      tone('bell', t + 0.1, f * 2, 0.5, 0.17, f * 2, send);
+      tone('sine', t + (event.delay || 0.18), 170, 0.28, 0.31, 48, localized);
+      break;
+    }
     case 'strike': {
       // An upward sweep, its reply, then a wider revolving third beat.
       const finisher = event.step === 3;

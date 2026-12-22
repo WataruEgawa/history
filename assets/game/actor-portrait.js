@@ -1,6 +1,6 @@
 // Facial profiles and dress details are individual design choices for the
 // unnamed cast. They are not intended to represent historical likenesses.
-import { skin, silk, gold, braid, brocade, jewel } from './actor-forms.js';
+import { skin, silk, gold, braid, brocade, hairFiber, facial, ocular, jewel } from './actor-forms.js';
 import { Color } from './three.js';
 
 const { sin, cos, PI, abs, exp } = Math;
@@ -25,178 +25,204 @@ const features = {
   'et-adwa': [0.92, 0.98, 0.168, 0.031, 0.004],
 };
 
-// Sculpt the cheekbones, nasal bridge, orbits and corners of the mouth
-// into the profile itself. Concentrate rings near the front of the face.
-function skull(shape, tone, profile, n) {
-  const gaussian = (d, r) => exp(-(d * d) / (r * r));
-  const rows = profile.map(([y, w, d, c = 0, , light = 1]) => {
+// A single connected facial surface. Four columns describe the profile:
+// height, temple/jaw radius, depth, and forward offset. The dense strips at
+// the vermilion, nostrils and lids are reserved for the foreground character.
+function skull(shape, tone, chin, wide, depth, female, crowd, ally) {
+  const profile = [
+    [0.001, 0.025 * chin, 0.054, 0.044],
+    [0.01, 0.048 * chin, 0.087, 0.03],
+    [0.021, 0.063 * chin, 0.095, 0.027],
+    [0.034, 0.079 * chin, 0.096, 0.022],
+    [0.05, 0.089 * chin, 0.102, 0.016],
+    [0.072, 0.097 * chin, 0.109, 0.011],
+    [0.088, 0.105 * chin, 0.115, 0.006],
+    [0.107, 0.113 * wide, 0.12, 0.003],
+    [0.124, 0.118 * wide, 0.12, 0.003],
+    [0.142, 0.119 * wide, 0.118, 0.003],
+    [0.154, 0.119 * wide, 0.118, 0.005],
+    [0.172, 0.119 * wide, 0.126, 0.004],
+    [0.191, 0.121 * wide, 0.128, 0.001],
+    [0.22, 0.12 * wide, 0.128, -0.005],
+    [0.26, 0.112, 0.116, -0.012],
+    [0.282, 0.097, 0.104, -0.015],
+    [0.301, 0.068, 0.077, -0.017],
+    [0.316, 0.002, 0.002, -0.016],
+  ];
+  const highlights = ally
+    ? [0.055, 0.063, 0.093, 0.1, 0.132]
+    : [
+        0.005, 0.016, 0.028, 0.039, 0.043, 0.046, 0.048, 0.052, 0.054, 0.055, 0.057, 0.059, 0.061, 0.063,
+        0.066, 0.075, 0.08, 0.084, 0.086, 0.09, 0.092, 0.094, 0.096, 0.098, 0.1, 0.102, 0.104, 0.11, 0.113,
+        0.117, 0.12, 0.129, 0.133, 0.137, 0.14, 0.145, 0.148, 0.151, 0.158, 0.163, 0.168, 0.18, 0.205, 0.243,
+        0.272, 0.294, 0.309,
+      ];
+  const count = crowd ? 18 : ally ? 28 : 68;
+  const heights = profile
+    .map((row) => row[0])
+    .concat(highlights)
+    .sort((a, b) => a - b);
+  const gauss = (x, w) => exp((-x * x) / (w * w));
+  const rows = heights.map((y) => {
+    const idx = Math.max(
+      1,
+      profile.findIndex((row) => row[0] >= y),
+    );
+    const a = profile[idx - 1],
+      b = profile[idx];
+    const span = b[0] - a[0],
+      u = (y - a[0]) / span;
+    const prev = profile[idx - 2] ?? a,
+      next = profile[idx + 1] ?? b;
+    // Cubic interpolation on nonuniform ring spacing.
+    const sample = (k) => {
+      const m0 = (b[k] - prev[k]) / (b[0] - prev[0]),
+        m1 = (next[k] - a[k]) / (next[0] - a[0]);
+      return a[k] + (b[k] - a[k]) * u * u * (3 - 2 * u) + span * u * (1 - u) * ((1 - u) * m0 - u * m1);
+    };
+    const w = sample(1),
+      d = sample(2),
+      c = sample(3);
     const row = [];
-    for (let i = 0; i <= n; i++) {
-      const angle = (2 * PI * i) / n - PI;
-      const a = angle - 0.42 * sin(angle);
-      const x = w * sin(a),
+    for (let i = 0; i <= count; i++) {
+      const angle = (2 * PI * i) / count - PI;
+      const arc = angle - (ally ? 0.586 : 0.63) * sin(angle);
+      const x = w * sin(arc),
         lateral = abs(x),
-        front = Math.max(0, cos(a));
-      const orbit = gaussian(lateral - 0.052, 0.026) * gaussian(y - 0.144, 0.018);
-      const cheek = gaussian(lateral - 0.063, 0.034) * gaussian(y - 0.113, 0.024);
-      const brow = gaussian(lateral - 0.052, 0.047) * gaussian(y - 0.17, 0.012);
-      const bridge = gaussian(lateral, 0.017) * gaussian(y - 0.137, 0.036);
-      const groove = gaussian(lateral - 0.036, 0.013) * gaussian(y - 0.074, 0.022);
-      const lip = gaussian(lateral, 0.021) * gaussian(y - 0.055, 0.018);
-      const z =
-        c +
-        d * cos(a) +
-        front *
-          (0.007 * cheek - 0.004 * orbit + 0.005 * brow + 0.011 * bridge - 0.004 * groove + 0.002 * lip);
-      const ao = light * (1 + front * (0.05 * cheek - 0.23 * orbit - 0.11 * groove - 0.06 * lip));
-      row.push([x, y, z, ao]);
+        z = cos(arc);
+      const forward = Math.max(0, z);
+      const mask = (cx, cy, rx, ry) => gauss(lateral - cx, rx) * gauss(y - cy, ry);
+      // Cheek pad, eye socket, brow ridge and hollow below the cheek.
+      const cheek = mask(0.063, 0.114, 0.038, 0.023);
+      const orbit = mask(0.051, 0.144, 0.03, 0.016);
+      const brow = mask(0.05, 0.169, 0.049, 0.014);
+      const hollow = mask(0.084, 0.079, 0.024, 0.026);
+      const chinPad = mask(0.0, 0.02, 0.034, 0.013);
+      const cheekFold = mask(0.043 - 0.47 * (y - 0.054), 0.077, 0.007, 0.023);
+      // Form alae, columella and nostrils in the same skin as the nose.
+      const bridge = mask(0, 0.128, 0.014, 0.037);
+      const tip = mask(0.0, 0.102, 0.016, 0.014);
+      const root = mask(0, 0.159, 0.02, 0.022);
+      const wing = mask(0.016, 0.096, 0.009, 0.009);
+      const ala = mask(0.025, 0.096, 0.004, 0.009);
+      const nostril = mask(0.012, 0.092, 0.0055, 0.0028);
+      const under = mask(0, 0.086, 0.022, 0.004);
+      const nose =
+        depth * (0.57 * bridge + 0.84 * tip + 0.18 * root + 0.345 * wing - 0.21 * nostril - 0.075 * ala);
+      // The mouth corners tuck in, with a shallow bow on the upper lip.
+      const width = female ? 0.031 : 0.035;
+      const line = 0.0556 - 0.0014 * gauss(lateral - 0.017, 0.011) + 0.0007 * sin(x * 42);
+      const corner = mask(width, line, 0.005, 0.005);
+      const lips = gauss(lateral, width * 0.76);
+      const upper = gauss(y - line - 0.0045 - 0.0014 * gauss(lateral - 0.009, 0.006), 0.005);
+      const lower = gauss(y - line + 0.005, 0.0048);
+      const fold = gauss(y - line, 0.0015);
+      const bow = (female ? 1.14 : 1) * lips * (0.0069 * upper + 0.0076 * lower - 0.0018 * fold);
+      const philtrum = mask(0.007, 0.075, 0.004, 0.012);
+      const beneath = mask(0.0, 0.04, 0.021, 0.0055);
+      const mouth = bow + 0.0017 * philtrum - 0.0031 * beneath - 0.0024 * corner;
+      const contour =
+        0.0057 * cheek -
+        0.004 * orbit +
+        0.004 * brow -
+        0.0028 * hollow +
+        0.0029 * chinPad -
+        0.0015 * cheekFold;
+      const ao =
+        1 +
+        forward *
+          (0.036 * cheek -
+            0.32 * orbit -
+            0.09 * hollow -
+            0.12 * cheekFold -
+            0.26 * under -
+            0.23 * ala -
+            0.31 * nostril -
+            0.17 * beneath -
+            0.26 * corner -
+            0.16 * lips * fold);
+      row.push([x, y, c + d * z + forward * (contour + nose + mouth), ao]);
     }
     return row;
   });
-  shape.sheet(h, tone, skin, rows);
+  shape.sheet(h, tone, facial, rows);
 }
 
 export function faceOf(shape, id, ally, face, hair = ink, female = false, profile) {
-  const { loft, cord, oval } = shape;
+  const { cord, oval } = shape;
   const [jaw, wide, brow, depth, slant] = profile ?? features[id];
-  const count = profile ? 16 : ally ? 20 : 32;
-  const nc = ally ? 6 : 10;
+  const nc = ally ? 6 : 14;
   const ear = shade(face, 0.67);
-  const lip = new Color(face).lerp(new Color(0x713129), female ? 0.52 : 0.38).getHex();
-  const forehead = wide * (ally ? 1.018 : 1),
-    chin = jaw * (ally ? 0.984 : 1);
-  skull(
-    shape,
-    face,
-    [
-      [-0.001, 0.031 * chin, 0.05, 0.049, 0, 0.45],
-      [0.011, 0.056 * chin, 0.088, 0.033, 0, 0.92],
-      [0.032, 0.079 * chin, 0.096, 0.026],
-      [0.059, 0.092 * chin, 0.109, 0.012, 0, 0.97],
-      [0.084, 0.102 * chin, 0.114, 0.006, 0, 0.94],
-      [0.105, 0.111 * wide, 0.123, 0.003, 0, 1.05],
-      [0.125, 0.118 * wide, 0.119, 0.006],
-      [0.137, 0.119 * wide, 0.115, 0.006, 0, 0.83],
-      [0.143, 0.119 * wide, 0.116, 0.006, 0, 0.78],
-      [0.157, 0.118 * wide, 0.119, 0.004, 0, 0.76],
-      [0.172, 0.119 * forehead, 0.129, 0.002, 0, 0.99],
-      [0.191, 0.122 * forehead, 0.129, 0.001],
-      [0.222, 0.121 * forehead, 0.128, -0.005, 0, 0.91],
-      [0.262, 0.111, 0.116, -0.012],
-      [0.298, 0.078, 0.085, -0.017],
-      [0.316, 0.002, 0.002, -0.016],
-    ],
-    count,
-  );
-  loft(
-    h,
-    face,
-    skin,
-    [
-      [0.087, 0.008, 0.011, 0.122, 0, 0.54],
-      [0.094, 0.022, 0.018, 0.13, 0, 0.73],
-      [0.102, 0.016, depth, 0.13],
-      [0.112, 0.013, 0.026, 0.129],
-      [0.141, 0.011, 0.013, 0.124],
-      [0.175, 0.009, 0.008, 0.124],
-      [0.189, 0.006, 0.002, 0.126],
-    ],
-    nc,
-  );
-  const mouth = female ? 0.034 : 0.039;
-  cord(
-    h,
-    shade(lip, 0.35),
-    skin,
-    [
-      [-mouth, 0.056, 0.111, 0.0002],
-      [-0.018, 0.057, 0.121, 0.0016],
-      [0, 0.056, 0.126, 0.0023],
-      [0.018, 0.057, 0.121, 0.0016],
-      [mouth, 0.056, 0.111, 0.0002],
-    ],
-    5,
-  );
-  cord(
-    h,
-    lip,
-    skin,
-    [
-      [-0.027, 0.055, 0.116, 0.0001],
-      [0, 0.051, 0.125, 0.005],
-      [0.027, 0.055, 0.116, 0.0001],
-    ],
-    5,
-  );
+  skull(shape, face, jaw, wide, depth, female, !!profile, ally);
   for (const s of sides) {
     const arc = (x, y, z, r, d) => [x * s, y, z, r, d];
     oval(h, ear, skin, 0.12 * s * wide, 0.116, -0.01, 0.018, 0.036, 0.02, nc);
-    oval(h, face, skin, 0.015 * s, 0.096, 0.133, 0.01, 0.007, 0.011, 6, 3);
-    oval(h, shade(face, 0.26), skin, 0.012 * s, 0.093, 0.145, 0.005, 0.002, 0.002, 5, 3);
     if (!ally) {
       oval(h, face, skin, 0.123 * s * wide, 0.125, -0.009, 0.019, 0.029, 0.01, nc);
       oval(h, shade(face, 0.47), skin, 0.137 * s * wide, 0.124, -0.006, 0.007, 0.015, 0.008, 6);
-
-      cord(h, lip, skin, [
-        arc(0, 0.06, 0.124, 0.001),
-        arc(0.009, 0.062, 0.124, 0.003),
-        arc(0.029, 0.059, 0.117, 0.0003),
-      ]);
     }
     // A small common lid bone closes both eyes. Keep the brows separate.
-    const eyeRise = female ? 0.009 : 0.007;
+    const eyeRise = female ? 0.0077 : 0.0066;
     const eye = 'eyes';
-    const irisZ = 0.121 + (wide - 1) * 0.016;
     const lidTop = [],
       lidBottom = [],
       rows = [[], [], []];
-    const segments = ally ? 6 : 10;
+    const segments = ally ? 6 : 13;
     for (let i = 0; i <= segments; i++) {
       const k = i / segments,
         r = sin(k * PI);
-      const x = 0.025 + 0.051 * k,
+      const x = 0.027 + 0.048 * k,
         y = 0.141 + (k - 0.5) * slant * 0.48;
-      const z = irisZ + 0.005 - 0.021 * k + 0.0045 * r;
-      lidTop.push(arc(x, y + eyeRise * r, z, 0.0006 + 0.0014 * r));
-      lidBottom.push(arc(x, y - eyeRise * 0.74 * r, z, 0.0005 + 0.0011 * r));
+      const z = 0.117 * Math.sqrt(1 - (x / (0.119 * wide)) ** 2) + 0.0035 + 0.0048 * r;
+      lidTop.push(arc(x, y + eyeRise * r, z, 0.00027 + 0.00103 * r));
+      lidBottom.push(arc(x, y - eyeRise * 0.74 * r, z, 0.00025 + 0.00073 * r));
       rows[0].push(arc(x, y - eyeRise * 0.72 * r, z, 0.78));
       rows[1].push(arc(x, y, z + 0.002 * r, 1));
-      rows[2].push(arc(x, y + eyeRise * r, z, 0.71));
+      rows[2].push(arc(x, y + eyeRise * r, z, 0.36));
     }
-    shape.sheet(eye, 0xd4b392, skin, rows);
-    oval(eye, 0x41281d, skin, 0.049 * s, 0.141, irisZ + 0.002, 0.0085, 0.0079, 0.0036, 7, 3);
-    oval(eye, 0x120f11, skin, 0.049 * s, 0.141, irisZ + 0.005, 0.005, 0.0056, 0.002, 6, 3);
-    if (!ally) oval(eye, 0xf6e3ca, jewel, 0.049 * s - 0.002, 0.144, irisZ + 0.006, 0.0016, 0.0015, 0.001, 5);
+    shape.sheet(eye, 0xddbfac, ocular, rows);
+    if (!ally) {
+      // Wrap the lids into the orbit, leaving a narrow crease below the brow.
+      const lower = [],
+        upper = [],
+        fold = [];
+      for (let i = 0; i <= segments; i++) {
+        const [x, y, z] = lidTop[i],
+          r = sin((i * PI) / segments);
+        upper.push([x, y + 0.004 * r, z - 0.0008 * r, 0.77]);
+        fold.push([x, y + 0.009 * r, z - 0.008 * r, 0.54]);
+        lower.push([x, lidBottom[i][1] - 0.008 * r, z - 0.006 * r, 0.82]);
+      }
+      const edge = (points) => points.map(([x, y, z]) => [x, y, z - 0.001, 0.57]);
+      shape.sheet(h, face, skin, [edge(lidTop), upper, fold]);
+      shape.sheet(h, face, skin, [lower, edge(lidBottom)]);
+    }
     cord(eye, shade(hair, 0.72), skin, lidTop, 4);
     cord(eye, shade(face, 0.53), skin, lidBottom, 4);
-    if (!ally) {
-      cord(
-        h,
-        shade(face, 0.77),
-        skin,
-        [arc(0.03, 0.131, 0.12, 0.0001), arc(0.053, 0.131, 0.113, 0.001), arc(0.079, 0.134, 0.097, 0.0001)],
-        4,
-      );
-      cord(
-        h,
-        shade(face, 0.73),
-        skin,
-        [arc(0.025, 0.15, 0.124, 0.0001), arc(0.047, 0.152, 0.119, 0.0014), arc(0.079, 0.15, 0.095, 0.0001)],
-        4,
-      );
-    }
-    cord(
-      h,
-      hair,
-      silk,
-      [
-        arc(0.019, brow + 0.002, 0.134, 0.0025),
-        arc(0.043, brow + slant, 0.13, 0.0059, female ? 0.004 : 0.005),
-        arc(0.069, brow + slant + 0.003, 0.114, 0.005),
-        arc(0.094, brow + 0.011, 0.084, 0.0002),
-      ],
-      5,
-    );
+    const start = brow + (s > 0 ? 0.0008 : -0.0008);
+    const ridge = [
+      arc(0.017, start + 0.002, 0.132, 0.0012),
+      arc(0.028, start + 0.003, 0.131, 0.0035),
+      arc(0.044, start + slant, 0.127, 0.0048, female ? 0.003 : 0.0044),
+      arc(0.066, start + slant + 0.003, 0.114, 0.0039),
+      arc(0.084, start + 0.009, 0.098, 0.0025),
+      arc(0.094, start + 0.006, 0.082, 0.0001),
+    ];
+    cord(h, hair, hairFiber, ridge, 4);
+    if (!ally)
+      for (let i = 0; i < 10; i++) {
+        const t = i / 10;
+        const x = 0.021 + 0.058 * t,
+          y = start + 0.001 + slant * sin(2 * t),
+          z = 0.136 - 0.031 * t * t;
+        cord(
+          h,
+          hair,
+          hairFiber,
+          [arc(x, y, z, 0.00065), arc(x + 0.009, y + 0.004, z - 0.006 * t, 0.00008)],
+          3,
+        );
+      }
   }
 }
 
@@ -223,7 +249,7 @@ export function beard(shape, color, depth, ally) {
   loft(
     h,
     color,
-    silk,
+    hairFiber,
     [
       [-depth, 0.015, 0.023, 0.075],
       [-depth * 0.6, 0.061, 0.063, 0.068],
@@ -252,7 +278,7 @@ function hairCap(shape, color) {
   shape.loft(
     h,
     color,
-    silk,
+    hairFiber,
     [
       [0.193, 0.125, 0.133, -0.011],
       [0.23, 0.133, 0.148, -0.015],
@@ -265,8 +291,8 @@ function hairCap(shape, color) {
   );
   for (let i = -5; i <= 5; i++) {
     const a = 0.29 * i;
-    shape.cord(h, shade(color, 1.12 + 0.26 * cos(i * 2.6)), silk, [
-      [0.118 * sin(a), 0.063 - 0.021 * cos(a), -0.105 * cos(a) - 0.031, 0.018],
+    shape.cord(h, shade(color, 1.12 + 0.26 * cos(i * 2.6)), hairFiber, [
+      [0.118 * sin(a), 0.045 - 0.026 * cos(a) + 0.016 * sin(6.7 * a), -0.092 * cos(a) - 0.031, 0.003],
       [0.125 * sin(a), 0.155, -0.126 * cos(a) - 0.026, 0.034],
       [0.119 * sin(a), 0.223, -0.13 * cos(a) - 0.03, 0.043],
       [0.032 * sin(a), 0.324, -0.071, 0.016],
@@ -275,7 +301,7 @@ function hairCap(shape, color) {
 }
 
 function curls(shape, hair, ally) {
-  const { oval, cord } = shape;
+  const { oval } = shape;
   for (let i = 0; i < 19; i++) {
     const a = (i * 2 * PI) / 19,
       x = sin(a),
@@ -283,8 +309,8 @@ function curls(shape, hair, ally) {
       d = 0.014 * cos(i * 5.8);
     const y = 0.193 + 0.055 * cos(a) + d;
     const color = shade(hair, 1 + 0.34 * sin(a * 7));
-    oval(h, color, silk, 0.123 * x, y, 0.136 * z - 0.012, 0.047, 0.054, 0.049, 7);
-    oval(h, color, silk, 0.091 * x, y + 0.087, 0.1 * z - 0.01, 0.047, 0.045, 0.042, 7);
+    oval(h, color, hairFiber, 0.123 * x, y, 0.136 * z - 0.012, 0.047, 0.054, 0.049, 7);
+    oval(h, color, hairFiber, 0.091 * x, y + 0.087, 0.1 * z - 0.01, 0.047, 0.045, 0.042, 7);
     if (!ally) {
       const lock = [];
       for (let k = 0; k <= 7; k++) {
@@ -302,7 +328,6 @@ function curls(shape, hair, ally) {
 }
 
 function longHair(shape, hair, bob) {
-  const { cord } = shape;
   for (let i = -8; i <= 8; i++) {
     const a = i * 0.203,
       x = sin(a),
@@ -451,7 +476,7 @@ function braids(shape, p, ally) {
         0.013 + 0.004 * cos(j * 2 + i),
       ]);
     }
-    cord(h, shade(hair, 1 + 0.38 * sin(i * 5)), silk, braid, 5);
+    cord(h, shade(hair, 1 + 0.38 * sin(i * 5)), hairFiber, braid, 5);
   }
   for (let i = -6; i <= 6; i++) {
     const a = 0.226 * i,
@@ -577,5 +602,126 @@ export function regionalPortrait(shape, id, p, ally) {
     case 'et-adwa':
       braids(shape, p, ally);
       break;
+  }
+}
+
+// A continuous swept hairline rises at the temple and wraps the nape.
+// Thinner, slightly offset locks carry highlights from the scalp into the tie.
+export function tiedHair(shape, hair, trim, cloth, ally) {
+  const { cord, lock, oval, sheet } = shape;
+  function flow(a) {
+    const x = sin(a),
+      z = cos(a);
+    const brow = Math.max(0, z),
+      back = Math.max(0, -z);
+    const height = 0.135 + 0.096 * brow - 0.074 * back + 0.008 * sin(a * 4) - 0.012 * sin(a * 2);
+    return [
+      [0.121 * x, height, 0.124 * z - 0.006],
+      [0.133 * x, 0.194 + 0.044 * brow - 0.078 * back, 0.139 * z - 0.011],
+      [0.128 * x, 0.258 + 0.016 * brow - 0.048 * back, 0.139 * z - 0.015],
+      [0.103 * x, 0.299 + 0.009 * brow - 0.019 * back, 0.12 * z - 0.031],
+      [0.073 * x, 0.33, 0.086 * z - 0.053],
+      [0.033 * x, 0.348, 0.039 * z - 0.091],
+      [0.005 * x, 0.35, 0.006 * z - 0.108],
+    ];
+  }
+  const rings = [[], [], [], [], [], [], []],
+    density = ally ? 18 : 32;
+  for (let i = 0; i <= density; i++) {
+    const rows = flow(PI * ((2 * i) / density - 1));
+    rows.forEach((p, j) => rings[j].push([...p, j === 0 ? 0.49 : 0.86]));
+  }
+  sheet(h, hair, hairFiber, rings);
+  const n = ally ? 15 : 29;
+  for (let i = 0; i < n; i++) {
+    const a = (2 * PI * i) / n;
+    const f = 0.9 + 0.26 * sin(i * 15.31);
+    const path = flow(a).map(([x, y, z], j) => [
+      x + 0.005 * sin(i * 7.1 + j),
+      y + (j === 0 ? -0.006 * (1 + sin(i * 1.1)) : 0.003 * sin(i * 4.91 + j)),
+      z + 0.005 * cos(i * 7.1 + j),
+      [0.0004, 0.013, 0.018, 0.016, 0.014, 0.009, 0.002][j] * f,
+    ]);
+    lock(h, shade(hair, 1.24 + 0.54 * sin(i * 8.4)), path, ally ? 4 : 6);
+    if (!ally) {
+      cord(
+        h,
+        shade(hair, 1.8 + 0.91 * sin(i * 21.3)),
+        hairFiber,
+        path.map(([x, y, z, r], j) => [
+          x + sin(a) * r,
+          y + r * (j / 6),
+          z + cos(a) * r,
+          j === 0 ? 0.0001 : 0.0022,
+        ]),
+        3,
+      );
+    }
+  }
+  // A few loose strands at the temples and behind the ears.
+  for (const s of sides)
+    for (let i = 0; i < (ally ? 2 : 6); i++) {
+      const w = (i + 1) / 6;
+      const d = s < 0 ? 0.009 : 0;
+      lock(
+        h,
+        shade(hair, 1 + 0.87 * w),
+        [
+          [s * 0.038, 0.327, -0.038, 0.009],
+          [s * (0.052 + 0.032 * w), 0.302, 0.078, 0.012],
+          [s * (0.072 + 0.024 * w), 0.251, 0.119 - w * 0.025, 0.009],
+          [s * (0.077 + 0.034 * w), 0.204 - d, 0.115 - 0.024 * w, 0.005],
+          [s * (0.082 + 0.031 * w), 0.162 - 0.044 * w - d, 0.114 - 0.045 * w, 0.0023],
+          [s * (0.093 + 0.025 * w), 0.144 - 0.069 * w - d, 0.104 - 0.051 * w, 0.0002],
+        ],
+        4,
+      );
+      if (!ally)
+        lock(
+          h,
+          hair,
+          [
+            [s * (0.11 - 0.058 * w), 0.182, -0.102 - w * 0.038, 0.007],
+            [s * (0.099 - 0.053 * w), 0.101, -0.103 - w * 0.021, 0.009],
+            [s * (0.077 - 0.047 * w), 0.064 - 0.024 * w, -0.084 - w * 0.011, 0.004],
+            [s * (0.043 - 0.038 * w), 0.023 - 0.013 * w, -0.102, 0.0002],
+          ],
+          4,
+        );
+    }
+  oval(h, hair, hairFiber, 0, 0.348, -0.097, 0.055, 0.042, 0.071, 14, 6);
+  for (let j = 0; j < 4; j++) {
+    cord(
+      h,
+      j === 2 ? trim : cloth,
+      j === 2 ? gold : braid,
+      [
+        [0, 0.339 + j * 0.006, -0.112 - j * 0.009, 0.053 - j * 0.004],
+        [0, 0.345 + j * 0.006, -0.124 - j * 0.009, 0.054 - j * 0.004],
+      ],
+      12,
+    );
+  }
+  const strands = ally ? 7 : 19;
+  for (let i = 0; i < strands; i++) {
+    const a = (2 * PI * i) / strands,
+      x = sin(a),
+      z = cos(a);
+    const w = 0.8 + 0.24 * sin(4.38 * i),
+      offset = 0.05 * sin(i * 4.3);
+    lock(
+      'queue',
+      shade(hair, 1.45 + 0.7 * sin(i * 3.91)),
+      [
+        [0.021 * x, 0.003, 0.007 * z, 0.013],
+        [0.043 * x, 0.019 + 0.031 * z, -0.052, 0.019 * w],
+        [0.054 * x, -0.008 + 0.043 * z, -0.107, 0.024 * w],
+        [0.063 * x, -0.094, -0.142 - 0.043 * z, 0.021 * w],
+        [0.054 * x + 0.028, -0.219, -0.16 - 0.042 * z, 0.018 * w],
+        [0.072 * x + 0.038, -0.299 + offset * 0.62, -0.196 - 0.052 * z, 0.011 * w],
+        [0.083 * x + 0.017, -0.368 + offset, -0.234 - 0.057 * z, 0.0007],
+      ],
+      ally ? 4 : 5,
+    );
   }
 }

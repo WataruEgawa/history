@@ -9,6 +9,7 @@ export function controls(signal, playing, skip) {
     KeyJ: 'attack',
     Space: 'dash',
     KeyK: 'burst',
+    KeyL: 'skill',
     Digit1: 'mend',
     Digit2: 'ward',
     Digit3: 'haste',
@@ -155,6 +156,7 @@ export function controls(signal, playing, skip) {
         attack: presses.has('attack') || keys.has('KeyJ') || [...active.values()].includes('attack'),
         dash: presses.has('dash'),
         burst: presses.has('burst'),
+        skill: presses.has('skill'),
         item: ['mend', 'ward', 'haste'].find((id) => presses.has(id)),
       };
       presses.clear();

@@ -1,8 +1,10 @@
+import { mantle as drape } from './actor-mantles.js';
 import { handOf, sandal, elbowFolds, bootSeams } from './actor-anatomy.js';
 // Chosen colors and details belong to the fictional cast. Source parallels
 // for each silhouette are documented separately in history.js.
 import {
   sculpt,
+  damask,
   skin,
   silk,
   gold,
@@ -167,8 +169,9 @@ function legs(shape, p, n, s) {
         [-0.59, 0.183, 0.209, 0, 0, 0.68],
         [-0.5, 0.191, 0.198],
         [-0.34, 0.17, 0.18],
-        [-0.09, 0.159, 0.167],
-        [0.05, 0.151, 0.14],
+        [-0.218, 0.135, 0.137],
+        [-0.126, 0.106, 0.095],
+        [0.017, 0.069, 0.059],
       ],
       n * 2,
       0.09,
@@ -471,9 +474,9 @@ export function robe(shape, p, n) {
     if (y >= -0.525) return ['waist', 'waist', 'hem-1', 'hem1', side, max(0, -y / 0.525)];
     return ['hem-1', 'hem1', 'ankle-1', 'ankle1', side, min(1, (-y - 0.525) / 0.505)];
   };
-  const r = p.hakama ? 0.371 : p.female ? 0.424 : 0.401;
-  const d = length > 0.7 ? 0.33 : 0.276;
-  const pleats = p.hakama ? 8 : 6;
+  const r = p.tassets ? 0.378 : p.hakama ? 0.371 : p.female ? 0.424 : 0.405;
+  const d = length > 0.7 ? 0.33 : length > 0.34 || p.divided || p.hakama ? 0.307 : 0.276;
+  const pleats = p.hakama || p.tassets ? 8 : 6;
   const rows = [
     [-length, r, d, 0, 0, 0.73],
     [-length * 0.928, r + 0.003, d],
@@ -501,6 +504,43 @@ export function robe(shape, p, n) {
       0.034,
       pleats,
     );
+  }
+  if (p.divided) {
+    // Anchor the sash to the same two knee influences as the cloth beneath
+    // it. Using only the belt would let the skirt cut across it at a stride.
+    const panel = [
+      [0.076, 0.222, 0.043],
+      [0.039, 0.231, 0.046],
+      [0.006, 0.243, 0.061],
+      [-0.052, 0.279, 0.064],
+      [-0.112, 0.326, 0.07],
+      [-0.174, 0.344, 0.065],
+      [-0.228, 0.359, 0.059],
+      [-0.281, 0.36, 0.053],
+      [-0.322, 0.362, 0.047],
+      [-0.347, 0.366, 0.001],
+    ];
+    const ties = panel.map(([y]) => joint(y, 0));
+    for (const side of sides) {
+      const tab = panel.map(([y, z, w]) =>
+        [-1, -0.78, -0.4, 0, 0.4, 0.78, 1].map((t) => [
+          t * w,
+          y,
+          side * (z + 0.009 * cos(4 * t)),
+          0.91 + 0.13 * cos(4 * t),
+        ]),
+      );
+      // These rows are already expressed in the unbent waist frame.
+      shape.sheet(ties, p.sash, n >= 16 ? damask : silk, tab, 1, 0);
+      if (n >= 16)
+        for (const k of [0, 5]) {
+          const border = tab.map((row) =>
+            row.slice(k, k + 2).map(([x, y, z, light]) => [x, y, z + side * 0.003, light]),
+          );
+          shape.sheet(ties, p.trim, braid, border, 1, 0);
+        }
+      shape.oval('waist', p.trim, gold, 0, 0.042, 0.246 * side, 0.031, 0.029, 0.015, 10);
+    }
   }
 }
 
@@ -901,45 +941,7 @@ function cape(shape, p, ally) {
   const full = p.wrap === mantle;
   const woven = p.cloth ?? silk;
   const color = p.drape ?? (p.bag === 'rope' ? p.trim : ivory);
-  const count = 6,
-    columns = ally ? 14 : 22;
-  const chain = [],
-    rows = [];
-  for (let i = 0; i <= count; i++) {
-    const u = i / count;
-    const cross = [];
-    for (let j = 0; j <= columns; j++) {
-      const k = (j / columns) * 2 - 1;
-      const pleat = 0.021 * cos(k * 13 + u * 1.83);
-      const w = (full ? 0.224 : 0.256) + u * (full ? 0.211 : 0.095);
-      const skew = full ? (p.cloth === tartan ? 0.102 : 0.047) : 0.13;
-      cross.push([
-        k * w + skew * u,
-        0.023 * sin(5 * k + 1.7) + u * k * skew,
-        0.089 * k * k + pleat,
-        (0.89 + pleat * 3) * min(1, 0.46 + 2 * u),
-      ]);
-    }
-    chain.push('cloth' + i);
-    rows.push(cross);
-  }
-  shape.sheet(chain, color, woven, rows, 1);
-  const trimRows = rows.map((row) => row.map(([x, y, z, a]) => [x, y, z - 0.004, a]));
-  const edge = p.bag === 'rope' ? ivory : p.trim;
-  for (const i of [0, columns - 1])
-    shape.sheet(
-      chain,
-      edge,
-      braid,
-      trimRows.map((row) => row.slice(i, i + 2)),
-      1,
-    );
-  const seam = trimRows[count - 1];
-  for (const d of [0.009, 0.035])
-    shape.sheet(chain[count - 1], edge, braid, [
-      seam.map(([x, y, z]) => [x, y - d, z - 0.005]),
-      seam.map(([x, y, z]) => [x, y - d - 0.014, z - 0.007]),
-    ]);
+  drape(shape, color, p.bag === 'rope' ? ivory : p.trim, ally, p.wrap, woven);
   return full ? 0.178 : p.bag === 'water' ? 0.076 : 0.119;
 }
 

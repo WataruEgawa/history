@@ -536,7 +536,8 @@
   background: radial-gradient(ellipse at top, #ffcb66, #b21b25 62%, #370d13);
   box-shadow: 0 0 14px #ff7657;
 }
-#hud #dash.cool::after {
+#hud #dash.cool::after,
+#hud #skill.cool::after {
   content: '';
   position: absolute;
   inset: -2px;
@@ -839,5 +840,123 @@
   }
   #hud:has(#speech[data-side='dispatch']:not([hidden])) #notice {
     top: calc(max(var(--top), 2.4dvh) + 202px);
+  }
+}
+
+#hud #skill {
+  top: 7%;
+  left: 4%;
+  right: auto;
+  --ink: #acffe0;
+  --edge: #86ffde;
+  background: radial-gradient(at 40% 10%, #257976, #063338 55%, #0a1827);
+}
+#hud #skill.cool {
+  filter: saturate(0.32);
+}
+#hud .skill.linkable {
+  outline: 2px solid #fdffdb;
+  outline-offset: 2px;
+  box-shadow: 0 0 17px #38ffceab;
+}
+#subGoal {
+  font-size: clamp(11px, 0.8em, 15px);
+  line-height: 1.5;
+  color: #8fffce;
+  letter-spacing: 0.03em;
+}
+#flair {
+  color: #8cf4d6;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.26em;
+  line-height: 1;
+}
+#flair strong {
+  font:
+    italic 700 clamp(29px, 5vw, 58px) / 1 Score,
+    sans-serif;
+}
+#flair small {
+  font:
+    italic 700 13px/1 Score,
+    sans-serif;
+  letter-spacing: 0.1em;
+}
+#flair[data-rank='3'] {
+  color: #ffe9a0;
+}
+#flair[data-rank='4'],
+#flair[data-rank='5'] {
+  color: #ffbf68;
+  text-shadow:
+    0 0 13px #f55926,
+    0 2px #8f2424;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #flair.promote strong {
+    animation: promote 0.32s ease-out;
+  }
+  @keyframes promote {
+    0% {
+      transform: translateX(-6px) scale(1.32);
+      color: white;
+    }
+    100% {
+      transform: none;
+    }
+  }
+}
+@media (max-width: 680px), (max-height: 500px) {
+  #flair strong {
+    font-size: 25px;
+  }
+  #flair small {
+    font-size: 10px;
+  }
+  #hud #skill span {
+    font-size: 10px;
+  }
+}
+@media (orientation: landscape) and (max-height: 400px) {
+  #flair {
+    position: absolute;
+    top: 0;
+    right: calc(100% + 5px);
+    flex-direction: column;
+  }
+  #flair small {
+    display: none;
+  }
+}
+#mission:has(#subGoal:not([hidden])) {
+  padding-bottom: 0;
+}
+
+@media (orientation: portrait) and (max-width: 680px) {
+  #flair {
+    margin-top: -2px;
+  }
+  #flair strong {
+    font-size: 21px;
+  }
+  #counter {
+    line-height: 1;
+  }
+  #hud #notice {
+    padding-inline: 0.8em;
+    font-size: 13px;
+  }
+  #speech[data-side='dispatch'] #speakerArt {
+    height: auto;
+    object-fit: contain;
+    align-self: center;
+  }
+}
+@media (orientation: landscape) and (max-height: 400px) {
+  #notice {
+    padding-inline: 1em;
+    font-size: 12px;
   }
 }

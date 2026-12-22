@@ -1,3 +1,7 @@
+import { lightActors, makeLens } from './optics.js';
+import { grades } from './flair.js';
+import { orderHint, rewards } from './field-orders.js';
+import { makePennant } from './pennant.js';
 import { cast, dispatch, muster } from './cast.js';
 import * as T from './three.js';
 import { Battle, STEP, stages } from './battle.js';
@@ -65,6 +69,8 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
     key.shadow.normalBias = 0.036;
   }
   const actors = makeActors(T, scene, stage.biome, stage.id, feedback);
+  if (!lightMode) lightActors(T, scene, key, renderer, stage.biome === 'kyoto');
+  const lens = high ? makeLens(T, renderer, camera) : null;
   const fx = makeEffects(T, scene, { lightMode });
   const relics = makeRelics(T, scene, stage);
   const canvas = $('overlay'),
@@ -92,6 +98,9 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
     $(id).title = meta.name + '　' + meta.effect;
   }
   const lowMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const pennant = makePennant(T, scene, lowMotion);
+  $('skill').title = game.skill.name + '（L）　' + game.skill.effect;
+  $('skill').setAttribute('aria-label', '固有技 ' + game.skill.name);
   let w,
     h,
     portrait,
@@ -118,6 +127,7 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
     const ratio = Math.min(devicePixelRatio, 2, Math.sqrt(budget / (w * h)));
     renderer.setPixelRatio(ratio);
     renderer.setSize(w, h, false);
+    lens?.resize();
     const scale = Math.min(devicePixelRatio, 2);
     canvas.width = w * scale;
     canvas.height = h * scale;
@@ -142,12 +152,51 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
       fx.clear();
     }
     fx.emit(e);
-    sounds.play(e.type, panPoint(e, hero, orbit), hero);
+    if (!e.repeat) sounds.play(e.type, panPoint(e, hero, orbit), hero);
     switch (e.type) {
+      case 'aerial':
+        notice('空中連携', 0.82, 4);
+        if (!lowMotion) {
+          zoom = 4;
+          slow = 0.15;
+        }
+        break;
+      case 'link':
+        notice(
+          '連携　' +
+            ({ skill: game.skill.name, burst: '奥義', finisher: '三段目', counter: '反撃' }[e.to] || '連撃'),
+          0.62,
+          3,
+        );
+        impact = Math.max(impact, 0.035);
+        break;
+      case 'skill':
+        if (!e.repeat) {
+          notice(game.skill.name, 0.86, 2);
+          zoom = e.motion === 'rush' ? 5 : 2;
+        }
+        break;
+      case 'courier':
+        talk.add(
+          {
+            who: 'dispatch',
+            name: (e.done ? '副任務達成' : '伝令・副任務') + '　' + e.title,
+            face: './assets/game/courier.svg',
+            text: e.text,
+            effect: e.effect,
+          },
+          game.time,
+        );
+        notice(e.done ? '副任務達成　＋1,200' : '伝令　' + e.title, 1.6, 1);
+        break;
+      case 'parcel':
+        notice('受け取った　次の緑の旗へ', 1.35, 2);
+        break;
       case 'hit':
         if (e.byPlayer) {
           numbers.push({ ...e, at: game.time });
           shake = Math.max(shake, e.move === 'finisher' ? 0.098 : 0.04);
+          if (e.move === 'skill') impact = Math.max(impact, 0.052);
           if (e.move === 'finisher' || e.move === 'counter')
             impact = Math.max(impact, e.move === 'counter' ? 0.065 : 0.033);
         }
@@ -242,6 +291,22 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
     bar('hp', hero.hp / hero.maxHp);
     bar('sp', game.power / 100);
     set('kills', game.kills);
+    const f = game.flair,
+      o = game.orders;
+    $('flair').hidden = !f.rank;
+    set('grade', grades[f.rank]);
+    if ($('flair').dataset.rank !== String(f.rank)) $('flair').dataset.rank = f.rank;
+    $('flair').classList.toggle('promote', !lowMotion && game.time < f.highlight);
+    $('subGoal').hidden = !o.target;
+    if (o.target) set('subGoal', '⚑ 任意　' + orderHint(game));
+    const wait = game.skillCool;
+    $('skill').classList.toggle('cool', wait > 0);
+    $('skill').style.setProperty('--progress', Math.round(100 * (1 - wait / game.skill.cooldown)) + '%');
+    set('skillText', wait > 0 ? Math.ceil(wait) + '秒' : game.skill.name);
+    const chain = game.linkWindow > 0 && !lowMotion;
+    $('attack').classList.toggle('linkable', chain && game.linkFrom === 'skill');
+    $('skill').classList.toggle('linkable', chain && !wait);
+    $('burst').classList.toggle('linkable', chain && game.power >= 100);
     set('combo', game.combo > 1 ? game.combo + ' HIT' : '');
     if (!game.boss) set('phase', game.phase === 0 ? '戦記　' + openingName : '戦記　' + people[1].name);
     set('target', game.boss ? stage.boss : game.goal);
@@ -293,14 +358,29 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
     ctx.lineWidth = 3;
     ctx.strokeStyle = '#200f12b0';
     numbers = numbers.filter((n) => game.time - n.at < 0.56);
-    for (const n of numbers) {
+    // Keep simultaneous crowd hits readable on a small screen. Prefer
+    // the newest impact and only render one value per occupied area.
+    const compact = w < 680 || h < 480;
+    const labels = [];
+    for (let i = numbers.length - 1; i >= 0; i--) {
+      const n = numbers[i];
       const age = game.time - n.at;
       point.set(n.x, (n.kind === 'boss' ? 4.1 : 2.3) + age * 2.7, n.z).project(camera);
       if (point.z > 1) continue;
       const x = (1 + point.x) * w * 0.5,
         y = (1 - point.y) * h * 0.5;
+      const fontSize = (n.value > 40 ? 26 : 19) * (compact ? 0.78 : 1);
+      if (
+        x < 0 ||
+        x > w ||
+        y < Math.min(90, h * 0.17) ||
+        y > h ||
+        labels.some((p) => Math.abs(p.x - x) < fontSize * 1.58 && Math.abs(p.y - y) < fontSize)
+      )
+        continue;
+      labels.push({ x, y });
       ctx.globalAlpha = Math.min(1, (0.56 - age) * 6);
-      ctx.font = 'bold ' + (n.value > 40 ? 26 : 19) + 'px Score, sans-serif';
+      ctx.font = 'bold ' + fontSize + 'px Score, sans-serif';
       ctx.fillStyle = n.value > 40 ? '#ffda76' : '#fff7df';
       ctx.strokeText(n.value, x, y);
       ctx.fillText(n.value, x, y);
@@ -356,7 +436,7 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
     set('heroName', record.hero);
     talk.add(0, 0);
     talk.add(1, 0);
-    notice('「連撃」を長押し', 2.4);
+    notice('連撃を長押し → ' + game.skill.name, 2.4);
     hud();
     sounds.play('start');
   }
@@ -438,20 +518,24 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
       aligned = false;
     }
     const side = portrait ? Math.min(1, (h / w - 1) * 1.3) : 0;
-    const wanted = 6.68 + pressure * 1.45 + side * 1.8 + (focus ? 0.42 : 0);
+    const wanted = 5.12 + pressure * 2.44 + side * 1.74 + (focus ? 0.42 : 0);
     const back = cameraArm(x, z, orbit, wanted);
     const ux = Math.sin(orbit),
       uz = Math.cos(orbit);
     camera.position.set(
       x + ux * back,
-      3.55 + (wanted - back) * 0.44 + pressure * 3.45 + side * 1.8 + Math.cos(elapsed * 109) * jitter,
+      2.87 + (wanted - back) * 0.51 + pressure * 3.72 + side * 1.68 + Math.cos(elapsed * 109) * jitter,
       z + uz * back,
     );
     const ahead = focus
       ? Math.min(3.45 + 0.27 * (wanted - back), Math.hypot(game.boss.x - hero.x, game.boss.z - hero.z) * 0.38)
       : 2.55;
-    camera.lookAt(x - ux * ahead, focus ? 1.25 : 1.13 - 0.35 * pressure, z - uz * ahead);
-    camera.fov = Math.min(88, 53 + pressure * 4 + side * 16 + (lowMotion ? 0 : zoom) + (wanted - back) * 4.6);
+    const lift = lowMotion ? 0 : hero.y * 0.38;
+    camera.lookAt(x - ux * ahead, (focus ? 1.25 : 1.13 - 0.35 * pressure) + lift, z - uz * ahead);
+    camera.fov = Math.min(
+      88,
+      49.5 + pressure * 7.2 + side * 18 + (lowMotion ? 0 : zoom) + (wanted - back) * 4.6,
+    );
     zoom = Math.max(0, zoom - dt * 19);
     shake = Math.max(0, shake - dt * 1.4);
     red = Math.max(0, red - dt);
@@ -511,9 +595,11 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
     camera.updateProjectionMatrix();
     world(elapsed, game);
     relics(elapsed, cinematic || introBoss ? null : game);
+    pennant(cinematic || arriving ? null : game.orders, elapsed);
     actors(arriving ? [game.boss] : game.actors, elapsed);
-    fx.update(motion, arriving ? null : game);
-    renderer.render(scene, camera);
+    fx.update(motion, arriving ? null : game, actors.relic);
+    if (lens) lens.draw(scene);
+    else renderer.render(scene, camera);
     ctx.clearRect(0, 0, w, h);
     if (!cinematic && !arriving && !introBoss && !game.finishTime) overlay();
     if (game.result) {
@@ -525,7 +611,26 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
   }
   frame(performance.now());
   return {
-    log: talk.log,
+    get log() {
+      const additional = game.orders.log.filter((text) => !talk.log.some((line) => line.text === text));
+      return talk.log.concat(
+        additional.map((text) => ({
+          name: '伝令・副任務　' + game.orders.title,
+          text,
+          face: './assets/game/courier.svg',
+        })),
+      );
+    },
+    get orderInfo() {
+      const o = game.orders;
+      return o.state === 'waiting'
+        ? ''
+        : o.state === 'missed'
+          ? '副任務「' + o.title + '」終了'
+          : o.bonus
+            ? '副任務「' + o.title + '」達成 ＋1,200'
+            : '任意「' + o.title + '」　' + orderHint(game) + ' ／ ' + rewards[o.type];
+    },
     setTracking(enabled) {
       lockOn = enabled;
       aligned = false;
@@ -559,6 +664,7 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
         }
       });
       for (const resource of resources) resource.dispose();
+      lens?.dispose();
       scene.clear();
       renderer.renderLists.dispose();
     },

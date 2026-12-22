@@ -1,7 +1,7 @@
 import { handOf, sandal, elbowFolds, bootSeams } from './actor-anatomy.js';
 // Human opponents use the same proportions and gait as witnesses. A lower
 // radial tessellation lets a full formation fit one indexed draw per rank.
-import { sculpt, skin, silk, gold, leather, braid, mail, brocade } from './actor-forms.js';
+import { sculpt, skin, silk, gold, hairFiber, leather, braid, mail, brocade } from './actor-forms.js';
 import { armies, headwear, insignia } from './actor-armies.js';
 import { faceOf } from './actor-portrait.js';
 import { robe } from './actor-attire.js';
@@ -23,9 +23,10 @@ function portrait(shape, p, n, veteran) {
   loft(
     head,
     hair,
-    silk,
+    hairFiber,
     [
-      [0.031, 0.117, 0.089, -0.061],
+      [0.034, 0.086, 0.071, -0.047],
+      [0.06, 0.115, 0.088, -0.051],
       [0.104, 0.132, 0.111, -0.041],
       [0.205, 0.136, 0.137, -0.029],
       [0.267, 0.116, 0.114, -0.034],
@@ -34,11 +35,27 @@ function portrait(shape, p, n, veteran) {
     n,
   );
   for (const s of sides) {
+    if (!p.coif) {
+      for (let j = 0; j < 2; j++) {
+        const x = s * (0.107 - 0.048 * j);
+        cord(
+          head,
+          hair,
+          hairFiber,
+          [
+            [x, 0.159, -0.09 - 0.037 * j, 0.018],
+            [x * 0.92, 0.088, -0.086 - 0.039 * j, 0.027],
+            [x * 0.78, 0.012 + 0.02 * j, -0.062 - 0.046 * j, 0.003],
+          ],
+          4,
+        );
+      }
+    }
     if (!p.coif && p.style !== 'bronze')
       cord(
         'whiskers',
         hair,
-        silk,
+        hairFiber,
         [
           [s * 0.001, 0.078, 0.127, 0.007],
           [s * 0.028, 0.074, 0.126, 0.009],
@@ -51,7 +68,7 @@ function portrait(shape, p, n, veteran) {
       cord(
         'whiskers',
         hair,
-        silk,
+        hairFiber,
         [
           [s * 0.103, 0.093, 0.036, 0.012],
           [s * 0.086, 0.043, 0.079, 0.023],
@@ -66,7 +83,7 @@ function portrait(shape, p, n, veteran) {
     loft(
       'whiskers',
       hair,
-      silk,
+      hairFiber,
       [
         [-0.056, 0.018, 0.022, 0.085],
         [-0.031, 0.057, 0.06, 0.069],
@@ -86,8 +103,8 @@ function torso(shape, p, n, guard, officer, runner) {
     p.skin,
     skin,
     [
-      [0.635, 0.122, 0.104],
-      [0.718, 0.106, 0.097],
+      [0.635, 0.149, 0.109],
+      [0.718, 0.116, 0.101],
       [0.781, 0.093, 0.085],
       [0.894, 0.079, 0.073],
     ],
@@ -102,10 +119,10 @@ function torso(shape, p, n, guard, officer, runner) {
       [0.074, 0.23, 0.171],
       [0.155, 0.221, 0.156, 0, 0, 0.69],
       [0.26, 0.218, 0.152],
-      [0.426, 0.251, 0.177, 0.006],
-      [0.538, 0.278, 0.174, 0.013],
+      [0.426, 0.264, 0.183, 0.006],
+      [0.538, 0.289, 0.185, 0.013],
       [0.605, 0.297, 0.152, 0.01],
-      [0.659, 0.253, 0.113],
+      [0.659, 0.261, 0.123],
       [0.717, 0.111, 0.078],
     ],
     n,
@@ -146,6 +163,46 @@ function torso(shape, p, n, guard, officer, runner) {
     n,
   );
   oval(body, p.trim, gold, 0, 0.078, 0.198, 0.045, 0.037, 0.011, 6, 3);
+  // A separate folded flap, cord closure and two belt loops catch the light
+  // on the flank as soldiers turn. Keep the common rank within 16-bit limits.
+  if (!runner) {
+    const pouch = officer ? 0x743f24 : 0x432920;
+    loft(
+      body,
+      pouch,
+      leather,
+      [
+        [-0.066, 0.049, 0.027, 0.12, -0.234, 0.46],
+        [-0.052, 0.088, 0.047, 0.129, -0.235],
+        [0.049, 0.085, 0.053, 0.132, -0.228],
+        [0.084, 0.061, 0.026, 0.128, -0.223],
+      ],
+      7,
+    );
+    cord(
+      body,
+      p.trim,
+      braid,
+      [
+        [-0.302, 0.069, 0.164, 0.007],
+        [-0.248, 0.006, 0.185, 0.01],
+        [-0.153, 0.059, 0.165, 0.006],
+      ],
+      4,
+    );
+    for (const s of sides)
+      cord(
+        body,
+        hide,
+        leather,
+        [
+          [0.121 * s, 0.134, 0.156, 0.014],
+          [0.129 * s, 0.068, 0.178, 0.016],
+          [0.135 * s, 0.023, 0.168, 0.014],
+        ],
+        4,
+      );
+  }
   if (guard) {
     // Additional officer and guard embellishment is kept off the common
     // foot soldiers so the important opponents read through a crowd.
@@ -211,7 +268,7 @@ function arms(shape, p, n, s, veteran, guard) {
   const arm = 'arm' + s,
     hand = 'hand' + s;
   const fabric = p.coif ? mail : p.style === 'felt' ? brocade : silk;
-  const r = guard ? 0.136 : 0.116;
+  const r = guard ? 0.143 : 0.122;
   const bare = p.bare;
   loft(
     arm,
@@ -219,8 +276,8 @@ function arms(shape, p, n, s, veteran, guard) {
     bare ? skin : fabric,
     [
       [-0.408, 0.067, 0.066],
-      [-0.321, 0.079, 0.078],
-      [-0.232, 0.094, 0.096, 0.011],
+      [-0.321, 0.089, 0.084],
+      [-0.232, 0.105, 0.104, 0.011],
       [-0.09, r, 0.109],
       [0.024, r, 0.114],
       [0.092, 0.064, 0.065],
@@ -336,9 +393,17 @@ function legs(shape, p, n, s, veteran) {
       [-0.572, 0.072, 0.077],
       [-0.484, 0.094, 0.1],
       [-0.424, 0.113 + puff, 0.115 + puff],
-      [-0.28, 0.112 + puff * 0.55, 0.122 + puff * 0.51],
-      [-0.17, 0.109, 0.123],
-      [-0.094, 0.071, 0.076],
+      ...(p.hem > 0.31
+        ? [
+            [-0.352, 0.102, 0.099],
+            [-0.286, 0.084, 0.078],
+            [-0.224, 0.044, 0.041],
+          ]
+        : [
+            [-0.28, 0.108 + puff * 0.55, 0.113 + puff * 0.51],
+            [-0.176, 0.092, 0.097],
+            [-0.099, 0.049, 0.056],
+          ]),
     ],
     n,
     puff,
@@ -444,8 +509,8 @@ export function troops(scene, kind, id) {
     human: true,
     heavy: guard,
     size: scale[kind],
-    width: guard ? 1.054 : runner ? 0.866 : 0.946,
-    shoulder: guard ? 0.313 : 0.299,
+    width: guard ? 1.071 : runner ? 0.892 : 0.988,
+    shoulder: guard ? 0.319 : 0.301,
     hem: p.hem,
   };
 }

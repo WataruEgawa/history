@@ -38,12 +38,12 @@ with sync_playwright() as pw:
       import('/assets/game/battle.js').then(({Battle})=>{
         const tick=Battle.prototype.tick;
         Battle.prototype.tick=function(dt) {
-          for (let i=0;i<30 && !this.result;i++){
+          for (let i=0;i<90 && !this.result;i++){
             const h=this.hero,dist=a=>Math.hypot(a.x-h.x,a.z-h.z);
             const candidates=this.runes.length ? this.runes : this.boss?.hp ? [this.boss] : this.foes.filter(f=>f.hp);
             const target=[...candidates].sort((a,b)=>dist(a)-dist(b))[0];
             const d=target ? dist(target) : 0, go=d>(this.runes.length ? .2 : 1.85);
-            tick.call(this,dt,{x:go?(target.x-h.x)/d:0,z:go?(target.z-h.z)/d:0,attack:true,burst:true,
+            tick.call(this,dt,{x:go?(target.x-h.x)/d:0,z:go?(target.z-h.z)/d:0,attack:true,burst:true,skill:!this.skillCool&&d<4,
               dash:this.foes.some(f=>f.hp && f.kind!=='soldier' && f.wind>0 && f.wind<=.22 && dist(f)<f.zone)});
           }
         }

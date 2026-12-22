@@ -1,3 +1,4 @@
+import { makeRibbons } from './ribbons.js';
 const { sin, cos, PI, min, max } = Math;
 const turn = 2 * PI;
 const clamp = (v) => min(1, max(0, v));
@@ -5,6 +6,7 @@ const clamp = (v) => min(1, max(0, v));
 const duration = {
   stride: 0.31,
   strike: 0.31,
+  skill: 0.6,
   hurt: 0.25,
   dash: 0.52,
   evade: 0.39,
@@ -122,6 +124,7 @@ export function makeEffects(T, scene, { lightMode = false } = {}) {
     0xe4f6ff, 0x74c1ed, 0x367ed3, 0xffedbb, 0xffb853, 0xbc683b, 0xff7136, 0x231c29, 0x848798, 0x9a90d9,
     0x3ae5b6,
   ].map((rgb) => new T.Color(rgb));
+  const ribbons = makeRibbons(T, glow, lightMode);
   const dust = new T.Color(),
     fleck = new T.Color();
   let lift, wind;
@@ -229,9 +232,9 @@ export function makeEffects(T, scene, { lightMode = false } = {}) {
     const side = f.step === 2 ? -1 : 1;
     const head = 1 - (1 - clamp(0.13 + t * 1.52)) ** 2;
     const tail = clamp(1.25 * t * t - 0.25);
-    const length = spin ? turn : PI;
+    const length = spin ? turn : f.motion === 'rush' ? 1.27 : f.motion === 'rise' ? 2.18 : PI;
     const slices = (spin ? 64 : 38) / (sparse ? 2 : 1);
-    const fade = clamp((1 - t) * 2.42) * (reduce ? 0.66 : 1);
+    const fade = clamp((1 - t) * 2.42) * (reduce ? 0.45 : 0.76);
     const hue = spin ? gold : sky;
     const start = glow.reserve((slices + 1) * 7);
     if (start < 0) return;
@@ -242,7 +245,14 @@ export function makeEffects(T, scene, { lightMode = false } = {}) {
       const sx = sin(a),
         sz = cos(a);
       const r = f.radius * (0.59 + 0.41 * head) - 0.46 * (1 - u) ** 2;
-      const y = spin ? 1.08 + 0.36 * sin(turn * p) : 1.19 + side * (0.5 - p) * 1.12;
+      const y =
+        f.motion === 'rise'
+          ? 0.19 + 1.82 * p
+          : f.motion === 'pulse'
+            ? 0.23 + 0.57 * (1 - p)
+            : spin
+              ? 1.08 + 0.36 * sin(turn * p)
+              : 1.19 + side * (0.5 - p) * 1.12;
       const x = f.x + r * sx,
         z = f.z + r * sz;
       const taper = Math.sqrt(max(0, sin(PI * u))) * fade;
@@ -270,6 +280,43 @@ export function makeEffects(T, scene, { lightMode = false } = {}) {
 
   // The wake stretches only between the take-off and the actual landing.
   // This also keeps it inside the arena when a roll is constrained at a wall.
+  function art(f, t, hero) {
+    const pre = f.length - f.life;
+    if (!f.landed && hero && f.kind === 'hero' && f.delay) {
+      if (!hero.skill && pre < f.delay) {
+        f.life = 0;
+        return;
+      }
+      f.x = hero.x;
+      f.z = hero.z;
+    }
+    const cast = f.motion === 'cast';
+    const spin = f.motion === 'spin';
+    const hue = cast ? violet : spin ? gold : f.motion === 'rush' ? mint : sky;
+    if (pre < f.delay) {
+      ring(glow, f, 0.93 * (1 - pre / f.delay) + 0.26, 0.13, 0.16 + pre * 2, hue, 0.68);
+      return;
+    }
+    f.landed = true;
+    const v = clamp((pre - f.delay) / max(0.01, f.length - f.delay));
+    const r = f.radius * (cast ? 1 - v ** 1.65 : 1 - (1 - v) ** 4);
+    const intensity = (1 - v) * (reduce ? 0.52 : 1);
+    ring(glow, f, r, 0.27, 0.14, hue, 0.75 * intensity);
+    ring(glow, f, r * 0.91, 0.072, 0.11, ice, intensity);
+    if (!sparse) dial(f, f.radius, spin ? v * 1.8 : -v * 0.67, intensity * 0.45, spin ? 8 : 12);
+    const n = sparse ? 8 : 18;
+    for (let i = 0; i < n; i++) {
+      const a = (i * turn) / n + f.yaw + (spin ? 2.5 * v : 0);
+      const x = f.x + r * sin(a),
+        z = f.z + r * cos(a);
+      const y =
+        0.21 + (1 + sin(i * 5.7) * 0.44) * (cast ? 2.4 * v : spin ? 0.74 + 0.64 * sin(a * 2) : 1.12 * v);
+      if (spin) ray(glow, x, y, z, cos(a) * 0.8, 0.12, -sin(a) * 0.8, 0, 0.09, 0, hue, intensity * 0.9);
+      else ray(glow, x, y, z, 0, 0.24 + y * 0.46, 0, 0.13, 0, 0, hue, intensity * 0.77);
+      if (i % 3 === 0) star(x, y, z, 0.26, honey, intensity);
+    }
+  }
+
   function dash(f, t, hero) {
     const age = t * f.length;
     if (!f.landed) {
@@ -655,6 +702,8 @@ export function makeEffects(T, scene, { lightMode = false } = {}) {
     kind,
     id,
     duration: windup,
+    motion,
+    delay = 0,
     byPlayer,
     shape,
     arc,
@@ -667,6 +716,8 @@ export function makeEffects(T, scene, { lightMode = false } = {}) {
     const f = pool[cursor];
     cursor = (cursor + 1) % pool.length;
     f.type = type;
+    f.motion = motion;
+    f.delay = delay;
     f.x = f.tx = x;
     f.z = f.tz = z;
     f.yaw = yaw;
@@ -683,11 +734,13 @@ export function makeEffects(T, scene, { lightMode = false } = {}) {
     f.height = kind === 'boss' || type === 'break' ? 2.31 : kind === 'guard' ? 1.68 : 1.24;
     f.assist = byPlayer === false;
     f.landed = false;
-    f.life = f.length = type === 'danger' && windup > 0 ? windup : duration[type];
+    f.life = f.length =
+      (type === 'danger' || type === 'skill' || type === 'strike') && windup > 0 ? windup : duration[type];
     f.seed = Math.floor(Math.random() * 256);
   }
 
-  function update(dt, game) {
+  function update(dt, game, relic) {
+    if (!reduce) ribbons.update(dt, game, relic);
     clock += dt;
     surface(game?.stage?.id);
     const hero = game?.hero;
@@ -716,6 +769,9 @@ export function makeEffects(T, scene, { lightMode = false } = {}) {
       switch (f.type) {
         case 'stride':
           footprint(f, t);
+          break;
+        case 'skill':
+          art(f, t, hero);
           break;
         case 'strike':
           strike(f, t);
@@ -777,6 +833,7 @@ export function makeEffects(T, scene, { lightMode = false } = {}) {
     glow.flush();
   }
   function clear() {
+    ribbons.clear();
     for (const f of pool) f.life = 0;
   }
   return { emit, update, clear };
