@@ -2,138 +2,106 @@
 <html lang="ja">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <meta name="theme-color" content="#102f34" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b0f16" />
+    <title>ECHOES OF WAR ｜ 時空戦記</title>
     <meta
       name="description"
-      content="地図と年表でひもとく世界史。年代を選んで世界各地の出来事を読み比べ、クイズでふり返ろう。"
+      content="燃える京都、マラトンの海岸、湖上の都。時代を越えて影の軍勢に挑む、ブラウザで遊べる3D歴史アクション。"
     />
-    <title>世界史アトラス｜地図と年表で学ぶ世界史</title>
     <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/helmet-32.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/helmet-180.png" />
     <link rel="manifest" href="./assets/icons/site.webmanifest" />
-    <link rel="stylesheet" href="./style.css" />
-    <script type="module" src="./app.js"></script>
+    <link rel="preload" as="font" type="font/woff2" href="./assets/game/cinzel.woff2" crossorigin />
+    <link rel="stylesheet" href="./assets/game/game.css" />
+    <link rel="stylesheet" href="./assets/game/hud.css" />
+    <script type="module" src="./assets/game/menu.js"></script>
   </head>
   <body>
-    <header>
-      <div class="bar">
-        <a class="brand" href="./" aria-label="世界史アトラス トップ"
-          ><img src="./assets/rose.svg" alt="" /><span
-            >世界史アトラス<small>WORLD HISTORY ATLAS</small></span
-          ></a
-        >
-        <nav aria-label="学び方">
-          <button data-icon="map" aria-current="page" id="home">世界地図</button>
-          <button data-icon="list" id="chronology">年表</button>
-          <button data-icon="quiz" id="quiz">クイズ</button>
-        </nav>
-        <div class="tools">
-          <button data-icon="search" aria-label="検索" id="search" title="検索"></button>
-          <button data-icon="save" aria-label="保存した出来事" id="saved" title="保存した出来事">
-            <span>保存済み</span>
-          </button>
-          <button data-icon="help" aria-label="使い方" id="help" title="使い方"></button>
+    <main id="title">
+      <div class="paintings" aria-hidden="true">
+        <img class="active" alt="" src="./assets/game/kyoto.webp" fetchpriority="high" />
+        <img alt="" src="./assets/game/marathon.webp" />
+        <img alt="" src="./assets/game/tenochtitlan.webp" />
+      </div>
+      <div id="embers" aria-hidden="true"></div>
+      <div class="chrome">
+        <button id="story" class="utility" data-i="film">序章</button>
+        <a class="utility" href="./assets/game/atlas.html" data-i="map">歴史地図</a>
+        <button id="how" class="round" aria-label="遊び方" title="遊び方" data-i="help"></button>
+        <button class="round sound" aria-label="サウンド"></button>
+      </div>
+      <div class="title-stack">
+        <h1 aria-label="ECHOES OF WAR 時空戦記">
+          <span class="word">ECHOES</span>
+          <span class="war"><span class="of">OF</span>WAR</span>
+          <span class="sub"><i></i>時空戦記<i></i></span>
+        </h1>
+        <div class="launch">
+          <div class="chapter">
+            <button class="arrow" id="prev" aria-label="前の戦場" data-i="prev"></button>
+            <button id="chapter" aria-label="戦場を選ぶ">
+              <span id="year"></span><strong id="place"></strong>
+            </button>
+            <button class="arrow" id="next" aria-label="次の戦場" data-i="next"></button>
+          </div>
+          <div class="jewels" id="jewels"></div>
+          <button class="gold" id="start"><span>出 陣</span><i data-i="fast"></i></button>
+          <div class="links">
+            <button id="choose" data-i="grid">戦場選択</button><span></span
+            ><button id="info" data-i="book">人物と史実</button>
+          </div>
         </div>
       </div>
-    </header>
-    <main>
-      <h1 class="sr">世界地図で学ぶ世界の歴史</h1>
-      <section class="time" aria-label="年代を選ぶ">
-        <div class="time-select">
-          <button data-icon="prev" class="round" id="past" aria-label="前の年代"></button>
-          <button id="era" aria-haspopup="dialog" aria-label="年代を選択"></button>
-          <button data-icon="next" class="round" id="future" aria-label="次の年代"></button>
-        </div>
-        <div class="ruler">
-          <div id="epochs"></div>
-          <div class="scale">
-            <div id="ticks"></div>
-            <div class="position"></div>
-            <input id="slider" type="range" aria-label="年代" min="0" max="15" step="1" value="7" />
-          </div>
-          <div id="years"></div>
-        </div>
-      </section>
-      <div class="workspace">
-        <section class="atlas" aria-label="出来事の地図">
-          <div
-            id="viewport"
-            aria-label="地図。ピンで出来事を選択。矢印キーで移動、プラスとマイナスで拡大縮小。"
-            tabindex="0"
-          >
-            <div id="world">
-              <svg id="chart" aria-hidden="true" viewBox="0 0 1440 720">
-                <defs>
-                  <linearGradient id="earth" x2=".3" y2="1">
-                    <stop stop-color="#e4d4ad" />
-                    <stop offset=".55" stop-color="#f0dfb6" />
-                    <stop offset="1" stop-color="#d7bf90" />
-                  </linearGradient>
-                  <g id="land"></g>
-                </defs>
-                <g id="grid"></g>
-                <use href="#land" stroke="#8ec3ba" stroke-width="12" stroke-opacity=".15" fill="none" />
-                <use href="#land" stroke="#8ec3ba" stroke-width="6" stroke-opacity=".28" fill="none" />
-                <use
-                  href="#land"
-                  fill="url(#earth)"
-                  stroke="#ad996d"
-                  stroke-width=".9"
-                  stroke-linejoin="round"
-                />
-                <g id="places"></g>
-                <g id="names"></g>
-              </svg>
-              <img class="ship" src="./assets/ship.svg" alt="" />
-            </div>
-            <div class="grain"></div>
-            <div id="pins"></div>
-            <div class="north"><b>N</b><img src="./assets/rose.svg" alt="" /></div>
-          </div>
-          <div class="filters">
-            <label data-icon="globe"
-              ><select id="region" aria-label="地域で絞り込む">
-                <option value="">すべての地域</option></select
-              ><i data-icon="down"></i
-            ></label>
-            <label data-icon="layers"
-              ><select id="theme" aria-label="テーマで絞り込む">
-                <option value="">すべてのテーマ</option></select
-              ><i data-icon="down"></i
-            ></label>
-          </div>
-          <div class="zoom">
-            <button data-icon="plus" aria-label="拡大" title="拡大" id="in"></button>
-            <button data-icon="minus" aria-label="縮小" title="縮小" id="out"></button>
-            <button data-icon="fit" aria-label="世界全体を表示" title="世界全体を表示" id="fit"></button>
-          </div>
-          <div class="legend"><span></span><b id="count"></b><em>国境は現代の目安</em></div>
-        </section>
-        <article class="detail" id="detail" aria-live="polite" aria-atomic="true"></article>
-      </div>
-      <section class="more">
-        <div class="section-heading">
-          <h2 data-icon="globe">同じ時代の世界</h2>
-          <span id="total"></span>
-          <button id="all">一覧を見る<i data-icon="arrow"></i></button>
-        </div>
-        <div id="cards"></div>
-      </section>
-      <footer>
-        世界史アトラス　<span>国名・国境は現在の位置を示す目安です。挿絵はイメージです。</span>
-        <a href="https://www.naturalearthdata.com/" rel="noopener noreferrer" target="_blank"
-          >Natural Earth</a
-        >
-      </footer>
+      <div id="best"></div>
     </main>
-    <dialog id="dialog" aria-labelledby="dialog-title">
-      <div class="dialog-head">
-        <h2 id="dialog-title"></h2>
-        <button aria-label="閉じる" data-icon="close" id="close"></button>
+    <div id="loading" hidden>
+      <span></span>
+      <p>戦場を準備中</p>
+    </div>
+    <section id="play" hidden aria-label="3Dアクション">
+      <canvas id="game" aria-label="戦場"></canvas>
+      <canvas id="overlay" aria-hidden="true"></canvas>
+      <div id="cinema" hidden>
+        <div id="caption" aria-live="polite"></div>
+        <button id="skip" data-i="fast">スキップ</button>
       </div>
-      <div id="content"></div>
+      <div id="hud" hidden>
+        <div id="player">
+          <div class="name"><strong id="heroName"></strong><b id="hpNum"></b></div>
+          <div class="meter"><div id="hp"></div></div>
+          <div class="meter power"><div id="sp"></div></div>
+        </div>
+        <div id="mission">
+          <small id="phase"></small>
+          <div id="target"></div>
+          <div class="meter" id="bossMeter" hidden><div id="bossHp"></div></div>
+        </div>
+        <div class="tools">
+          <button class="round sound" aria-label="サウンド"></button>
+          <button id="pause" class="round" aria-label="一時停止" data-i="pause"></button>
+        </div>
+        <div id="counter">
+          <b id="kills">0</b> 撃破
+          <div id="combo"></div>
+        </div>
+        <div id="notice" role="status"></div>
+        <div id="pad"><div id="nub"></div></div>
+        <div class="keys">
+          <span><kbd>WASD</kbd> 移動</span><span><kbd>J</kbd> 連撃</span><span><kbd>Space</kbd> 回避</span
+          ><span><kbd>K</kbd> 奥義</span>
+        </div>
+        <div class="skills">
+          <button id="dash" class="skill" data-i="dash"><span>回避</span></button>
+          <button id="attack" class="skill" data-i="attack"><span>連撃</span></button>
+          <button id="burst" class="skill" data-i="burst"><span>奥義</span></button>
+        </div>
+      </div>
+    </section>
+    <dialog id="modal" aria-labelledby="heading">
+      <button id="close" class="round" data-i="close" aria-label="閉じる"></button>
+      <div id="panel"></div>
     </dialog>
-    <noscript>地図を表示するには JavaScript を有効にしてください。</noscript>
+    <noscript>このゲームにはJavaScriptが必要です。</noscript>
   </body>
 </html>
