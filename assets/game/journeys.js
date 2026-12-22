@@ -1,4 +1,4 @@
-import { byId, dateLabel, country, inPeriod, periodOf } from './atlas.js';
+import { byId, dateLabel, country, inPeriod, periodOf } from '../../atlas.js';
 import { importance } from './importance.js';
 
 export const courses = [
