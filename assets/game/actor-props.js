@@ -1,7 +1,22 @@
 // Ceremonial light forms, inventions for the game. The glowing spines,
 // suspended fragments and eclipse rings share their colours with each
 // chapter's landscape. None is a reconstruction of a historical object.
-import { wraiths } from './actor-wraiths.js';
+
+// Gilt, enamel and glow on the fictional leader's relic.
+const enamelColors = {
+  'jp-honnoji': [0xeaa44e, 0x302030, 0xff4a0a],
+  'gr-marathon': [0xe0b055, 0x664129, 0x22cfff],
+  'mx-fall': [0xf6ae48, 0x101729, 0x1effb6],
+  'tn-carthage': [0xd0ae83, 0x302736, 0xff781e],
+  'fr-alesia': [0xc58e47, 0x332420, 0xbaf736],
+  'gb-hastings': [0xbbccda, 0x16263f, 0x5fc4ff],
+  'iq-mongols': [0xeaac45, 0x13294c, 0x21e1fa],
+  'jp-bunei': [0x6bc9a6, 0x0c293b, 0x4cffe0],
+  'tr-istanbul': [0xe9bd67, 0x201637, 0xff579c],
+  'in-panipat': [0xfcd464, 0x4e1522, 0xffac1f],
+  'pe-cajamarca': [0xd2ddea, 0x303242, 0x51b1ff],
+  'et-adwa': [0x9d614a, 0x1b1621, 0xff4603],
+};
 
 // Silhouettes in the relic's local frame. The centre and half-width of
 // each ridge are sampled along Z. The relief on both faces is true geometry.
@@ -188,7 +203,7 @@ const socket = 0.113;
 function craft(T, id, kind) {
   const [aura, motif, points, mount] = chapters[id];
   const [length, width, intensity, twist] = proportions[kind] || proportions.soldier;
-  const [gilt, , , shell, fire] = wraiths[id];
+  const [gilt, shell, fire] = enamelColors[id];
   const hero = kind === 'hero',
     boss = kind === 'boss',
     officer = kind === 'officer',

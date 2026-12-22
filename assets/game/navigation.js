@@ -1,3 +1,4 @@
+import { margin, via, resolvePinch } from './grounds-floor.js';
 import { threatens } from './zones.js';
 // Heading zero is +Z. All actors move in the same plane as the authored footprints.
 const { hypot, abs, sin, cos, atan2, min, max, exp, PI } = Math;
@@ -16,27 +17,47 @@ export function nearest(a, list) {
   }
   return target;
 }
+const normal = {};
 export function constrain(a, obstacles) {
-  for (const b of obstacles) {
-    const dx = a.x - b.x,
-      dz = a.z - b.z,
-      d = hypot(dx, dz),
-      gap = b.r + (a.radius || 0) * 0.76;
-    if (d < gap) {
+  const radius = (a.radius || 0) * 0.76;
+  const boundary = obstacles.boundary;
+  // Corrections are perpendicular to the contact: running against an
+  // angled bank slides along it. Repeat at corners and prop junctions.
+  for (let pass = 0; pass < 12; pass++) {
+    let displaced = false;
+    if (boundary) {
+      const distance = margin(a.x, a.z, boundary, normal);
+      if (distance < radius - 1e-6) {
+        const push = radius - distance + 1e-5;
+        a.x += normal.nx * push;
+        a.z += normal.nz * push;
+        displaced = true;
+      }
+    }
+    for (const b of obstacles) {
+      const dx = a.x - b.x,
+        dz = a.z - b.z;
+      const gap = b.r + radius;
+      const d2 = dx * dx + dz * dz;
+      if (d2 >= gap * gap - 1e-6) continue;
+      const d = Math.sqrt(d2);
       a.x = b.x + (d ? dx / d : 1) * gap;
       a.z = b.z + (d ? dz / d : 0) * gap;
+      displaced = true;
     }
+    if (!displaced) return;
   }
-  const d = hypot(a.x, a.z);
-  if (d > 15.9) {
-    a.x *= 15.9 / d;
-    a.z *= 15.9 / d;
-  }
+  if (boundary) resolvePinch(a, obstacles, radius);
 }
 export function advance(a, dir, amount, obstacles) {
-  a.x += sin(dir) * amount;
-  a.z += cos(dir) * amount;
-  constrain(a, obstacles);
+  const steps = max(1, Math.ceil(abs(amount) / 0.45));
+  const dx = (sin(dir) * amount) / steps,
+    dz = (cos(dir) * amount) / steps;
+  for (let i = 0; i < steps; i++) {
+    a.x += dx;
+    a.z += dz;
+    constrain(a, obstacles);
+  }
 }
 export function turn(a, yaw, dt, rate = 9) {
   const diff = atan2(sin(yaw - a.yaw), cos(yaw - a.yaw));
@@ -81,7 +102,15 @@ function detour(a, heading, distance, obstacles) {
 }
 export function steer(a, target, speed, dt, obstacles, offset = 0, face = target) {
   let dir = a.yaw;
-  if (target && speed > 0) dir = detour(a, angle(a, target) + offset, range(a, target), obstacles);
+  if (target && speed > 0) {
+    const distance = range(a, target);
+    const waypoint =
+      obstacles.boundary && abs(offset) < 1.1 && distance > 1.25 && via(a, target, obstacles, dt);
+    if (waypoint) {
+      dir = angle(a, waypoint);
+      a.avoiding = waypoint;
+    } else dir = detour(a, angle(a, target) + offset, distance, obstacles);
+  }
   const k = 1 - exp(-dt * (speed > 0 ? 8.5 : 16));
   a.vx += (speed * sin(dir) - a.vx) * k;
   a.vz += (speed * cos(dir) - a.vz) * k;

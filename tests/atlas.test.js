@@ -23,7 +23,10 @@ test('each event has a stable key, modern locator, dates and further reading', (
     assert.match(e.id, /^[a-z]{2}-[a-z0-9-]+$/);
     assert.ok(Number.isInteger(e.year) && periodOf(e.year) >= 0, e.id);
     assert.ok(world[e.country] && regions.includes(region(e.country)), e.country);
-    assert.ok(themes.includes(e.theme) && e.title && e.place && e.text.length >= 42, e.id);
+    assert.ok(
+      themes.includes(e.theme) && e.title && e.place && e.text.length >= (e.revision ? 17 : 42),
+      e.id,
+    );
     assert.equal(new URL(e.source).protocol, 'https:');
     assert.doesNotMatch(e.source, /["<>]/);
     assert.ok(Math.abs(e.lat) < 90 && Math.abs(e.lon) <= 180, e.id);

@@ -143,6 +143,15 @@ export function windUp(game, f, target, move) {
     });
   }
 }
+// Fictional field effects suggested by the chapter sources. They use the
+// existing warning shapes and clocks. Human forces leave before the boss.
+const volleys = {
+  'jp-bunei': ['ember', 'rain'],
+  'gb-hastings': ['rain'],
+  'fr-alesia': ['stone'],
+};
+const callouts = { ember: 'てつはう', rain: '矢の雨', stone: '投石' };
+
 // Echoes of the landscape have no tracking after placement. Even overlapping
 // warnings can only hurt the player once during their post-hit grace period.
 export function field(game, dt) {
@@ -152,6 +161,7 @@ export function field(game, dt) {
       return true;
     }
     game.fx('shock', h, {
+      volley: h.volley,
       radius: h.zone,
       shape: h.shape,
       inner: h.inner,
@@ -165,9 +175,12 @@ export function field(game, dt) {
   if (game.nextHazard > 0 || game.finishTime) return;
   const { hero, stage, formation } = game;
   const n = game.tide++;
+  const sequence = game.phase < 2 && volleys[stage.id];
+  const volley = sequence ? sequence[n % sequence.length] : null;
   const add = (x, z, zone, wait, shape = 'disc', yaw = 0) => {
     const h = {
       kind: 'echo',
+      volley,
       x,
       z,
       yaw,
@@ -202,7 +215,8 @@ export function field(game, dt) {
       for (const s of [-1, 0, 1]) add(hero.x + s * 3, hero.z - s * 3, 2.15, 1.6 + 0.3 * s);
       break;
   }
-  if (n === 0) game.fx('field', hero, { name: encounters[stage.id][1] });
+  if (volley) game.fx('field', hero, { name: callouts[volley] });
+  else if (n === 0) game.fx('field', hero, { name: encounters[stage.id][1] });
   game.nextHazard = (game.rage ? 6.7 : 10.5) - game.level * 0.52;
 }
 export function placeObjective(game) {

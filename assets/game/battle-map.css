@@ -1,0 +1,701 @@
+/* A shared flag on the map, articles and playable directory. */
+.map-tools,
+#realmKey,
+.map-tools button,
+.battle-badge,
+.dispatch-actions a,
+#battleMap,
+.roster-filter,
+.realm-panel [data-realm],
+#timeCaption div,
+#timeCaption span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.map-tools {
+  margin: 0 0 10px;
+  min-height: 44px;
+  position: relative;
+}
+.map-tools button,
+.realm-panel [data-realm],
+#battleMap,
+.roster-filter button {
+  flex: none;
+  min-height: 42px;
+  color: var(--ivory);
+  border: var(--gilt);
+  padding: 6px 13px;
+  background: linear-gradient(135deg, #1f3642, #071927);
+  font-size: 14px;
+  border-radius: 4px;
+}
+#realms b {
+  font-size: 13px;
+  color: var(--gold);
+}
+#realms i {
+  display: contents;
+}
+#realms i svg {
+  width: 15px;
+}
+#playTime {
+  color: #9aebd2;
+}
+#playTime[aria-pressed='true'] {
+  background: #145548;
+  color: white;
+  border-color: #a2f9e1;
+}
+#realmKey {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+#realmKey button,
+.realm-panel [data-realm] {
+  min-height: 36px;
+  font-size: 13px;
+  border-radius: 3px;
+  border-color: #ffe9ac24;
+  background: #0d1c27;
+}
+#realmKey [aria-pressed='true'],
+.roster-filter [aria-pressed='true'],
+.realm-panel [aria-pressed='true'],
+.map-tools button:focus-visible,
+.map-tools button:hover {
+  border-color: #ffdd91;
+  color: #ffdf99;
+}
+[data-realm] i,
+#timeCaption i {
+  flex: none;
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 1px solid #fff5caaf;
+  transform: rotate(45deg);
+  background: var(--hue);
+  box-shadow: inset 0 0 2px #fffa;
+}
+#realmsInk {
+  pointer-events: none;
+  opacity: 0.82;
+  stroke-width: 0.64;
+  stroke-linejoin: round;
+}
+#realmsInk > g {
+  animation: spread 0.65s ease-out;
+}
+.historical #places use.present,
+.historical #places use.active {
+  fill: transparent;
+  stroke: transparent;
+}
+.historical #places use:hover {
+  stroke: #ffedb6;
+  stroke-width: 0.85;
+}
+.realm-panel a {
+  color: #ffdc8d;
+  word-break: break-word;
+}
+.realm-panel > div {
+  margin-top: 1.2em;
+  padding-top: 1.2em;
+  border-top: var(--gilt);
+}
+.realm-panel p {
+  line-height: 1.88;
+}
+#battleList,
+.dispatch-actions a,
+.chronicle a.enlist,
+.battle-badge,
+.pin.battle-pin span,
+.legend .key {
+  background: linear-gradient(142deg, #ae4127 0%, #83211e 47%, #4b121b);
+  border: 1px solid #f0bd6d;
+  color: #fff0c8;
+  font-weight: bold;
+  box-shadow:
+    inset 0 0 0 2px #32090655,
+    inset 0 0 12px #f0782533,
+    0 3px 7px #0004;
+}
+#battleList {
+  margin-left: auto;
+}
+#battleList b {
+  padding: 2px 0 2px 7px;
+  border-left: 1px solid #e6b871aa;
+  font:
+    700 15px Georgia,
+    serif;
+}
+#battleList svg,
+.dispatch-actions svg,
+.chronicle a.enlist svg:first-child,
+.battle-badge svg,
+.pin.battle-pin svg {
+  fill: #ffe0a0;
+  color: #ffe0a0;
+}
+.pin.battle-pin span {
+  box-shadow:
+    inset 0 0 2px #260e06,
+    0 0 0 2px #341108dc,
+    0 0 0 3px #ffd686dc,
+    0 0 0 6px #f5a13965,
+    0 3px 8px #19100c;
+}
+.pin-tag {
+  position: absolute;
+  pointer-events: none;
+  white-space: nowrap;
+  left: 50%;
+  transform: translateX(-50%);
+  font: 700 10px/16px var(--sans);
+  padding: 0 6px;
+  background: #681a12;
+  border-radius: 2px;
+  box-shadow: 0 1px 4px black;
+  color: #ffecb7;
+}
+.legend .key,
+.battle-badge {
+  border-radius: 3px;
+  font: 700 11px/1.45 var(--sans);
+  padding: 2px 6px;
+  gap: 3px;
+  display: inline-flex;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.battle-badge svg {
+  width: 13px;
+  height: 13px;
+}
+.cover .battle-badge {
+  position: absolute;
+  top: 13px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  z-index: 2;
+}
+.row .battle-badge,
+.card .battle-badge {
+  margin: 0 0 0 6px;
+  letter-spacing: 0;
+}
+.chronicle .steps button[data-chapter='1'] {
+  color: #ffd18f;
+}
+.chronicle .steps button[data-chapter='1'][aria-pressed='true'] {
+  background: #7b291e;
+}
+.battles-only :is(.time, #realms, #realmKey, #playTime, .filters, .more),
+.playing-time :is(#pins, .filters, .legend, .north, .zoom, #guide, .more) {
+  display: none;
+}
+.battles-only .map-tools {
+  margin-top: 14px;
+}
+.battles-only #places use {
+  fill: transparent;
+  stroke: none;
+  cursor: inherit;
+}
+#timeCaption:not([hidden]) {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  color: #ffe0a3;
+  text-align: center;
+  padding: 45px 14px 21px;
+  pointer-events: none;
+  background: linear-gradient(transparent, #07141dee 54%);
+}
+#timeCaption b {
+  display: block;
+  font: 600 clamp(18px, 3.6vw, 36px) / 1.2 var(--serif);
+  letter-spacing: 0.07em;
+}
+#timeCaption div {
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px 16px;
+  margin-top: 8px;
+  color: #fff1ca;
+  font-size: clamp(11px, 1.3vw, 16px);
+}
+.playing-time #viewport {
+  cursor: default;
+}
+@keyframes spread {
+  from {
+    opacity: 0.16;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #realmsInk > g {
+    animation: none;
+  }
+}
+#battleMap {
+  width: 100%;
+  justify-content: center;
+  min-height: 46px;
+  color: var(--gold);
+}
+.roster-filter {
+  position: sticky;
+  top: -13px;
+  background: var(--card);
+  z-index: 2;
+  padding: 10px 0;
+  gap: 4px;
+}
+.roster-filter button {
+  flex: 1;
+  min-height: 38px;
+  padding: 3px 0;
+  font-size: 13px;
+}
+.dispatch-card:not([hidden]) {
+  display: grid;
+  position: relative;
+  isolation: isolate;
+  gap: 10px;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  min-height: 136px;
+  margin-bottom: 10px;
+  padding: 13px 16px;
+  overflow: hidden;
+  border: var(--gilt);
+  border-radius: 4px;
+  text-shadow: 0 2px 5px #080600;
+}
+.dispatch-card::before,
+.dispatch-card img {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  z-index: -2;
+}
+.dispatch-card::before {
+  content: '';
+  z-index: -1;
+  background: linear-gradient(100deg, #03111bf5 2%, #07121ab8 42%, #1d171138 90%);
+}
+.dispatch-card strong {
+  display: block;
+  line-height: 1.4;
+  margin: 5px 0;
+  font: 700 clamp(17px, 2vw, 23px) / 1.45 var(--serif);
+}
+.dispatch-card small {
+  color: #f5d399;
+  font-size: 12px;
+}
+.dispatch-card span {
+  color: #fcf1d9;
+  font-size: 12px;
+}
+.dispatch-actions {
+  display: grid;
+  gap: 5px;
+}
+.dispatch-actions a,
+.dispatch-actions button {
+  justify-content: center;
+  text-decoration: none;
+  border-radius: 3px;
+  min-height: 43px;
+  min-width: 91px;
+}
+.dispatch-actions button {
+  min-height: 38px;
+  border: 1px solid #c2985eab;
+  color: #ffefcb;
+  background: #051420db;
+  font-size: 13px;
+}
+.dispatch-actions a:hover,
+#battleList:hover {
+  filter: brightness(1.25);
+}
+.finder {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.finder :is(select, input) {
+  min-width: 0;
+  width: 100%;
+  padding-inline: 6px;
+}
+.stars {
+  font: 600 12px/1.35 var(--sans);
+  color: #ffcb73;
+  letter-spacing: 0.065em;
+  white-space: nowrap;
+}
+.stars i {
+  font-style: normal;
+  color: #9db2b580;
+}
+.reading > .stars {
+  display: block;
+  margin: 0.4em 0;
+}
+.row .stars,
+.card .stars {
+  display: block;
+  margin: 4px 0 1px;
+}
+@media (max-width: 920px) {
+  .map-tools {
+    display: grid;
+    grid-template-columns: auto auto auto;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  #realmKey {
+    grid-row: 2;
+    grid-column: 1/-1;
+    max-width: 100%;
+    scrollbar-width: none;
+  }
+  #realmKey:empty {
+    display: none;
+  }
+  .map-tools button {
+    font-size: 13px;
+    padding: 5px 9px;
+    min-height: 40px;
+    gap: 5px;
+  }
+  #realmKey button {
+    font-size: 12px;
+    min-height: 32px;
+    gap: 7px;
+  }
+  #realms b {
+    font-size: 12px;
+  }
+  #realms i {
+    display: none;
+  }
+  #battleList b {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  #realms > svg,
+  #realms span {
+    display: none;
+  }
+  #realms::before {
+    content: '版図';
+    color: var(--muted);
+    font-size: 11px;
+  }
+  #realms {
+    display: grid;
+    padding: 3px 7px;
+    gap: 0;
+    line-height: 1.1;
+  }
+  .finder {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 10px 0;
+  }
+  .finder :is(select, input) {
+    font-size: 14px;
+  }
+  .finder #query {
+    font-size: 16px;
+  }
+  .dispatch-card:not([hidden]) {
+    padding: 11px 9px;
+    gap: 6px;
+  }
+  .dispatch-actions a,
+  .dispatch-actions button {
+    min-width: 78px;
+  }
+  .roster-filter button {
+    font-size: 12px;
+  }
+}
+@media (max-width: 369px) {
+  .map-tools button,
+  .map-tools #realms {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+  .map-tools {
+    gap: 3px;
+  }
+  #battleList svg {
+    width: 14px;
+  }
+  #allEras {
+    font-size: 11px;
+  }
+  #realms b {
+    font-size: 11px;
+  }
+  .dispatch-actions a,
+  .dispatch-actions button {
+    min-width: 66px;
+    font-size: 12px;
+  }
+  .roster-filter button {
+    font-size: 11px;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .map-tools {
+    display: flex;
+    margin: 0 0 5px;
+    min-height: 0;
+    gap: 5px;
+  }
+  .map-tools button {
+    min-height: 33px;
+    font-size: 12px;
+    padding: 2px 7px;
+  }
+  #realmKey {
+    grid-row: auto;
+    min-width: 0;
+  }
+  #realmKey button {
+    min-height: 30px;
+  }
+  #timeCaption:not([hidden]) {
+    padding: 18px 6px 8px;
+  }
+  #timeCaption b {
+    font-size: 17px;
+  }
+  #timeCaption div {
+    margin-top: 3px;
+    font-size: 11px;
+  }
+  .workspace.exploring .atlas {
+    min-height: clamp(203px, calc(100svh - 157px), 55vw);
+  }
+}
+
+@font-face {
+  font-family: Imperial;
+  src: url(./cinzel.woff2) format('woff2');
+  font-display: swap;
+}
+.bar .brand {
+  font-family: Imperial, Georgia, serif;
+  font-size: clamp(15px, 1.5vw, 23px);
+  letter-spacing: 0.026em;
+  text-align: center;
+  white-space: nowrap;
+}
+.brand i {
+  font: inherit;
+  font-size: 0.7em;
+  vertical-align: 9%;
+}
+.bar .brand small {
+  font: 600 10px/1.25 var(--serif);
+  letter-spacing: 0.42em;
+  padding-left: 0.42em;
+}
+#mapMusic[aria-pressed='true'] {
+  color: #f5cf81;
+}
+#mapMusic[aria-pressed='true'] .muted-mark {
+  display: none;
+}
+#mapMusic .muted-mark {
+  stroke: #e2af94;
+  stroke-width: 2.5;
+  paint-order: stroke;
+}
+@media (max-width: 1200px) {
+  .tools #mapMusic span {
+    display: none;
+  }
+}
+@media (max-width: 850px) {
+  .bar .brand {
+    font-size: 14px;
+    gap: 5px;
+  }
+  .bar .brand img {
+    width: 32px;
+    height: 32px;
+  }
+  .tools #people span {
+    display: none;
+  }
+}
+@media (max-width: 409px) {
+  .bar .brand {
+    font-size: 13px;
+  }
+  .bar .brand img {
+    display: none;
+  }
+  .bar .brand small {
+    font-size: 9px;
+  }
+  .bar .tools {
+    gap: 0;
+  }
+  .bar .tools button {
+    min-width: 34px;
+    padding-inline: 5px;
+  }
+}
+@media (max-width: 350px) {
+  .bar .brand {
+    font-size: 11.5px;
+  }
+  .bar .tools button {
+    min-width: 33px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .bar .brand img {
+    display: none;
+  }
+  .bar .brand small {
+    display: block;
+    font-size: 9px;
+  }
+  .bar .brand {
+    font-size: 12px;
+  }
+}
+.command,
+.turn-page,
+.credits,
+.nearby {
+  width: 100%;
+  min-width: 0;
+}
+.command {
+  grid-template-columns: minmax(0, 1fr);
+}
+.command .current-order {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.current-order img {
+  width: 35px;
+  height: 35px;
+  border: 1px solid #dea85a9c;
+  border-radius: 4px;
+}
+.current-order #trait {
+  font-size: 12px;
+  color: #f4d796;
+}
+.command label,
+.command small {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.command select {
+  width: 0;
+}
+@media (max-width: 740px) {
+  .chronicle .cover .battle-badge {
+    top: 56px;
+    left: auto;
+    right: 13px;
+    transform: none;
+  }
+  .chronicle:has(.battle-badge) .reading h2 {
+    max-width: 100%;
+    margin-top: 14px;
+  }
+}
+
+.art-line {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 34px;
+}
+#viewArt {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: #d9e1e5;
+  min-height: 34px;
+  line-height: 1.3;
+}
+#viewArt svg {
+  width: 15px;
+}
+.gallery-view {
+  position: relative;
+  aspect-ratio: 2/1;
+  overflow: hidden;
+}
+.gallery-view > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+#dialog:has(.gallery-view) {
+  width: min(960px, 95vw);
+}
+@media (min-width: 926px) {
+  .workspace:not(.exploring) .atlas {
+    position: sticky;
+    align-self: start;
+    top: 12px;
+    height: clamp(500px, 67svh, 820px);
+  }
+}
+@media (max-width: 740px) {
+  .chronicle:has(.battle-badge) .reading h2 {
+    margin-top: 4px;
+  }
+  .chronicle .cover .battle-badge {
+    top: 60px;
+  }
+}
+@media (max-width: 360px) {
+  .art-line {
+    gap: 7px;
+  }
+  #viewArt {
+    font-size: 10px;
+  }
+}
+
+.command .enemy-call {
+  display: block;
+  color: #ffbc99;
+  font-weight: 700;
+}

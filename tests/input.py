@@ -9,14 +9,22 @@ URL = os.environ.get("GAME_URL", os.environ.get("ATLAS_URL", "http://127.0.0.1:8
 
 def point(page, selector, finger=1, dx=0, dy=0):
     box = page.locator(selector).bounding_box()
-    return dict(id=finger, x=box["x"] + box["width"] / 2 + dx, y=box["y"] + box["height"] / 2 + dy)
+    return dict(
+        id=finger,
+        x=box["x"] + box["width"] / 2 + dx,
+        y=box["y"] + box["height"] / 2 + dy,
+    )
 
 
 def check(page, x=0, z=0, attack=False, dash=False, burst=False, skill=False):
     state = page.evaluate("padInput.read()")
     assert abs(state["x"] - x) < 0.02 and abs(state["z"] - z) < 0.02, state
     assert state["skill"] == skill, state
-    assert (state["attack"], state["dash"], state["burst"]) == (attack, dash, burst), state
+    assert (state["attack"], state["dash"], state["burst"]) == (
+        attack,
+        dash,
+        burst,
+    ), state
     if x == z == 0:
         pad, nub = point(page, "#pad"), point(page, "#nub")
         assert all(abs(pad[k] - nub[k]) < 1 for k in ("x", "y")), (pad, nub)
@@ -26,7 +34,9 @@ def fingers(page):
     session = page.context.new_cdp_session(page)
 
     def send(kind, *touches):
-        session.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": list(touches)})
+        session.send(
+            "Input.dispatchTouchEvent", {"type": kind, "touchPoints": list(touches)}
+        )
 
     stick, button = point(page, "#pad"), point(page, "#attack", finger=2)
     send("touchStart", stick)
@@ -81,7 +91,9 @@ def fingers(page):
         send("touchStart", outside, button)
         send("touchStart", outside, button, tap)
         state = page.evaluate("padInput.read()")
-        assert state.get("item") == item and state["attack"] and state["z"] < -0.99, state
+        assert (
+            state.get("item") == item and state["attack"] and state["z"] < -0.99
+        ), state
         assert not page.evaluate("padInput.read().item")
         send("touchEnd")
         check(page)
@@ -90,6 +102,77 @@ def fingers(page):
         page.locator("#" + skill).tap()
         check(page, **{skill: True})
         check(page)
+
+
+def zoom_events(page, blocked):
+    # Safari gestures arrive independently of the native touch list.
+    result = page.evaluate("""() => {
+        const play = document.querySelector('#play');
+        const options = {cancelable: true, bubbles: true};
+        const wheel = init => !play.dispatchEvent(new WheelEvent('wheel', {...options, ...init}));
+        const gestures = ['gesturestart', 'gesturechange', 'gestureend'].map(type =>
+            !document.dispatchEvent(new Event(type, options)));
+        return {
+            gestures, wheel: wheel({}), ctrl: wheel({ctrlKey: true}), meta: wheel({metaKey: true}),
+            double: !play.dispatchEvent(new MouseEvent('dblclick', options)),
+            locked: getComputedStyle(document.querySelector('#game')).touchAction === 'none',
+        };
+    }""")
+    assert result == dict(
+        gestures=[blocked] * 3,
+        wheel=False,
+        ctrl=blocked,
+        meta=blocked,
+        double=blocked,
+        locked=blocked,
+    ), result
+
+
+def pinch_and_tap(page):
+    before = page.evaluate("visualViewport.scale")
+    session = page.context.new_cdp_session(page)
+    centre = point(page, "#game")
+    for distance in (20, 40, 72, 110):
+        points = [dict(centre, id=i + 2, x=centre["x"] + i * distance) for i in (-1, 1)]
+        session.send(
+            "Input.dispatchTouchEvent",
+            {
+                "type": "touchStart" if distance == 20 else "touchMove",
+                "touchPoints": points,
+            },
+        )
+    session.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    session.detach()
+    page.evaluate(
+        "() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))"
+    )
+    assert page.evaluate("visualViewport.scale") == before
+    check(page)
+
+    # Check cancellation even on browsers where CSS already prevents zoom.
+    result = page.evaluate("""() => {
+        padInput.reset();
+        const game = document.querySelector('#game');
+        const contact = id => new Touch({identifier: id, target: game, clientX: 55, clientY: 45});
+        const send = (type, touches, changedTouches) => !game.dispatchEvent(new TouchEvent(type,
+            {touches, changedTouches, cancelable: true, bubbles: true}));
+        const a = contact(1), b = contact(2);
+        return [send('touchstart', [a, b], [a, b]), send('touchmove', [a, b], [b]),
+            send('touchend', [], [a]), send('touchend', [], [a])];
+    }""")
+    assert result == [True, True, False, True], result
+    # The second tap must still deliver the action and a nearby menu tap
+    # must retain its native click.
+    for _ in range(2):
+        page.locator("#attack").tap()
+        check(page, attack=True)
+        check(page)
+    page.evaluate("""() => {
+        window.menuTaps = 0;
+        document.querySelector('#pause').addEventListener('click', () => window.menuTaps++, {once:true});
+    }""")
+    page.locator("#pause").tap()
+    assert page.evaluate("menuTaps") == 1
 
 
 def pointer(page):
@@ -102,12 +185,25 @@ def pointer(page):
     check(page)
 
     def dispatch(kind, buttons=1, target="body"):
-        page.locator(target).dispatch_event(kind, {
-            "pointerType": "mouse", "pointerId": 51, "button": 0, "buttons": buttons,
-            "clientX": stick["x"], "clientY": stick["y"] - 40,
-        })
+        page.locator(target).dispatch_event(
+            kind,
+            {
+                "pointerType": "mouse",
+                "pointerId": 51,
+                "button": 0,
+                "buttons": buttons,
+                "clientX": stick["x"],
+                "clientY": stick["y"] - 40,
+            },
+        )
 
-    for kind in ("pointerup", "pointercancel", "lostpointercapture", "pointerout", "pointermove"):
+    for kind in (
+        "pointerup",
+        "pointercancel",
+        "lostpointercapture",
+        "pointerout",
+        "pointermove",
+    ):
         dispatch("pointerdown", target="#pad")
         check(page, z=-1)
         dispatch(kind, buttons=0)
@@ -153,20 +249,26 @@ def interruptions(page):
 
     for event in ("blur", "pagehide", "orientationchange"):
         hold()
-        page.evaluate("""event => {
+        page.evaluate(
+            """event => {
             const target = event === 'visibilitychange' ? document : window;
             target.dispatchEvent(new Event(event));
-        }""", event)
+        }""",
+            event,
+        )
         release()
 
     hold()
     page.set_viewport_size({"width": 960, "height": 540})
-    page.wait_for_function("() => document.querySelector('#nub').style.transform === 'none'")
+    page.wait_for_function(
+        "() => document.querySelector('#nub').style.transform === 'none'"
+    )
     release()
 
     hold()
     page.evaluate("playing = false; padInput.reset()")
     release()
+    zoom_events(page, False)
     button = point(page, "#attack")
     page.mouse.click(button["x"], button["y"])
     check(page)
@@ -174,6 +276,7 @@ def interruptions(page):
     hold()
     page.evaluate("owner.abort()")
     release()
+    zoom_events(page, False)
     page.keyboard.press("j")
     check(page)
 
@@ -197,13 +300,28 @@ def run(browser, phone):
                 window.contacts = [...event.touches];
             }, {capture:true, passive:true});
         }""")
+        zoom_events(page, True)
+        page.evaluate(
+            "playing = false; padInput.reset(); document.querySelector('#modal').showModal()"
+        )
+        zoom_events(page, False)
+        page.evaluate(
+            "document.querySelector('#modal').close(); playing = true; padInput.reset()"
+        )
+        zoom_events(page, True)
         if phone:
+            pinch_and_tap(page)
             fingers(page)
             page.set_viewport_size({"width": 844, "height": 390})
-            page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => resolve(true)))")
+            page.evaluate(
+                "() => new Promise(resolve => requestAnimationFrame(() => resolve(true)))"
+            )
+            pinch_and_tap(page)
             fingers(page)
+            page.evaluate("owner.abort()")
+            zoom_events(page, False)
         else:
-            page.keyboard.press('l')
+            page.keyboard.press("l")
             check(page, skill=True)
             check(page)
             for i, item in enumerate(("mend", "ward", "haste"), start=1):

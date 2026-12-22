@@ -67,7 +67,7 @@ function how(back) {
   const skill = skillFor(stages[index]);
   popup(
     '遊び方',
-    '<p>味方とともに敵陣を突破し、戦場ごとの任務を果たそう。最後に現れる創作ボスを倒せば勝利。</p>' +
+    '<p>味方とともに敵陣を突破し、戦場ごとの任務を果たそう。敵将の号令を受けた精鋭を倒せば勝利。</p>' +
       '<h3>固有技　' +
       skill.name +
       '</h3><p>緑の「' +
@@ -219,7 +219,7 @@ function finish(game) {
       '</div><p>' +
       s.title +
       '　' +
-      (won ? '最終ボスを退けた。' : '退却した。予告が金色に光ったら回避。体力が減ったら命の雫を使おう。') +
+      (won ? '敵の精鋭を退けた。' : '退却した。予告が金色に光ったら回避。体力が減ったら命の雫を使おう。') +
       '</p>' +
       '<div class="stats"><span>撃破<b>' +
       game.kills +
@@ -332,7 +332,12 @@ window.addEventListener('keydown', (e) => {
 });
 
 // Reloading a battle URL leads back to the historical context, never an automatic replay.
-history.replaceState(null, '', '?stage=' + requested);
+const leader = query.get('leader');
+history.replaceState(
+  null,
+  '',
+  '?stage=' + requested + (leader ? '&leader=' + encodeURIComponent(leader) : ''),
+);
 const unlock = () => {
   sounds.unlock();
   window.removeEventListener('pointerdown', unlock, true);

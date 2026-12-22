@@ -1,3 +1,4 @@
+import { margin as boundaryMargin } from './grounds-floor.js';
 import { range } from './navigation.js';
 
 // These requests are fiction, independent of the historical dispatches and
@@ -84,13 +85,14 @@ export const rewards = {
 function locations(g) {
   // Choose two open, separated landing spots outside the main route.
   const spots = [];
-  for (let i = 0; i < 32; i++) {
-    const a = (i * Math.PI) / 16;
-    const p = { x: Math.sin(a) * 11.6, z: Math.cos(a) * 11.6 };
-    if (g.obstacles.some((o) => range(o, p) < o.r + 1.9)) continue;
-    const margin = Math.min(...g.mission.path.map(([x, z]) => range(p, { x, z })));
-    spots.push({ ...p, margin });
-  }
+  for (let z = -13; z <= 13; z++)
+    for (let x = -13; x <= 13; x++) {
+      const p = { x, z };
+      if (boundaryMargin(x, z, g.obstacles.boundary) < 1.8 || Math.hypot(x, z) < 7.5) continue;
+      if (g.obstacles.some((o) => range(o, p) < o.r + 1.9)) continue;
+      const margin = Math.min(...g.mission.path.map(([x, z]) => range(p, { x, z })));
+      if (margin > 4) spots.push({ ...p, margin });
+    }
   const best = (weight) => spots.reduce((a, b) => (weight(a) > weight(b) ? a : b));
   const first = best((p) => Math.min(7, p.margin) - Math.abs(range(g.hero, p) - 11) * 0.62);
   const last = best((p) => Math.min(7, p.margin) - Math.abs(range(first, p) - 17) * 0.72);

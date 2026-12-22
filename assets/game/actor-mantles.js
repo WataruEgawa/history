@@ -34,7 +34,7 @@ export function mantle(shape, color, edge, ally, cut, fabric = silk) {
     rows.push(row);
   }
   const axis = scarf ? 2 : 1;
-  shape.train(chain, color, material, rows, axis);
+  shape.train(chain, color, material, rows, axis, !ally);
 
   function line(point, h = 0.004) {
     const [x, y, z, light] = point;

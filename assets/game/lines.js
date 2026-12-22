@@ -1,12 +1,11 @@
 import { army } from './armies.js';
-// Original dialogue between fictional witnesses and the spirits that feed on
-// lost memories. These are never presented as quotations from a historical figure.
+// Original dialogue between fictional witnesses and the opposing captains. These are never presented as quotations from a historical figure.
 const scripts = {
   'jp-honnoji': [
     'あの二人を抜ければ、声の主がいる！',
-    '今朝の京を見た者は、ここで皆、灰になる。',
-    'ええい、消えぬのなら都ごと燃やせ！',
-    'なぜだ……炎の中から、笑い声がする。',
+    '明智の旗を掲げよ！　この門は通さん。',
+    'まだ押し返せる。皆、私に続け！',
+    '門が開いたか……退け、負傷者を運べ！',
     '煤けた板戸に、子どもの背丈を刻んだ跡があった。昨日の暮らしが、ここに残っている。',
   ],
   'gr-marathon': [
@@ -89,14 +88,7 @@ const scripts = {
 };
 const sides = ['soldier', 'hero', 'hero', 'boss', 'boss', 'boss', 'hero', 'soldier'];
 export function portrait(stage, who = 'hero') {
-  const file =
-    who === 'hero'
-      ? stage.id
-      : who === 'soldier'
-        ? 'troop-' + stage.id
-        : stage.scene
-          ? 'boss-' + stage.id
-          : stage.biome;
+  const file = who === 'hero' ? stage.id : who === 'soldier' ? 'troop-' + stage.id : 'boss-' + stage.id;
   return './assets/game/faces/' + file + '.webp';
 }
 export function dialogue(stage, hero, n) {

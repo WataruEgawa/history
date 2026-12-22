@@ -1,3 +1,4 @@
+import { campaigns } from '../../data/campaigns.js';
 // A route starts at an existing atlas entry and leads to a playable one.
 // The aftermath stays attached to the historical battle, not a new atlas pin.
 import { stages } from './battle.js';
@@ -7,8 +8,8 @@ import { byId } from '../../atlas.js';
 const chapters = {
   'gr-marathon': {
     place: 'マラトン',
-    opening: 'gr-cleisthenes',
-    bridge: '政治への参加が広がったアテネ。その市民たちはやがて、ペルシア軍が上陸したマラトンへ向かう。',
+    opening: 'gr-eretria',
+    bridge: 'https://www.worldhistory.org/marathon/',
     battle:
       '海の向こうからアケメネス朝ペルシアの軍が上陸した。戦うか、待つか。アテネの将軍たちの意見が割れる中、ミルティアデスは決断を促した。',
     aftermath:
@@ -16,8 +17,8 @@ const chapters = {
   },
   'tn-carthage': {
     place: 'カルタゴ',
-    prologue:
-      '地中海を行き交う商人たちが富をもたらした都市、カルタゴ。地中海の対岸にあるローマと二度争ったあと、両者は再び戦うことになる。',
+    opening: 'tn-ultimatum',
+    bridge: 'https://www.worldhistory.org/carthage/',
     battle:
       'カルタゴとローマが三度目の衝突を迎えた。第三次ポエニ戦争の最後の舞台となったのは、交易で栄えたカルタゴの町そのものだった。',
     aftermath:
@@ -26,8 +27,8 @@ const chapters = {
   },
   'fr-alesia': {
     place: 'アレシア',
-    prologue:
-      'ガリアに進んできたローマのカエサルに、各地の部族が抵抗した。別々の部族をまとめたのが、ウェルキンゲトリクスだった。',
+    opening: 'fr-gergovia',
+    bridge: 'https://www.worldhistory.org/article/1734/battle-of-alesia/',
     battle:
       'ウェルキンゲトリクスが率いるガリアの人々とカエサルの軍が、アレシアで相まみえた。ガリアの支配をめぐる争いはここで大きな転機を迎える。',
     aftermath:
@@ -36,8 +37,9 @@ const chapters = {
   },
   'gb-hastings': {
     place: 'イングランド',
-    prologue:
-      'イングランドの王位をめぐり、イングランド王ハロルド2世と、海の向こうのノルマンディー公ウィリアムが対立した。',
+    opening: 'gb-stamford',
+    bridge:
+      'https://www.english-heritage.org.uk/visit/places/1066-battle-of-hastings-abbey-and-battlefield/history-and-stories/history',
     battle:
       'ノルマンディー公ウィリアムが海を渡ってきた。イングランド南部のヘイスティングズ近くで、ハロルド2世とウィリアムの軍がぶつかった。',
     aftermath:
@@ -46,9 +48,8 @@ const chapters = {
   },
   'iq-mongols': {
     place: 'バグダード',
-    opening: 'iq-baghdad',
-    bridge:
-      '商人と学者が行き交う都を築いてからおよそ五百年。ユーラシア各地に勢力を広げたモンゴル軍が、この都にも迫った。',
+    opening: 'ir-alamut',
+    bridge: 'https://www.iranicaonline.org/articles/hulagu-khan/',
     battle:
       'フレグ率いるモンゴル軍が、ティグリス川沿いの都バグダードを占領した。アッバース朝の中心だったこの町で、多くの住民が命を落とした。',
     aftermath:
@@ -56,9 +57,8 @@ const chapters = {
   },
   'jp-bunei': {
     place: '博多湾',
-    opening: 'jp-kamakura',
-    bridge:
-      '頼朝が鎌倉に入ってからおよそ百年後。東国に拠点を置いた武士の政権は、遠く離れた九州で海の向こうからの襲来に直面する。',
+    opening: 'jp-letter',
+    bridge: 'https://www.archives.go.jp/about/activity/international/jp_mn50/ch01.html',
     battle:
       '元と高麗の軍が対馬・壱岐を経て九州北部へ押し寄せ、博多湾に姿を現した。鎌倉時代のこの戦いを文永の役という。',
     aftermath:
@@ -66,9 +66,8 @@ const chapters = {
   },
   'tr-istanbul': {
     place: '海峡の都',
-    opening: 'tr-constantinople',
-    bridge:
-      'ローマ帝国の新都となった港町は、やがてビザンツ帝国の都として栄えた。海峡を見渡すこの町に、オスマン帝国の軍が迫る。',
+    opening: 'tr-rumeli',
+    bridge: 'https://www.worldhistory.org/article/1180/1453-the-fall-of-constantinople/',
     battle:
       '海峡に面した都コンスタンティノープルを、メフメト2世の率いるオスマン帝国の軍が占領した。都の陥落とともにビザンツ帝国は滅びた。',
     aftermath:
@@ -77,20 +76,18 @@ const chapters = {
   },
   'in-panipat': {
     place: 'パーニーパット',
-    opening: 'in-qutb',
-    bridge:
-      '石の塔が立つデリーでは、いくつもの王朝が興亡を重ねた。ロディー朝がこの地を治めていたとき、中央アジア出身のバーブルが現れた。',
+    opening: 'af-babur',
+    bridge: 'https://asia.si.edu/research/essays/vi-from-peshawar-to-panipat/',
     battle:
       'デリーを支配していたロディー朝の軍と、バーブルの軍がパーニーパットで戦った。勝利を収めたのはバーブルだった。',
     aftermath:
-      'この勝利をきっかけに、北インドでムガル帝国が誕生した。およそ百年後には、この帝国の皇帝がタージ・マハルの建設に乗り出す。',
+      'イブラーヒームは戦死し、ロディー朝は滅びた。バーブルはデリーとアーグラを手に入れ、北インドでムガル帝国の基礎を築いた。',
     next: 'in-taj-mahal',
   },
   'pe-cajamarca': {
     place: 'カハマルカ',
-    opening: 'pe-inca',
-    bridge:
-      '山と砂漠を越えて広がった帝国の内側で、やがて皇位をめぐる争いが起きた。争いの直後、ピサロらが皇帝の前に現れる。',
+    opening: 'pe-succession',
+    bridge: 'https://academic.oup.com/edited-volume/61800/chapter-abstract/546397602',
     battle:
       '内戦が終わったばかりのインカ帝国で、スペインのピサロらが、カハマルカで皇帝アタワルパを捕らえた。',
     aftermath:
@@ -98,9 +95,9 @@ const chapters = {
   },
   'et-adwa': {
     place: 'アドワ',
-    opening: 'it-unification',
+    opening: 'et-wuchale',
     bridge:
-      'ヨーロッパの列強がアフリカの分割を進めた時代。王国の成立からおよそ三十五年後、イタリアはエチオピアに侵攻した。',
+      'https://tile.loc.gov/storage-services/master/frd/frdcstdy/et/ethiopiacountrys00ofca_0/ethiopiacountrys00ofca_0.pdf#page=72',
     battle:
       'イタリア軍の侵攻を受けたエチオピアで、メネリク2世が各地の勢力をまとめた。両軍がぶつかったのは北部のアドワだった。',
     aftermath:
@@ -109,9 +106,8 @@ const chapters = {
   },
   'mx-fall': {
     place: 'メキシコ',
-    opening: 'mx-capital',
-    bridge:
-      '水路が張り巡らされた湖上の都。およそ二百年後、メシカの君主クアウテモクは、包囲されたこの都を守ることになる。',
+    opening: 'mx-retreat',
+    bridge: 'https://www.noticonquista.unam.mx/sites/default/files/descargas/folleto_alia2.pdf#page=13',
     battle:
       'コルテス率いるスペイン軍と、トラスカラなどの先住民の同盟勢力がテノチティトランを包囲した。天然痘の流行も重なり、湖上の都は追い詰められた。',
     aftermath:
@@ -119,13 +115,12 @@ const chapters = {
   },
   'jp-honnoji': {
     place: '京都',
-    opening: 'jp-heian',
-    bridge:
-      '平安京の誕生からおよそ八百年。足利義昭とともに京に入り、義昭を将軍の座につけた織田信長が、再びこの都を訪れる。',
+    opening: 'jp-takamatsu',
+    bridge: 'https://kotobank.jp/word/%E6%9C%AC%E8%83%BD%E5%AF%BA%E3%81%AE%E5%A4%89-135228',
     battle:
       '天正10年6月2日未明。中国地方へ勢力を伸ばしていた織田信長が、京都の本能寺に泊まっていた。寺を襲ったのは、家臣の明智光秀が率いる軍だった。',
     aftermath:
-      '織田信長は本能寺で生涯を終えた。まもなく羽柴秀吉が明智光秀を破り、信長の後継者として力を伸ばしていく。',
+      '織田信長と嫡男の信忠が同じ日に亡くなった。毛利氏と和睦して備中から引き返した羽柴秀吉は、6月13日、山崎の戦いで光秀を破った。信長の死後、誰が織田家を率いるのかが問題となった。',
     next: 'jp-edo',
   },
 };
@@ -137,11 +132,23 @@ export const routes = stages
     event: byId.get(stage.id),
     record: recordFor(stage),
   }))
+  .concat(
+    campaigns.map((event) => ({
+      stage: event,
+      event,
+      place: event.place,
+      prologue: event.prologue,
+      battle: event.text,
+      aftermath: event.aftermath,
+      record: { hero: event.hero, sources: [event.source] },
+    })),
+  )
   .sort((a, b) => a.event.year - b.event.year);
 
 export const routeFor = (event) =>
   routes.find((r) => r.event === event || (r.opening && r.opening === event?.id));
-export const playable = (event) => routes.some((r) => r.event === event);
+const playableEvents = new Set(routes.map((r) => r.event));
+export const playable = (event) => playableEvents.has(event);
 
 export const banner =
   '<svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M5 22V3m0 1q3-2 8 0t7 0v10q-3 2-7 0t-8 0" /></svg>';

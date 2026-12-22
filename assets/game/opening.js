@@ -7,12 +7,14 @@ const stage = params.get('stage');
 const atlas = './assets/game/atlas.html';
 
 async function boot() {
-  // Only an explicit invitation on an event's reading page loads the 3D engine.
+  // Only an explicit join link in the reader or battle list loads the 3D engine.
   if (stage) {
     const { routes } = await import('./routes.js');
     if (routes.some((r) => r.stage.id === stage)) {
       if (params.get('join') === '1') {
         $('loading').hidden = false;
+        const selected = routes.find((r) => r.stage.id === stage).stage;
+        if (selected.mode) return (await import('./saga.js')).launch(selected);
         await import('./menu.js');
       } else location.replace(atlas + '?route=1#' + stage);
       return;

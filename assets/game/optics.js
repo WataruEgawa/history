@@ -20,11 +20,16 @@ export function lightActors(T, scene, key, renderer, night) {
       const sky = (night ? 0.16 : 0.27) + open * 0.51;
       const window = Math.max(0, d.dot(front)) ** 42 * 1.6;
       const amber = Math.max(0, d.dot(sun)) ** 126 * 12;
-      const edge = Math.max(0, d.dot(rim)) ** 52 * 8;
+      const edge = Math.max(0, d.dot(rim)) ** 59 * 9.4;
+      // A narrow strip of skylight breaks up the reflection on dark
+      // lacquer and picks out the silhouette against smoky backgrounds.
+      const strip = Math.max(0, 1 - Math.abs(d.y - 0.34) * 9.5) ** 2 * Math.max(0, -d.z) * 1.98;
       const bounce = Math.max(0, -d.y) * 0.14;
-      texels[i++] = half(0.69 * sky + amber + edge * 0.57 + window + bounce);
-      texels[i++] = half(0.86 * sky + amber * 0.72 + edge * 0.84 + window * 0.91 + bounce * 0.59);
-      texels[i++] = half(sky + amber * 0.46 + edge + window * 0.78 + bounce * 0.41);
+      texels[i++] = half(0.69 * sky + amber + edge * 0.57 + strip * 0.67 + window + bounce);
+      texels[i++] = half(
+        0.86 * sky + amber * 0.72 + edge * 0.84 + strip * 0.84 + window * 0.91 + bounce * 0.59,
+      );
+      texels[i++] = half(sky + amber * 0.46 + edge + strip + window * 0.78 + bounce * 0.41);
       texels[i++] = half(1);
     }
   }
@@ -58,6 +63,7 @@ export function makeLens(T, renderer, camera) {
       zMap: { value: target.depthTexture },
       clip: { value: new T.Vector2(camera.near, camera.far) },
       px: { value: px },
+      finale: { value: 0 },
     },
     depthTest: false,
     depthWrite: false,
@@ -66,6 +72,7 @@ export function makeLens(T, renderer, camera) {
     fragmentShader: `varying vec2 vUv;
    uniform sampler2D colorMap,zMap;
    uniform vec2 clip,px;
+   uniform float finale;
    float depth(vec2 uv){
      return (clip.x*clip.y)/mix(clip.y,clip.x,texture2D(zMap,uv).r);
    }
@@ -86,9 +93,14 @@ export function makeLens(T, renderer, camera) {
       light+=min(vec3(4.),max(vec3(0.),glow-1.12));
     }
     vec3 detail=clamp(center-mid*.125,-center*.25,center*.25);
-    vec3 c=(center+detail*.21)*(1.-occ*.043)+light*.009;
+    float resolve=smoothstep(0.,.45,finale);
+    vec3 c=(center+detail*.24)*(1.-occ*.043)+light*(.010+.013*resolve);
     vec2 screen=vUv*2.-1.;
-    c*=1.035-.11*dot(screen,screen);
+    c*=1.035-(.11+.08*resolve)*dot(screen,screen);
+    // Preserve quiet shadows while giving the last second a warm shoulder.
+    float highlight=smoothstep(.23,2.1,dot(c,vec3(.2126,.7152,.0722)));
+    c*=mix(vec3(.984,1.,1.027),vec3(1.03,1.012,.982),highlight);
+    c*=vec3(1.+.089*resolve,1.+.035*resolve,1.-.067*resolve);
     c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.052);
     gl_FragColor=vec4(max(vec3(0.),c),1.);
     #include <tonemapping_fragment>
@@ -104,7 +116,8 @@ export function makeLens(T, renderer, camera) {
       target.setSize(width, height);
       px.set(1 / width, 1 / height);
     },
-    draw(scene) {
+    draw(scene, finale = 0) {
+      pass.uniforms.finale.value = finale;
       renderer.setRenderTarget(target);
       renderer.render(scene, camera);
       renderer.setRenderTarget(null);

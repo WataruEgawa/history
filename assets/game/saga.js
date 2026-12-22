@@ -1,0 +1,387 @@
+import { orderButton } from './order-button.js';
+import { stages } from './battle.js';
+import { leaders, choose, effect, requestedLeader, campaignOrder } from './leaders.js';
+import * as T from './three.js';
+import { modes } from '../../data/campaigns.js';
+import { controls as makeInput } from './input.js';
+import { makeAudio } from './audio.js';
+import { preferences, preferencesPanel, save, load } from './preferences.js';
+
+const $ = (id) => document.getElementById(id);
+const set = (id, value) => {
+  if ($(id).textContent !== String(value)) $(id).textContent = value;
+};
+const clamp = (x) => Math.min(1, Math.max(0, x));
+const at = (s) => (s.year < 0 ? '紀元前' : '') + Math.abs(s.year) + '年　' + s.place;
+const library = {
+  flight: () => import('./flight.js'),
+  naval: () => import('./naval.js'),
+  bow: () => import('./ranged.js'),
+  scope: () => import('./ranged.js'),
+};
+
+export async function launch(stage) {
+  const chief = choose(stage, stages, requestedLeader(stage));
+  const { ally, enemy, context, threat, rhythm } = leaders(stage);
+  let order,
+    orderLabel = '',
+    orderLeft = 0;
+  const returnTo = './assets/game/atlas.html#' + stage.id;
+  const panel = $('panel'),
+    modal = $('modal'),
+    canvas = $('game');
+  history.replaceState(null, '', '?stage=' + stage.id);
+  const audio = makeAudio();
+  audio.mute(!preferences.sound);
+  let module,
+    renderer,
+    scene,
+    camera,
+    world,
+    help,
+    mode = 'intro',
+    frameID,
+    last,
+    back,
+    counted = false;
+  const abort = new AbortController();
+  const listen = (el, key, fn) => el.addEventListener(key, fn, { signal: abort.signal });
+  const play = $('play');
+  play.hidden = false;
+  play.classList.add('saga');
+  const reticle = document.createElement('i');
+  reticle.className = 'sight';
+  reticle.hidden = true;
+  $('hud').append(reticle);
+  $('close').textContent = '×';
+  const running = () => mode === 'running';
+  const renewOrder = orderButton(abort.signal, chief, running, () => {
+    order.intervene();
+    orderLabel = chief.name + '　' + chief.order;
+    orderLeft = 4;
+    audio.play('charge');
+  });
+  const input = makeInput(abort.signal, running, () => {
+    if (mode === 'intro') begin();
+  });
+  let mouse = false,
+    drag = null,
+    dx = 0,
+    dy = 0,
+    x = 0.5,
+    y = 0.5,
+    hover = false;
+  const point = (e) => {
+    const r = canvas.getBoundingClientRect();
+    const nx = clamp((e.clientX - r.left) / r.width),
+      ny = clamp((e.clientY - r.top) / r.height);
+    if (e.type === 'pointermove' && drag === e.pointerId) {
+      dx += nx - x;
+      dy += ny - y;
+    }
+    x = nx;
+    y = ny;
+  };
+  listen(canvas, 'pointerdown', (e) => {
+    if (!running() || drag !== null || e.button !== 0) return;
+    drag = e.pointerId;
+    point(e);
+    canvas.setPointerCapture(drag);
+    mouse = e.pointerType === 'mouse';
+  });
+  listen(canvas, 'pointermove', (e) => {
+    if (!running() || (drag !== e.pointerId && e.pointerType !== 'mouse')) return;
+    if (e.pointerType === 'mouse') hover = true;
+    point(e);
+  });
+  listen(canvas, 'pointerleave', () => {
+    hover = false;
+  });
+  for (const key of ['pointerup', 'pointercancel', 'lostpointercapture'])
+    listen(window, key, (e) => {
+      if (e.pointerId === drag) {
+        mouse = false;
+        drag = null;
+      }
+    });
+  function reset() {
+    input.reset();
+    drag = null;
+    mouse = hover = false;
+    dx = dy = 0;
+    last = null;
+  }
+  function status(value) {
+    mode = value;
+    reset();
+    $('hud').hidden = !running();
+    if (!running()) cancelAnimationFrame(frameID);
+    audio.pause(!running());
+  }
+  function popup(title, body, exit) {
+    back = exit;
+    $('close').hidden = !exit;
+    panel.innerHTML = '<h2 id="heading">' + title + '</h2>' + body;
+    if (!modal.open) modal.showModal();
+    modal.scrollTop = 0;
+  }
+  function dismiss() {
+    back?.();
+  }
+  $('close').onclick = dismiss;
+  modal.oncancel = (e) => {
+    e.preventDefault();
+    dismiss();
+  };
+  function resize() {
+    const w = Math.max(1, canvas.clientWidth),
+      h = Math.max(1, canvas.clientHeight);
+    const pixels =
+      preferences.quality === 'high' ? 2500000 : preferences.quality === 'light' ? 520000 : 1230000;
+    renderer.setPixelRatio(Math.min(devicePixelRatio, Math.sqrt(pixels / (w * h))));
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    reset();
+  }
+  function release() {
+    if (!scene) return;
+    world?.dispose?.();
+    const resources = new Set();
+    scene.traverse((o) => {
+      if (o.isInstancedMesh) resources.add(o);
+      if (o.geometry) resources.add(o.geometry);
+      if (!o.material) return;
+      for (const m of [o.material].flat()) {
+        resources.add(m);
+        for (const v of Object.values(m)) if (v?.isTexture) resources.add(v);
+        for (const u of Object.values(m.uniforms || {})) if (u.value?.isTexture) resources.add(u.value);
+      }
+    });
+    if (scene.background?.isTexture) resources.add(scene.background);
+    for (const item of resources) item.dispose();
+    scene.clear();
+    world = scene = null;
+  }
+  function update(now) {
+    if (!running()) return;
+    const dt = last === null ? 0 : Math.max(0, Math.min(0.05, (now - last) / 1000));
+    last = now;
+    const state = input.read();
+    state.skill ||= input.held('skill');
+    state.dash ||= state.burst || input.held('dash') || input.held('burst');
+    state.attack ||= mouse;
+    const view = world.update(order.advance(dt), {
+      ...state,
+      dx,
+      dy,
+      pointerX: x,
+      pointerY: y,
+      aiming: hover || drag !== null,
+    });
+    dx = dy = 0;
+    const label = order.apply(view);
+    if (label) {
+      orderLabel = label;
+      orderLeft = 2.5;
+    }
+    orderLeft -= dt;
+    set(
+      'phase',
+      order.pressure
+        ? enemy.name + '　' + threat
+        : orderLeft > 0
+          ? orderLabel
+          : order.slowed
+            ? '号令　' + chief.order
+            : stage.title + '　' + modes[stage.mode],
+    );
+    $('mission').classList.toggle('pressure', order.pressure);
+    $('opposingFace').hidden = !order.pressure;
+    set('hpNum', Math.round(clamp(view.health) * 100) + '%');
+    $('hp').style.width = 100 * clamp(view.health) + '%';
+    set('target', stage.objective + '　' + view.progress + ' / ' + view.goal);
+    set('kills', Math.round(view.score + order.bonus).toLocaleString());
+    set('notice', view.notice || '');
+    $('notice').hidden = !view.notice;
+    for (const key of ['dash', 'skill']) {
+      $(key).style.setProperty('--ready', 360 * clamp(view[key] ?? 1) + 'deg');
+      $(key).classList.toggle('recharging', view[key] < 0.999);
+    }
+    reticle.hidden = !view.reticle;
+    if (view.reticle) {
+      reticle.style.left = 100 * view.reticle[0] + '%';
+      reticle.style.top = 100 * view.reticle[1] + '%';
+    }
+    if (view.sound) audio.play(view.sound);
+    renderer.render(scene, camera);
+    if (view.result) {
+      finish(view);
+      return;
+    }
+    frameID = requestAnimationFrame(update);
+  }
+  function begin() {
+    if (!module || !renderer || running()) return;
+    audio.unlock();
+    modal.close();
+    $('cinema').hidden = true;
+    release();
+    order = campaignOrder(chief, rhythm);
+    renewOrder();
+    orderLeft = 0;
+    scene = new T.Scene();
+    camera = new T.PerspectiveCamera(57, 1, 0.08, 1500);
+    resize();
+    world = module.create({
+      T,
+      scene,
+      camera,
+      stage,
+      quality: preferences.quality,
+      reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+    });
+    status('running');
+    audio.music(
+      'marathon',
+      { flight: 'et-adwa', naval: 'tr-istanbul', bow: 'gb-hastings', scope: 'fr-alesia' }[stage.mode],
+    );
+    audio.play('start');
+    if (!counted && location.origin === 'https://world-history-atlas-one.vercel.app') {
+      counted = true;
+      fetch('https://kagilegames.vercel.app/api/plays', {
+        method: 'POST',
+        credentials: 'omit',
+        referrerPolicy: 'origin',
+        keepalive: true,
+      }).catch(() => {});
+    }
+    update(performance.now());
+    if (document.hidden) pause();
+  }
+  function resume() {
+    if (mode !== 'paused') return;
+    modal.close();
+    status('running');
+    frameID = requestAnimationFrame(update);
+  }
+  function pause() {
+    if (!running() && mode !== 'paused') return;
+    status('paused');
+    popup(
+      '一時停止',
+      `<div class="stack"><button id="resume" class="gold">ゲームに戻る</button>
+   <button id="settings" class="outline">設定</button>
+   <button id="retry" class="outline">もう一度挑む</button>
+   <button id="back" class="outline">地図に戻る</button></div>
+   <h3>${stage.title}</h3><p>${help.guide}</p><p>肖像をタップ、またはQキーで一度だけ敵の加速を止めて4秒間スローにできます。</p><p class="note">${context}</p><p class="note">${stage.text}</p>`,
+      resume,
+    );
+    $('resume').onclick = resume;
+    $('settings').onclick = () => {
+      back = pause;
+      preferencesPanel(panel, pause, (p) => audio.mute(!p.sound));
+      $('tracking').closest('label').hidden = true;
+    };
+    for (const id of ['back', 'retry'])
+      $(id).onclick = () => {
+        const retry = id === 'retry';
+        popup(
+          retry ? '最初からやり直しますか？' : '地図に戻りますか？',
+          '<p>今回の任務の進行は失われます。</p><div class="stack"><button id="cancelExit" class="outline">キャンセル</button><button id="confirmExit" class="gold">' +
+            (retry ? '再挑戦' : '地図に戻る') +
+            '</button></div>',
+          pause,
+        );
+        $('cancelExit').onclick = pause;
+        $('confirmExit').onclick = retry ? begin : () => location.replace(returnTo);
+      };
+  }
+  function finish(view) {
+    status('done');
+    const cleared = view.result === 'clear';
+    const best = Math.max(Number(load(stage.id)) || 0, Math.round(view.score + order.bonus));
+    if (cleared) save(stage.id, best);
+    popup(
+      cleared ? '任務達成' : '任務失敗',
+      `<div class="saga-result">${modes[stage.mode]}　${stage.title}<b>${Math.round(view.score + order.bonus).toLocaleString()} 点</b></div>
+    <h3>史実のその後</h3><p>${stage.aftermath}</p><p class="note">この任務と勝敗は創作です。</p>
+    <div class="stack"><button class="gold" id="retry">もう一度挑む</button>
+    <a class="outline" href="${returnTo}">史実と地図に戻る</a>
+    <a class="outline" href="./assets/game/atlas.html?battles=1">戦場一覧へ</a></div>`,
+    );
+    $('retry').onclick = begin;
+  }
+  $('pause').onclick = pause;
+  listen(window, 'blur', () => {
+    if (running()) pause();
+  });
+  listen(document, 'visibilitychange', () => {
+    if (document.hidden && running()) pause();
+  });
+  listen(window, 'keydown', (e) => {
+    if (e.code === 'Escape' && running()) {
+      e.preventDefault();
+      pause();
+    }
+  });
+  listen(window, 'pagehide', (e) => {
+    if (e.persisted) {
+      if (running()) pause();
+      return;
+    }
+    abort.abort();
+    cancelAnimationFrame(frameID);
+    release();
+    renderer?.dispose();
+    audio.stop();
+  });
+  try {
+    module = await library[stage.mode]();
+    renderer = new T.WebGLRenderer({
+      canvas,
+      antialias: preferences.quality !== 'light',
+      powerPreference: 'high-performance',
+    });
+    renderer.toneMapping = T.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    renderer.outputColorSpace = T.SRGBColorSpace;
+    listen(window, 'resize', () => {
+      if (scene) resize();
+    });
+    help = module.controls(stage);
+    for (const key of ['attack', 'skill', 'dash']) set(key + 'Text', help[key]);
+    document.querySelector('.keys').innerHTML =
+      `<span>WASD 移動　 J ${help.attack}　 K ${help.dash}　 L ${help.skill}</span>`;
+    $('counter').innerHTML = '<b id="kills">0</b> PT';
+    set('phase', modes[stage.mode] + '　' + stage.title);
+    set('heroName', chief.name);
+    $('heroFace').src = chief.face;
+    const rival = document.createElement('img');
+    rival.id = 'opposingFace';
+    rival.alt = enemy.name;
+    rival.src = enemy.face;
+    rival.hidden = true;
+    $('mission').append(rival);
+    $('cinema').style.backgroundImage =
+      'linear-gradient(90deg,#05101bf5,#08131c97 65%,#08121e40), url("./assets/game/' +
+      stage.scene +
+      '.webp")';
+    $('cinema').innerHTML =
+      `<div class="briefing"><small>${at(stage)}　／　${modes[stage.mode]}</small><h2>${stage.title}</h2><p>創作手記　${stage.prologue}</p>
+  <details class="armies"><summary><img alt="" src="${ally.face}">両陣営　${ally.name} × ${enemy.name}<img alt="" src="${enemy.face}"></summary><p>${context}</p></details>
+  <h3>号令　${chief.guest ? '客将・' : ''}${chief.name}「${chief.order}」</h3><p>${effect(chief, stage)}。敵の号令「${threat}」で${rhythm.hint}。肖像を押すと一度だけ敵の加速を止め、4秒間スローにできます。号令と客将は創作、肖像は想像図です。</p>
+  <h3>創作任務　${stage.hero}　／　${stage.objective}</h3><p>${help.guide}</p>
+  <div><a href="${returnTo}">地図に戻る</a><button class="gold" id="sortie">任務開始</button></div></div>`;
+    $('cinema').hidden = false;
+    $('sortie').onclick = begin;
+  } catch (error) {
+    console.error(error);
+    popup(
+      '3D画面を開けませんでした',
+      `<p>WebGL 2が有効なブラウザで開き直してください。</p><a class="outline" href="${returnTo}">地図に戻る</a>`,
+    );
+  } finally {
+    $('loading').hidden = true;
+  }
+}

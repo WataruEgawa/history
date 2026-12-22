@@ -77,6 +77,9 @@ with sync_playwright() as p:
         press("#results button")
         assert a.url.endswith("pe-caral")
         assert a.locator(".detail .locator").count() == 1
+        press("#viewArt")
+        expect(a.locator(".gallery-view .epoch-art img")).to_be_visible()
+        press("#close")
         snap("locator")
         press("#era")
         press('[data-era="1"]')
