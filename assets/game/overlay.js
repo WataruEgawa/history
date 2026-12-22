@@ -56,9 +56,9 @@ export function drawOverlay(ctx, camera, game, w, h) {
     const offset = size * ((a.move || 0) * 0.22 + (a.dash ? 0.28 : 0));
     const ax = a.x + sin(a.yaw || 0) * offset;
     const az = a.z + cos(a.yaw || 0) * offset;
-    const ay = (a.y || 0) + size * (1.77 - (a.dash ? 0.32 : 0));
+    const ay = (a.y || 0) + size * (2.04 - (a.dash ? 0.32 : 0));
     const { x, y } = project(ax, ay, az);
-    const radius = project(ax + 0.41 * size, ay, az).x - x;
+    const radius = project(ax + 0.235 * size, ay, az).x - x;
     if (radius < 1 || x < -radius || x > w + radius || y < -radius || y > h + radius) return;
     ctx.moveTo(x + radius, y);
     ctx.arc(x, y, radius, 0, 2 * PI);

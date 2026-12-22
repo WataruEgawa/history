@@ -2,6 +2,8 @@ import * as T from './three.js';
 import { Battle, STEP, stages } from './battle.js';
 import { makeActors } from './actors.js';
 import { makeWorld } from './world.js';
+import { preloadGround } from './terrain.js';
+import { routes } from './routes.js';
 import { makeEffects } from './effects.js';
 import { controls } from './input.js';
 import { drawOverlay } from './overlay.js';
@@ -15,7 +17,16 @@ const set = (id, value) => {
 const bar = (id, fraction) => ($(id).style.width = 100 * fraction + '%');
 let renderer;
 
-export function run({ index, sounds, finish, showIntro, retry, onIntro }) {
+export async function run({ index, sounds, finish, showIntro, retry, onIntro, quality }) {
+  const chapter = routes.find((r) => r.stage === stages[index]);
+  const landscape = stages[index].scene ? import('./outlands.js') : null;
+  const panorama = new Image();
+  if (landscape) panorama.src = new URL('./' + stages[index].scene + '.webp', import.meta.url).href;
+  const [, , extra] = await Promise.all([
+    preloadGround(),
+    landscape && panorama.decode().catch(() => {}),
+    landscape,
+  ]);
   const stage = stages[index],
     record = records[stage.biome];
   const abort = new AbortController(),
@@ -27,7 +38,23 @@ export function run({ index, sounds, finish, showIntro, retry, onIntro }) {
   });
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(60, 1, 0.08, 190);
-  const world = makeWorld(T, scene, stage.biome);
+  const lightMode = quality === 'light';
+  const high = quality === 'high';
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.14;
+  renderer.shadowMap.enabled = !lightMode;
+  renderer.shadowMap.type = T.PCFSoftShadowMap;
+  const world = extra ? extra.makeExpedition(T, scene, stage, panorama) : makeWorld(T, scene, stage.biome);
+  const key = scene.getObjectByName('sun') || scene.children.find((n) => n.isDirectionalLight);
+  if (key && !lightMode) {
+    key.castShadow = true;
+    const size = high || innerWidth > 1024 ? 2048 : 1024;
+    key.shadow.mapSize.set(size, size);
+    Object.assign(key.shadow.camera, { left: -21, right: 21, bottom: -21, top: 21, near: 0.1, far: 78 });
+    key.shadow.camera.updateProjectionMatrix();
+    key.shadow.bias = -0.00024;
+    key.shadow.normalBias = 0.036;
+  }
   const actors = makeActors(T, scene, stage.biome);
   const fx = makeEffects(T, scene);
   const canvas = $('overlay'),
@@ -51,11 +78,14 @@ export function run({ index, sounds, finish, showIntro, retry, onIntro }) {
     numbers = [];
   const point = new T.Vector3(),
     follow = new T.Vector3(hero.x, 0, hero.z);
+  let budget = high ? 2800000 : lightMode ? 560000 : 1500000;
+  let frames = 0,
+    measureStart = 0;
   function resize() {
     w = $('play').clientWidth;
     h = $('play').clientHeight;
     if (!w || !h) return;
-    const ratio = Math.min(devicePixelRatio, 2, Math.sqrt(1500000 / (w * h)));
+    const ratio = Math.min(devicePixelRatio, 2, Math.sqrt(budget / (w * h)));
     renderer.setPixelRatio(ratio);
     renderer.setSize(w, h, false);
     const scale = Math.min(devicePixelRatio, 2);
@@ -101,7 +131,7 @@ export function run({ index, sounds, finish, showIntro, retry, onIntro }) {
         notice('奥義発動可能', 1.4);
         break;
       case 'wave':
-        notice(['鬼将の護衛が出現', '光の環を守れ', '三つの封印を解け'][index]);
+        notice(stage.taskText || ['影の護衛が出現', '光の環を守れ', '三つの封印を解け'][game.task]);
         break;
       case 'boss':
         notice(stage.boss + '　出現');
@@ -164,10 +194,11 @@ export function run({ index, sounds, finish, showIntro, retry, onIntro }) {
     [
       (stage.era === 'BC' ? '紀元前' : '') + stage.year + '年　' + stage.place,
       stage.title,
-      record.setting,
-      5.1,
+      chapter.battle,
+      6.2,
     ],
   ];
+  if (stage.story) shots.push(['時を渡る者　' + record.hero, stage.subtitle, stage.story, 4.2]);
   let shot = showIntro ? 0 : 3,
     cutTime = 0;
   function cut() {
@@ -206,16 +237,16 @@ export function run({ index, sounds, finish, showIntro, retry, onIntro }) {
     $('caption').style.opacity = Math.min(1, cutTime * 4, (duration - cutTime) * 3);
     camera.fov = portrait ? 64 : 49;
     if (shot === 0) {
-      camera.position.set(-7 + 8 * t, 8 - 4 * t, 14 - 4 * t);
+      camera.position.set(-7 + 8 * t, 5.8 - 3 * t, 13 - 3 * t);
       camera.lookAt(0, 3, -15);
     } else if (shot === 1) {
       camera.position.set(2 - t * 4, 1.3, 5.9 - 0.9 * t);
       camera.lookAt(0, 1, 1);
     } else if (shot === 2) {
-      camera.position.set(-1.7 + 2.4 * t, 1.2 + 0.4 * t, 5.15 + 0.65 * t);
-      camera.lookAt(0, 1.43, 8);
+      camera.position.set(-1.25 + 1.82 * t, 1.54 + 0.4 * t, 5.68 + 0.67 * t);
+      camera.lookAt(0, 1.72, 8);
     } else {
-      camera.position.set(3 - 3 * t, 2.2 + 2 * t, 11 + 3 * t);
+      camera.position.set(2.25 - 2.25 * t, 2.1 + 1.8 * t, 11.7 + 3 * t);
       camera.lookAt(0, 1.6, 0);
     }
   }
@@ -227,18 +258,27 @@ export function run({ index, sounds, finish, showIntro, retry, onIntro }) {
   if (retry) enter();
   else cut();
 
+  // Frame the character against the horizon on approach. Only pull up when
+  // threatened from behind or flanked; keep screen up aligned with movement.
+  let pressure = 0;
   function track(dt) {
-    follow.lerp(point.set(hero.x, 0, hero.z), 1 - Math.exp(-dt * 12));
+    follow.lerp(point.set(hero.x, 0, hero.z), 1 - Math.exp(-dt * 15));
     const jitter = lowMotion ? 0 : shake;
     const x = follow.x + Math.sin(elapsed * 94) * jitter,
       z = follow.z;
+    const danger = game.foes.some(
+      (f) => f.hp && f.z > hero.z - 1.1 && Math.hypot(hero.x - f.x, hero.z - f.z) < 6.4,
+    );
+    const target = lowMotion ? 0.66 : danger ? 1 : game.phase === 2 ? 0.58 : 0.0;
+    pressure += (target - pressure) * (1 - Math.exp(-dt * (target > pressure ? 3.7 : 1.55)));
+    const side = portrait ? Math.min(1, (h / w - 1) * 1.3) : 0;
     camera.position.set(
       x,
-      (portrait ? 10.3 : 7.9) + Math.cos(elapsed * 109) * jitter,
-      z + (portrait ? 11 : 10),
+      3.98 + pressure * 3.25 + side * 1.62 + Math.cos(elapsed * 109) * jitter,
+      z + 7.18 + pressure * 1.34 + side * 1.65,
     );
-    camera.lookAt(x, 0, z - (portrait ? 3.2 : 3.6));
-    camera.fov = (portrait ? 76 : 59) + (lowMotion ? 0 : zoom);
+    camera.lookAt(x, 1.15 - 0.4 * pressure, z - 2.72);
+    camera.fov = 54 + pressure * 4 + side * 16 + (lowMotion ? 0 : zoom);
     zoom = Math.max(0, zoom - dt * 19);
     shake = Math.max(0, shake - dt * 1.4);
     red = Math.max(0, red - dt);
@@ -246,6 +286,20 @@ export function run({ index, sounds, finish, showIntro, retry, onIntro }) {
   function frame(now) {
     if (paused || signal.aborted) return;
     const dt = prev ? Math.max(0, Math.min((now - prev) / 1000, cinematic ? 0.25 : 0.1)) : 0;
+    // Monitor sustained frame rate in automatic mode only. Long pauses,
+    // backgrounding and initial shader compilation are excluded.
+    if (!high && !lightMode && budget > 565000 && prev && elapsed > 0.8) {
+      if (!measureStart) measureStart = now;
+      else if (++frames >= 24) {
+        const fps = (1000 * frames) / (now - measureStart);
+        if (fps < 27) {
+          budget = Math.max(560000, Math.round(Math.min(w * h * devicePixelRatio ** 2, budget) * 0.67));
+          resize();
+        }
+        frames = 0;
+        measureStart = 0;
+      }
+    }
     prev = now;
     elapsed += dt;
     if (cinematic) intro(dt);
@@ -278,7 +332,7 @@ export function run({ index, sounds, finish, showIntro, retry, onIntro }) {
       if (paused === value || game.result) return;
       paused = value;
       inputs.reset();
-      prev = 0;
+      prev = frames = measureStart = 0;
       if (value) cancelAnimationFrame(raf);
       else raf = requestAnimationFrame(frame);
     },
@@ -291,10 +345,14 @@ export function run({ index, sounds, finish, showIntro, retry, onIntro }) {
       const resources = new Set();
       scene.traverse((o) => {
         if (o.isInstancedMesh) resources.add(o);
+        if (o.isSkinnedMesh) resources.add(o.skeleton);
+        if (o.shadow) resources.add(o.shadow);
         if (o.geometry) resources.add(o.geometry);
         if (o.material) {
           resources.add(o.material);
-          if (o.material.map) resources.add(o.material.map);
+          for (const v of Object.values(o.material)) if (v?.isTexture) resources.add(v);
+          for (const u of Object.values(o.material.uniforms || {}))
+            if (u.value?.isTexture) resources.add(u.value);
         }
       });
       for (const resource of resources) resource.dispose();

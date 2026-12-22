@@ -1,0 +1,54 @@
+"""Map > story > 3D combat > aftermath. Fast-forward through simulated inputs."""
+import os
+from urllib.parse import urljoin
+
+from playwright.sync_api import expect, sync_playwright
+
+URL = os.environ.get("ATLAS_URL", "http://127.0.0.1:8000/").rstrip("/") + "/"
+with sync_playwright() as pw:
+    b = pw.chromium.launch(
+        executable_path=os.environ.get("CHROMIUM"),
+        args=["--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader"],
+    )
+    page = b.new_page(viewport={"width": 720, "height": 430}, has_touch=True, is_mobile=True)
+    page.set_default_timeout(60000)
+    expect.set_options(timeout=60000)
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    page.on("response", lambda r: errors.append(r.url) if r.status >= 400 else None)
+
+    # Accelerate battles by feeding ordinary input into the fixed-step simulation.
+    # No changes to hit points, positions, victory conditions or routes.
+    page.add_init_script("""if (location.search.includes('join=1')) {
+      import('/assets/game/battle.js').then(({Battle})=>{
+        const tick=Battle.prototype.tick;
+        Battle.prototype.tick=function(dt) {
+          for (let i=0;i<30 && !this.result;i++){
+            const h=this.hero,dist=a=>Math.hypot(a.x-h.x,a.z-h.z);
+            const candidates=this.runes.length ? this.runes : this.boss?.hp ? [this.boss] : this.foes.filter(f=>f.hp);
+            const target=[...candidates].sort((a,b)=>dist(a)-dist(b))[0];
+            const d=target ? dist(target) : 0, go=d>(this.runes.length ? .2 : 1.85);
+            tick.call(this,dt,{x:go?(target.x-h.x)/d:0,z:go?(target.z-h.z)/d:0,attack:true,burst:true,
+              dash:this.foes.some(f=>f.hp && f.kind!=='shade' && f.wind>0 && f.wind<=.22 && dist(f)<f.zone)});
+          }
+        }
+      });
+    }""")
+    for stage in os.environ.get("STAGES", "jp-bunei et-adwa").split():
+        page.goto(urljoin(URL, "?stage=" + stage))
+        page.locator("#journey").tap()
+        expect(page.locator('.steps [data-chapter="0"]')).to_have_attribute("aria-pressed", "true")
+        page.locator("button.enlist").tap()
+        page.locator("a.enlist").tap()
+        expect(page.locator("#skip")).to_be_visible()
+        assert page.url == URL+"?stage="+stage
+        page.locator("#skip").tap()
+        expect(page.locator(".result")).to_have_text("VICTORY",timeout=105000)
+        assert page.evaluate("s=>Number(localStorage.getItem('echoes:'+s))>0",stage)
+        page.locator('#panel a[href*="route=after"]').tap()
+        expect(page.locator('.steps [data-chapter="2"]')).to_have_attribute("aria-pressed", "true")
+        assert page.url.endswith("#"+stage)
+        assert not errors, errors
+        print("Round trip", stage, "OK",flush=True)
+    b.close()

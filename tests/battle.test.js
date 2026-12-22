@@ -25,8 +25,8 @@ function controls(game) {
   };
 }
 
-test('the three arenas point to distinct atlas events with matching years', () => {
-  assert.equal(stages.length, 3);
+test('all historical arenas point to distinct atlas events with matching years', () => {
+  assert.equal(stages.length, 12);
   assert.equal(new Set(stages.map((s) => s.id)).size, stages.length);
   for (const stage of stages) {
     assert.equal(byId.get(stage.id)?.year, Number(stage.year) * (stage.era === 'BC' ? -1 : 1));
@@ -34,7 +34,7 @@ test('the three arenas point to distinct atlas events with matching years', () =
 });
 
 for (const [index, stage] of stages.entries()) {
-  test(`${stage.biome}: allies alone cannot win and defeat is terminal`, () => {
+  test(`${stage.id}: allies alone cannot win and defeat is terminal`, () => {
     const game = new Battle(index);
     for (let i = 0; i < 90 / STEP && !game.result; i++) game.tick(STEP, idle);
     assert.equal(game.result, 'fail');
@@ -45,7 +45,7 @@ for (const [index, stage] of stages.entries()) {
     assert.equal(game.result, 'fail');
   });
 
-  test(`${stage.biome}: complete the objective and defeat the boss using input only`, () => {
+  test(`${stage.id}: complete the objective and defeat the boss using input only`, () => {
     const events = [];
     const game = new Battle(index, (event) => events.push(event.type));
     const phases = new Set();

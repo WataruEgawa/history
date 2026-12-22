@@ -1,3 +1,4 @@
+import { expeditions } from './expeditions.js';
 // Fixed-step arena simulation. Rendering and input depend only on this public state.
 export const stages = [
   {
@@ -36,6 +37,7 @@ export const stages = [
     goal: 36,
     mission: '湖上の都に現れる影兵を倒せ',
   },
+  ...expeditions,
 ];
 const { min, max, hypot, sin, cos, atan2, PI } = Math;
 const range = (a, b) => hypot(a.x - b.x, a.z - b.z);
@@ -69,6 +71,8 @@ export class Battle {
   constructor(index = 0, send = () => {}) {
     this.stage = stages[index];
     this.index = index;
+    this.level = this.stage.level ?? index;
+    this.task = this.stage.objective ?? index;
     this.send = send;
     this.time = 0;
     this.phase = 0;
@@ -95,7 +99,7 @@ export class Battle {
     this.loot = [];
     this.runes = [];
     this.progress = 0;
-    for (let i = 0; i < 12 + index * 2; i++) {
+    for (let i = 0; i < 12 + this.level * 2; i++) {
       const row = Math.floor(i / 5);
       this.spawn('shade', ((i % 5) - 2) * 3.35 + (row % 2 ? 1 : 0), 1.5 - row * 3.5, false);
     }
@@ -136,7 +140,7 @@ export class Battle {
         z = -z;
       }
     }
-    const hp = kind === 'boss' ? 1340 + this.index * 220 : kind === 'brute' ? 230 : 52 + this.index * 5;
+    const hp = kind === 'boss' ? 1340 + this.level * 220 : kind === 'brute' ? 230 : 52 + this.level * 5;
     const f = this.actor(kind, x, z, hp);
     if (kind === 'boss') {
       this.boss = f;
@@ -158,10 +162,10 @@ export class Battle {
       return this.stage.mission + '　' + min(this.kills, this.stage.goal) + ' / ' + this.stage.goal;
     if (this.phase === 1)
       return [
-        '鬼将の護衛を倒せ　' + this.progress + ' / 2',
-        '中央の光の環を守れ　' + Math.floor(this.progress) + ' / 12 秒',
-        '青い光柱に触れて封印を解け　' + this.progress + ' / 3',
-      ][this.index];
+        (this.stage.taskText || '影の護衛を倒せ') + '　' + this.progress + ' / 2',
+        (this.stage.taskText || '中央の光の環を守れ') + '　' + Math.floor(this.progress) + ' / 12 秒',
+        (this.stage.taskText || '青い光柱に触れて封印を解け') + '　' + this.progress + ' / 3',
+      ][this.task];
     return '影の主を倒せ';
   }
   fx(type, o, other = {}) {
@@ -172,17 +176,23 @@ export class Battle {
     this.progress = 0;
     this.hero.hp = min(120, this.hero.hp + 22);
     if (this.phase === 1) {
-      if (this.index === 0) {
-        this.spawn('brute', -4, -6);
-        this.spawn('brute', 4, -6);
+      if (this.task === 0) {
+        for (const [x, z] of this.stage.points || [
+          [-4, -6],
+          [4, -6],
+        ])
+          this.spawn('brute', x, z);
+      } else if (this.task === 1) {
+        this.runes = [{ x: 0, z: 0, r: 5.1 }];
+      } else {
+        this.runes = (
+          this.stage.points || [
+            [-8, -4],
+            [8, -4],
+            [0, 8],
+          ]
+        ).map(([x, z]) => ({ x, z, r: 2.3 }));
       }
-      if (this.index === 1) this.runes = [{ x: 0, z: 0, r: 5.1 }];
-      if (this.index === 2)
-        this.runes = [
-          { x: -8, z: -4, r: 2.3 },
-          { x: 8, z: -4, r: 2.3 },
-          { x: 0, z: 8, r: 2.3 },
-        ];
       this.fx('wave', this.hero);
     } else {
       this.runes = [];
@@ -217,7 +227,7 @@ export class Battle {
       f.attack = 0;
       this.kills++;
       this.fx('vanish', f);
-      if (f.kind === 'brute' && this.phase === 1 && this.index === 0) this.progress++;
+      if (f.kind === 'brute' && this.phase === 1 && this.task === 0) this.progress++;
       if ((this.kills % 7 === 0 && this.phase !== 2) || f.kind === 'brute')
         this.loot.push({ x: f.x, z: f.z, ttl: 14, yaw: 0 });
       if (f.kind === 'boss') {
@@ -240,6 +250,7 @@ export class Battle {
       advance(p, atan2(input.x, input.z), dt * (this.swing ? 4.6 : 7.8) * speed);
     }
     p.move = speed;
+    p.burst = max(0, (p.burst || 0) - dt / 0.7);
     if (input.dash && !this.cool) {
       this.dashTime = 0.2;
       this.cool = 1.12;
@@ -260,12 +271,14 @@ export class Battle {
       this.power = 0;
       this.invulnerable = 1;
       this.recovery = 0.38;
+      p.burst = 1;
       this.fx('burst', p, { radius: 10 });
       for (const f of this.foes) if (range(p, f) <= 10 + f.radius) this.damage(f, 155, p, 23, true);
     } else if (input.attack && !this.swing && !this.recovery && !p.dash) {
       this.series = this.time - this.lastStrike < 0.85 ? (this.series % 3) + 1 : 1;
       this.lastStrike = this.time;
       this.interval = this.swing = this.series === 3 ? 0.46 : 0.31;
+      p.attackStep = this.series;
       p.attack = 0.01;
       const target = nearest(p, this.foes);
       if (target && range(p, target) < 6) {
@@ -414,8 +427,21 @@ export class Battle {
     });
     if (!this.phase && this.kills >= this.stage.goal) this.next();
     else if (this.phase === 1) {
-      if (this.index === 1 && range(this.hero, this.runes[0]) <= 5.1) this.progress += dt;
-      if (this.index === 2)
+      if (this.task === 1) {
+        const circle = this.runes[0];
+        const path = this.stage.points;
+        if (path) {
+          // The pool of light moves on the new maps. Its progress pauses if
+          // the player steps outside, so the objective cannot be missed.
+          const progress = min(1.999, this.progress / 6);
+          const at = Math.floor(progress),
+            mix = progress - at;
+          circle.x = path[at][0] * (1 - mix) + path[at + 1][0] * mix;
+          circle.z = path[at][1] * (1 - mix) + path[at + 1][1] * mix;
+        }
+        if (range(this.hero, circle) <= circle.r) this.progress += dt;
+      }
+      if (this.task === 2)
         this.runes = this.runes.filter((r) => {
           if (range(this.hero, r) > r.r) return true;
           this.progress++;
@@ -423,7 +449,7 @@ export class Battle {
           this.fx('pickup', r);
           return false;
         });
-      if (this.progress >= [2, 12, 3][this.index]) this.next();
+      if (this.progress >= [2, 12, 3][this.task]) this.next();
     }
     if (this.boss && !this.rage && this.boss.hp < this.boss.maxHp * 0.5) {
       this.rage = true;
@@ -431,7 +457,7 @@ export class Battle {
     }
     this.clock -= dt;
     if (this.clock <= 0) {
-      const cap = this.phase === 2 ? 5 + this.index : this.phase === 1 ? 10 : 15;
+      const cap = this.phase === 2 ? 5 + this.level : this.phase === 1 ? 10 : 15;
       for (let n = 0; n < 3 && this.foes.length < cap; n++) this.spawn();
       this.clock = this.phase === 2 ? 3 : 1.4;
     }

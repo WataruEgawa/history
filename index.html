@@ -7,7 +7,7 @@
     <title>ECHOES OF WAR ｜ 時空戦記</title>
     <meta
       name="description"
-      content="燃える京都、マラトンの海岸、湖上の都。時代を越えて影の軍勢に挑む、ブラウザで遊べる3D歴史アクション。"
+      content="世界地図で歴史をたどり、12の戦場で記憶を守る。ブラウザで遊べる3D歴史アクション。"
     />
     <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/helmet-32.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/helmet-180.png" />
@@ -27,7 +27,7 @@
       <div id="embers" aria-hidden="true"></div>
       <div class="chrome">
         <button id="story" class="utility" data-i="film">序章</button>
-        <a class="utility" href="./assets/game/atlas.html" data-i="map">歴史地図</a>
+        <a id="atlas" class="utility" href="./assets/game/atlas.html" data-i="map">歴史地図</a>
         <button id="how" class="round" aria-label="遊び方" title="遊び方" data-i="help"></button>
         <button class="round sound" aria-label="サウンド"></button>
       </div>
@@ -47,12 +47,14 @@
           </div>
           <div class="jewels" id="jewels"></div>
           <button class="gold" id="start"><span>出 陣</span><i data-i="fast"></i></button>
+          <a id="journey" href="./assets/game/atlas.html" data-i="map">地図で歴史をたどる</a>
           <div class="links">
             <button id="choose" data-i="grid">戦場選択</button><span></span
             ><button id="info" data-i="book">人物と史実</button>
           </div>
         </div>
       </div>
+      <button id="notes" data-history-note>史実と創作</button>
       <div id="best"></div>
     </main>
     <div id="loading" hidden>

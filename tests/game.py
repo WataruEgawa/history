@@ -76,7 +76,7 @@ def desktop(page):
 def mobile(page, stage_id, title):
     page.locator("#choose").tap()
     rows = page.locator("#modal .stage-row")
-    expect(rows).to_have_count(len(STAGES))
+    expect(rows).to_have_count(12)
     rows.filter(has_text=title).tap()
     expect(page.locator("#place")).to_have_text(title)
     assert page.url.endswith("?stage=" + stage_id)
