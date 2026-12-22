@@ -4,6 +4,8 @@
 
 [ブラウザで遊ぶ](https://world-history-atlas-one.vercel.app/)　·　[世界史アトラス](https://world-history-atlas-one.vercel.app/assets/game/atlas.html)
 
+公開版では最初の戦場で操作が始まると、[Kagile Games のランキング](https://kagilegames.vercel.app/#ranking) にページごとに1回だけ通知します。タイトル・地図・序章の閲覧や同じページでの再挑戦は加算しません。通知にCookie、スコア、戦場名、セーブ内容は含めません。
+
 ## 遊び方
 
 タイトルの「地図で歴史をたどる」から、選択した戦場の前史へ進めます。地図の金の旗や「全12戦場」からも選べます。「戦いに参加」で出陣し、勝敗が決まったら「地図でその後をたどる」で史実に戻れます。戦闘だけを遊ぶ場合はタイトルの「出陣」を押します。初回の序章はスキップ・再生ができます。

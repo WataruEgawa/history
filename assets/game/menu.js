@@ -359,6 +359,20 @@ function finish(game) {
       start();
     };
 }
+let playCounted = false;
+function enterBattle() {
+  save('intro', 1);
+  // Title, map and intro views do not count. Count only the first playable stage per page.
+  if (playCounted || location.origin !== 'https://world-history-atlas-one.vercel.app') return;
+  playCounted = true;
+  fetch('https://kagilegames.vercel.app/api/plays', {
+    method: 'POST',
+    credentials: 'omit',
+    referrerPolicy: 'origin',
+    keepalive: true,
+  }).catch(() => {});
+}
+
 async function start(replay = false, retry = false, fromMap = false) {
   if (busy) return;
   busy = true;
@@ -374,7 +388,7 @@ async function start(replay = false, retry = false, fromMap = false) {
   try {
     const { run } = await import('./engine.js');
     const showIntro = replay || (!retry && !load('intro'));
-    match = await run({ index, sounds, quality, finish, showIntro, retry, onIntro: () => save('intro', 1) });
+    match = await run({ index, sounds, quality, finish, showIntro, retry, onIntro: enterBattle });
     $('loading').hidden = true;
     if (document.hidden) pause();
   } catch (error) {
