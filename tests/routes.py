@@ -147,10 +147,10 @@ def verify(browser, width, height):
         # Old links still reach the lead-in. A direct map event is a battle chapter.
         page.goto(ROOT + "?stage=jp-honnoji")
         current_text(0)
-        assert page.url.endswith("#jp-heian")
+        assert page.url.endswith("#jp-takamatsu")
         page.goto(URL + "?route=1#jp-honnoji")
         current_text(0)
-        assert page.url.endswith("#jp-heian")
+        assert page.url.endswith("#jp-takamatsu")
         press("button.enlist")
         assert_join("jp-honnoji")
         press("#unselect")
@@ -160,12 +160,11 @@ def verify(browser, width, height):
         current_text(1)
         assert_join("jp-honnoji")
         press("#campaigns")
-        assert (
-            page.locator("#directory [data-battle]").evaluate_all(
-                "buttons => buttons.map(button=>button.dataset.battle)"
-            )
-            == BATTLES
+        directory = page.locator("#directory [data-battle]").evaluate_all(
+            "buttons => buttons.map(button=>button.dataset.battle)"
         )
+        assert len(directory) == len(set(directory)) == 60
+        assert [s for s in directory if s in BATTLES] == BATTLES
         press("#close")
 
         # The desktop run visits every chapter. Smaller screens cover regions,

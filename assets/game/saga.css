@@ -1,0 +1,178 @@
+#play.saga :is(#belt, #burst, #sp, .meter.power) {
+  display: none;
+}
+
+.saga #cinema {
+  display: flex;
+  background-position: center;
+  background-size: cover;
+  align-items: safe center;
+  overflow: auto;
+  touch-action: pan-y;
+}
+.saga #cinema::after,
+.saga #cinema::before {
+  display: none;
+}
+.saga .briefing {
+  padding: max(26px, var(--top)) max(22px, 6vw, var(--left)) max(26px, var(--bottom));
+  width: min(94vw, 780px);
+  color: #fff2d4;
+  text-shadow: 0 2px 5px black;
+  z-index: 1;
+}
+.saga .briefing small {
+  color: #ffda96;
+  font-size: clamp(13px, 1.4vw, 18px);
+}
+.saga .briefing h2 {
+  margin: 0.45em 0;
+  font: 700 clamp(25px, 4vw, 62px) / 1.27 var(--mincho);
+}
+.saga .briefing h3 {
+  color: #ffd995;
+  font-size: clamp(15px, 1.55vw, 21px);
+  margin-bottom: 0;
+}
+.saga .briefing p {
+  font-size: clamp(14px, 1.45vw, 18px);
+  line-height: 1.85;
+  text-wrap: pretty;
+  margin: 0.55em 0;
+}
+.saga .briefing div {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  margin-top: 22px;
+}
+.saga .briefing a {
+  color: #efe4cb;
+  font-size: 14px;
+  white-space: nowrap;
+  padding: 12px 0;
+}
+.saga #sortie {
+  min-width: 130px;
+  max-width: 220px;
+}
+.saga #notice {
+  white-space: normal;
+  max-width: min(77vw, 640px);
+  font-size: clamp(13px, 1.5vw, 19px);
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: balance;
+  padding: 5px 12px;
+  background: linear-gradient(90deg, transparent, #0b1627d9 10% 90%, transparent);
+}
+.saga #hud .skill.recharging {
+  background: conic-gradient(#427e87 var(--ready), #111b2dcc var(--ready));
+}
+.saga #hud .skill {
+  font-size: clamp(13px, 2vmin, 18px);
+}
+.saga #hud .sight {
+  width: 33px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  border: 1.5px solid #fff9dc;
+  box-shadow:
+    0 0 1px 1px #392718b0,
+    inset 0 0 1px 1px #392718b0;
+  background: radial-gradient(circle, #fff 0 2px, #462517 2px 3px, transparent 3px);
+}
+.saga .sight::before,
+.saga .sight::after {
+  content: '';
+  position: absolute;
+  inset: 48% -18%;
+  border-inline: 10px solid white;
+  filter: drop-shadow(0 1px 1px #000);
+}
+.saga .sight::after {
+  transform: rotate(90deg);
+}
+.saga-result {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: #f6d28c;
+}
+@media (max-height: 465px) {
+  .saga .briefing {
+    padding-block: 16px;
+    width: min(95vw, 820px);
+  }
+  .saga .briefing div {
+    margin-top: 10px;
+  }
+  .saga .briefing h2 {
+    font-size: 25px;
+    margin: 0.2em 0;
+  }
+  .saga .briefing p {
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .saga #notice {
+    top: 24%;
+    max-width: 62vw;
+  }
+}
+
+.saga #cinema {
+  pointer-events: auto;
+}
+
+.saga .armies summary {
+  cursor: pointer;
+  padding-block: 8px;
+  line-height: 1.5;
+  color: #f7db98;
+}
+.saga .armies p {
+  background: #071520ce;
+  padding: 8px;
+}
+.saga .briefing {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  max-height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.saga .armies summary {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: flex-start;
+  text-wrap: balance;
+}
+.saga .armies summary::after {
+  content: '⌄';
+}
+.saga .armies[open] summary::after {
+  content: '⌃';
+}
+.saga .armies summary img,
+#opposingFace {
+  width: clamp(40px, 8vh, 72px);
+  aspect-ratio: 1;
+  object-fit: cover;
+  border: 1px solid #ddbb82;
+  border-radius: 50%;
+}
+.saga #mission.pressure #phase {
+  color: #ffb48d;
+}
+#opposingFace {
+  width: 42px;
+  position: absolute;
+  top: 100%;
+  left: calc(50% - 21px);
+  margin-top: 4px;
+}

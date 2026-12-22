@@ -8,21 +8,23 @@
       name="description"
       content="地図と年表でひもとく世界史。年代を選んで世界各地の出来事を読み比べ、クイズでふり返ろう。"
     />
-    <title>世界史アトラス ｜ 時空戦記</title>
+    <title>ECHOES OF WAR ｜ 世界地図</title>
     <link rel="icon" type="image/png" sizes="32x32" href="../icons/helmet-32.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="../icons/helmet-180.png" />
     <link rel="manifest" href="../icons/site.webmanifest" />
     <link rel="stylesheet" href="../../style.css" />
     <link rel="stylesheet" href="./people.css" />
     <link rel="stylesheet" href="./reader.css" />
+    <link rel="stylesheet" href="./battle-map.css" />
     <script type="module" src="../../app.js"></script>
+    <script type="module" src="./atlas-score.js"></script>
     <script type="module" src="./notice.js"></script>
   </head>
   <body>
     <header>
       <div class="bar">
         <a class="brand" href="../../?title=1" aria-label="タイトルに戻る"
-          ><img src="../rose.svg" alt="" /><span>時空戦記<small>ECHOES OF WAR</small></span></a
+          ><img src="../rose.svg" alt="" /><span>ECHOES <i>OF</i> WAR<small>時空戦記</small></span></a
         >
         <nav aria-label="地図と年表">
           <button data-icon="map" aria-current="page" id="home">世界地図</button>
@@ -30,6 +32,9 @@
           <button data-icon="quiz" id="quiz">クイズ</button>
         </nav>
         <div class="tools">
+          <button id="mapMusic" type="button" aria-label="地図の音楽" aria-pressed="false" title="地図の音楽">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V5l11-2v12M9 9l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2.4"/><ellipse cx="17" cy="16" rx="3" ry="2.4"/><path class="muted-mark" d="M2 2l20 20"/></svg><span>音楽</span>
+          </button>
           <button data-icon="people" id="people" aria-label="歴史人物" title="歴史人物">
             <span>人物</span>
           </button>
@@ -59,6 +64,14 @@
           <div id="years"></div>
         </div>
       </section>
+      <div class="map-tools">
+        <button id="realms" aria-haspopup="dialog" data-icon="layers"><span>版図</span><b id="snapshot"></b><i data-icon="down"></i></button>
+        <button id="playTime" aria-label="版図を自動再生" aria-pressed="false"><span>▶</span> 版図を再生</button>
+        <div id="realmKey"  aria-label="勢力を地図で見る"></div>
+        <button id="returnMap" hidden data-icon="prev">年代別に戻る</button>
+        <strong id="allEras" hidden>全時代の戦場</strong>
+        <button id="battleList" aria-haspopup="dialog"></button>
+      </div>
       <div class="workspace exploring">
         <section class="atlas" aria-label="出来事の地図">
           <div
@@ -86,6 +99,7 @@
                   stroke-width=".9"
                   stroke-linejoin="round"
                 />
+                <g id="realmsInk" clip-path="url(#mainland)" aria-hidden="true"></g>
                 <g id="places"></g>
                 <g id="names"></g>
               </svg>
@@ -112,13 +126,15 @@
             <button data-icon="minus" aria-label="縮小" title="縮小" id="out"></button>
             <button data-icon="fit" aria-label="世界全体を表示" title="世界全体を表示" id="fit"></button>
           </div>
+          <div id="timeCaption" role="status" hidden></div>
           <div class="legend">
-            <span></span><b id="count"></b><i class="key" id="flag-key"></i><em>国境は現代の目安</em>
+            <span></span><b id="count"></b><i class="key" id="flag-key"></i><em id="mapNote">色は主な勢力の概略</em>
           </div>
         </section>
         <article class="detail" id="detail" hidden aria-live="polite" aria-atomic="true"></article>
       </div>
       <p id="guide" data-icon="pin">年代を選び、地図のピンを押して歴史をたどろう。</p>
+      <section id="journeys" aria-label="通史を順に読む"></section>
       <section class="more">
         <div class="section-heading">
           <h2 data-icon="globe">同じ時代の世界</h2>
@@ -130,7 +146,7 @@
       </section>
       <footer>
         <button data-history-note>史実と創作</button>
-        世界史アトラス　<span>国名・国境は現在の位置を示す目安です。挿絵はイメージです。</span>
+        ECHOES OF WAR　<span>国名は現在の位置の目安です。版図は各年代の一時点を示す概略図です。挿絵はイメージです。</span>
         <a href="https://www.naturalearthdata.com/" rel="noopener noreferrer" target="_blank"
           >Natural Earth</a
         >

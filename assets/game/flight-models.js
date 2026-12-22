@@ -1,0 +1,368 @@
+// A small loft builder for the original courier craft. Every rigid assembly
+// is packed into one indexed mesh, including paint, markings and trim.
+const { sin, cos, PI } = Math;
+const circle = 2 * PI;
+function atelier(T) {
+  const pos = [],
+    colors = [],
+    indices = [];
+  const color = new T.Color();
+  function vertex(x, y, z, c) {
+    color.set(c);
+    colors.push(color.r, color.g, color.b);
+    pos.push(x, y, z);
+    return pos.length / 3 - 1;
+  }
+  function strip(prev, row, loop = false) {
+    for (let i = 0; i < row.length - (loop ? 0 : 1); i++) {
+      const j = (i + 1) % row.length;
+      indices.push(prev[i], prev[j], row[i], row[i], prev[j], row[j]);
+    }
+  }
+  // [z, half width, centre y, half height, colour]
+  function shell(rows, x = 0, steps = 24) {
+    let prev;
+    for (const [z, w, y, h, tone] of rows) {
+      const row = [];
+      for (let i = 0; i < steps; i++) {
+        const a = (i * circle) / steps;
+        row.push(vertex(x + cos(a) * w, y + sin(a) * h, z, tone));
+      }
+      if (prev) strip(prev, row, true);
+      prev = row;
+    }
+  }
+  function rod(from, to, r, c, steps = 7) {
+    const a = new T.Vector3(...from),
+      b = new T.Vector3(...to);
+    const direction = b.clone().sub(a).normalize();
+    const right = new T.Vector3(1, 0, 0);
+    if (Math.abs(direction.x) > 0.86) right.set(0, 0, 1);
+    const up = new T.Vector3().crossVectors(direction, right).normalize();
+    right.crossVectors(up, direction);
+    const row = [],
+      row2 = [];
+    for (let i = 0; i < steps; i++) {
+      const angle = (circle * i) / steps;
+      const off = right
+        .clone()
+        .multiplyScalar(cos(angle) * r)
+        .addScaledVector(up, sin(angle) * r);
+      row.push(vertex(a.x + off.x, a.y + off.y, a.z + off.z, c));
+      row2.push(vertex(b.x + off.x, b.y + off.y, b.z + off.z, c));
+    }
+    strip(row, row2, true);
+  }
+  // A tapering curved foil with a slight crown and a fine trailing edge.
+  function wing(stations, side, vertical = false) {
+    let prev;
+    for (const [x, y, front, back, thick, c] of stations) {
+      const row = [];
+      for (const [u, v] of [
+        [0, 0],
+        [0.08, 0.74],
+        [0.31, 1],
+        [0.68, 0.62],
+        [1, 0],
+        [0.33, -0.6],
+        [0.07, -0.43],
+      ]) {
+        const a = side * (x + (vertical ? v * thick : 0));
+        row.push(vertex(a, y + (vertical ? 0 : v * thick), front + u * (back - front), c));
+      }
+      if (prev) strip(prev, row, true);
+      prev = row;
+    }
+  }
+  function emblem(x, y, z, r, base) {
+    const k = vertex(x, y + 0.023, z, base);
+    const edge = [];
+    for (let j = 0; j < 24; j++) {
+      const a = (circle * j) / 24;
+      edge.push(vertex(x + r * cos(a), y, z + r * sin(a), base));
+    }
+    for (let j = 0; j < 24; j++) indices.push(k, edge[(j + 1) % 24], edge[j]);
+    for (let j = 0; j < 4; j++) {
+      const a = j * PI * 0.5;
+      const p = vertex(x + cos(a) * r * 0.91, y + 0.029, z + sin(a) * r * 0.91, 0xffdf87);
+      const q = vertex(x + cos(a + 1.04) * r * 0.29, y + 0.029, z + sin(a + 1.04) * r * 0.29, 0xffdf87);
+      const s = vertex(x + cos(a - 1.04) * r * 0.29, y + 0.029, z + sin(a - 1.04) * r * 0.29, 0xffdf87);
+      indices.push(p, s, q);
+    }
+  }
+  function build() {
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+    g.setIndex(indices);
+    g.computeVertexNormals();
+    return new T.Mesh(
+      g,
+      new T.MeshPhongMaterial({ side: T.DoubleSide, vertexColors: true, specular: 0x9caabf, shininess: 48 }),
+    );
+  }
+  return { shell, rod, wing, emblem, build };
+}
+
+export function courier(T, year) {
+  const early = year < 1930,
+    late = year >= 1950;
+  const body = atelier(T);
+  const hull = early ? 0xb82f14 : late ? 0x1f3655 : 0x146473;
+  const trim = early ? 0xfbc254 : late ? 0x49e3f0 : 0xe84620;
+  const ivory = early ? 0xefe3c1 : 0xe6e7d9;
+  const bronze = 0xd19d51,
+    dark = 0x152536,
+    steel = 0x89a4ae;
+  body.shell([
+    [-3.64, 0.05, 0.02, 0.04, ivory],
+    [-3.13, 0.38, 0.02, 0.36, trim],
+    [-2.95, 0.42, 0.02, 0.4, dark],
+    [-2.87, 0.45, 0.02, 0.43, ivory],
+    [-2.76, 0.47, 0.02, 0.46, hull],
+    [-1.54, 0.61, 0, 0.63, hull],
+    [-0.73, 0.64, 0, 0.67, hull],
+    [0.45, 0.61, 0.02, 0.66, hull],
+    [0.88, 0.55, 0.04, 0.59, hull],
+    [1.04, 0.52, 0.05, 0.56, ivory],
+    [1.12, 0.51, 0.05, 0.55, ivory],
+    [1.15, 0.51, 0.05, 0.55, hull],
+    [2.75, 0.26, 0.21, 0.33, hull],
+    [2.92, 0.24, 0.21, 0.31, trim],
+    [3.48, 0.13, 0.23, 0.16, hull],
+    [3.57, 0.01, 0.23, 0.01, dark],
+  ]);
+  // Smoked glass, curved canopy ribs and a dorsal highlight.
+  body.shell([
+    [-1.76, 0.06, 0.49, 0.03, steel],
+    [-1.29, 0.32, 0.53, 0.27, 0x447987],
+    [-0.87, 0.39, 0.56, 0.43, 0x123150],
+    [-0.58, 0.42, 0.56, 0.48, 0x315c78],
+    [0.16, 0.39, 0.59, 0.43, 0x16324c],
+    [0.48, 0.33, 0.56, 0.32, 0x253245],
+    [0.91, 0.08, 0.52, 0.06, steel],
+  ]);
+  for (const [z, w, h] of [
+    [-1.16, 0.37, 0.35],
+    [-0.51, 0.435, 0.505],
+    [0.28, 0.4, 0.45],
+  ]) {
+    const joint = (a) => [w * cos(a), 0.55 + h * sin(a), z];
+    for (let i = 0; i < 12; i++) body.rod(joint((i * PI) / 12), joint(((i + 1) * PI) / 12), 0.025, ivory);
+  }
+  body.rod([0, 1.075, -0.55], [0, 1.001, 0.28], 0.021, bronze);
+  for (const s of [-1, 1]) {
+    const wings = early ? [-0.36, 0.79] : [-0.23];
+    for (const level of wings) {
+      const part = (x, c) => {
+        const rake = late ? x * 0.85 : early ? 0 : x * 0.21;
+        const y = level + (early ? x * 0.027 : 0.088 * x) + 0.055 * sin(x * 1.66);
+        return [
+          x,
+          y,
+          -1.93 + rake + x * 0.066,
+          late ? 1.4 + 0.28 * x : early ? 0.04 - 0.04 * x : 0.72 - 0.066 * x,
+          0.19 - 0.023 * x,
+          c,
+        ];
+      };
+      body.wing(
+        [
+          part(0.12, hull),
+          part(0.99, hull),
+          part(1.17, ivory),
+          part(1.22, ivory),
+          part(1.24, hull),
+          part(2.08, hull),
+          part(2.18, ivory),
+          part(2.26, ivory),
+          part(2.32, hull),
+          part(3.42, hull),
+          part(3.48, ivory),
+          part(3.69, ivory),
+          part(3.72, trim),
+          part(4.23, trim),
+          part(4.39, ivory),
+          [
+            4.47,
+            level + (early ? 0.1 : 0.59),
+            late ? 2.15 : early ? -1.15 : -0.5,
+            late ? 2.38 : -0.22,
+            0.02,
+            dark,
+          ],
+        ],
+        s,
+      );
+      for (let j = 1; j < 8; j++) {
+        const x = 0.58 + 0.45 * j;
+        const [, y, f, b, w] = part(x, hull);
+        body.rod(
+          [s * x, y + 0.74 * w, f + 0.081 * (b - f)],
+          [s * x, y + 1.01 * w, f + 0.31 * (b - f)],
+          0.009,
+          steel,
+          4,
+        );
+        body.rod(
+          [s * x, y + 1.01 * w, f + 0.31 * (b - f)],
+          [s * x, y + 0.63 * w, f + 0.68 * (b - f)],
+          0.009,
+          dark,
+          4,
+        );
+      }
+      const [, y, a, b, w] = part(2.85, hull);
+      body.emblem(2.85 * s, y + w + 0.045, a + (b - a) * 0.39, late ? 0.25 : 0.38, dark);
+      const [, ya, fa, ba, wa] = part(1.7, hull);
+      const [, yb, fb, bb, wb] = part(3.82, hull);
+      body.rod(
+        [s * 1.7, ya + wa * 0.46, ba * 0.76 + fa * 0.24],
+        [s * 3.82, yb + wb * 0.6, bb * 0.76 + fb * 0.24],
+        0.018,
+        bronze,
+      );
+    }
+    if (early) {
+      for (const x of [0.87, 3.18]) {
+        body.rod([s * x, -0.25, -1.25], [s * x, 0.84, -1.34], 0.047, bronze);
+        body.rod([s * x, -0.25, -1.25], [s * x, 0.84, -0.25], 0.047, dark);
+      }
+      body.rod([s * 0.88, -0.22, -1.29], [s * 3.18, 0.88, -1.32], 0.013, steel);
+      body.rod([s * 0.88, 0.84, -0.21], [s * 3.18, -0.22, -0.29], 0.013, steel);
+    }
+    body.wing(
+      [
+        [0.05, 0.24, 1.89, 3.47, 0.096, hull],
+        [0.76, 0.28, 2.18, 3.48, 0.087, hull],
+        [1.04, 0.31, 2.29, 3.48, 0.081, ivory],
+        [1.17, 0.32, 2.37, 3.48, 0.075, ivory],
+        [1.22, 0.33, 2.42, 3.48, 0.069, trim],
+        [1.61, 0.39, 2.87, 3.39, 0.04, trim],
+        [1.68, 0.4, 3.02, 3.16, 0.017, ivory],
+      ],
+      s,
+    );
+    if (late)
+      body.wing(
+        [
+          [0.64, 0.07, 0.91, 2.95, 0.1, hull],
+          [0.88, 0.81, 1.71, 3.06, 0.08, hull],
+          [1.02, 1.28, 2.28, 3.19, 0.06, ivory],
+          [1.09, 1.49, 2.45, 3.17, 0.03, trim],
+        ],
+        s,
+        true,
+      );
+    // Twin glowing chronometers on the back of the fictional craft.
+    const x = s * (late ? 0.74 : 0.77);
+    body.shell(
+      [
+        [-1.31, 0.04, -0.12, 0.04, steel],
+        [-0.82, 0.31, -0.12, 0.32, hull],
+        [0.44, 0.35, -0.11, 0.34, hull],
+        [0.82, 0.34, -0.11, 0.31, ivory],
+        [0.91, 0.32, -0.1, 0.29, steel],
+        [0.99, 0.31, -0.1, 0.28, dark],
+        [1.04, 0.294, -0.1, 0.27, bronze],
+        [1.08, 0.263, -0.1, 0.25, dark],
+        [1.09, 0.21, -0.1, 0.21, 0x21cdeb],
+        [1.1, 0.145, -0.1, 0.15, 0x7ffff4],
+        [1.11, 0.001, -0.1, 0.001, 0xffffff],
+      ],
+      x,
+      16,
+    );
+  }
+  if (!late)
+    body.wing(
+      [
+        [0, 0.31, 1.49, 3.51, 0.08, hull],
+        [0, 0.68, 2.16, 3.57, 0.072, hull],
+        [0, 1.04, 2.44, 3.6, 0.054, ivory],
+        [0, 1.12, 2.47, 3.58, 0.044, ivory],
+        [0, 1.16, 2.5, 3.55, 0.04, trim],
+        [0, 1.38, 2.73, 3.46, 0.02, trim],
+        [0, 1.44, 2.98, 3.24, 0.01, ivory],
+      ],
+      1,
+      true,
+    );
+  const mesh = body.build();
+  mesh.name = 'Courier';
+  return { mesh, tip: [4.43, early ? 0.9 : 0.39, late ? 2.27 : early ? -0.61 : -0.31] };
+}
+
+// Storm creatures are angular kites with articulated wings and a bright
+// nucleus. All copies of a class share geometry and materials.
+export function stormShape(T, boss) {
+  const core = atelier(T),
+    wing = atelier(T);
+  const black = 0x16172b,
+    metal = 0x434563,
+    edge = boss ? 0xff9b47 : 0xd84155;
+  core.shell(
+    [
+      [-2.2, 0.035, 0.11, 0.05, black],
+      [-0.9, 0.69, 0, 0.6, metal],
+      [-0.1, 1.07, 0, 0.97, black],
+      [0.72, 0.78, 0, 0.71, edge],
+      [0.89, 0.42, 0.01, 0.46, black],
+      [1.07, 0.16, 0.05, 0.15, 0xff715c],
+      [1.08, 0.01, 0.05, 0.01, 0xffdfa1],
+    ],
+    0,
+    6,
+  );
+  for (const s of [-1, 1]) {
+    core.wing(
+      [
+        [0.55, 0.22, -0.8, 0.61, 0.15, black],
+        [0.98, 0.75, -1.02, 0.13, 0.1, metal],
+        [1.27, 1.19, -1.18, -0.96, 0.03, edge],
+      ],
+      s,
+      true,
+    );
+    core.rod([s * 0.41, -0.44, 0.1], [s * 1.19, -1.22, -0.82], 0.093, metal);
+  }
+  wing.wing(
+    [
+      [0.27, 0.11, -1, 1, 0.27, metal],
+      [1.3, 0.28, -0.53, 1.3, 0.31, black],
+      [1.53, 0.35, -0.48, 1.29, 0.3, edge],
+      [1.8, 0.38, -0.62, 1.21, 0.29, black],
+      [2.76, 0.53, -1.39, 0.91, 0.21, metal],
+      [3.08, 0.51, -1.87, 0.62, 0.17, edge],
+      [3.21, 0.49, -2.04, 0.51, 0.17, black],
+      [4.91, -0.09, -3.23, -2.97, 0.03, black],
+    ],
+    1,
+  );
+  for (let j = 0; j < (boss ? 5 : 3); j++)
+    wing.wing(
+      [
+        [1.13 + j * 0.46, 0.11, -0.3, 0.76, 0.16, metal],
+        [1.41 + j * 0.5, -0.17, -0.28, 0.75, 0.12, black],
+        [2.1 + j * 0.6, -1.22 + j * 0.11, -1.66 + j * 0.12, -1.5 + j * 0.12, 0.01, edge],
+      ],
+      1,
+    );
+  const bird = core.build(),
+    blade = wing.build();
+  for (const side of [-1, 1]) {
+    const piece = blade.clone();
+    piece.scale.x = side;
+    bird.add(piece);
+  }
+  if (boss) {
+    for (const side of [-1, 1]) {
+      const piece = blade.clone();
+      piece.scale.set(side * 0.73, 0.74, 0.83);
+      piece.position.z = -1.35;
+      bird.add(piece);
+    }
+    bird.scale.setScalar(2.15);
+  }
+  return bird;
+}

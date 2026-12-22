@@ -3,7 +3,6 @@
 #play canvas,
 #hud button,
 #pad {
-  touch-action: none;
   -webkit-touch-callout: none;
   overscroll-behavior: none;
 }
@@ -490,7 +489,7 @@
 }
 /* Character plate, timed actions, spoken lines and the three-item belt. */
 #player {
-  --face: clamp(42px, 4.6vw, 62px);
+  --face: clamp(44px, 4.6vw, 62px);
   padding-left: calc(var(--face) + 10px);
   width: min(26vw, 405px);
 }
@@ -501,9 +500,35 @@
   border: 1px solid #e7be79;
   box-shadow: 0 3px 10px #0009;
 }
-#heroFace {
+#orderButton {
   position: absolute;
   left: 0;
+  top: 0;
+  width: var(--face);
+  height: var(--face);
+  border-radius: 50%;
+  box-shadow: 0 0 11px #ffac406b;
+}
+#orderButton span {
+  position: absolute;
+  inset: auto -1px -3px;
+  font: 700 11px/1.22 var(--mincho);
+  background: linear-gradient(90deg, #38230bfa, #704313, #38230bfa);
+  border: 1px solid #f4c67c;
+  border-radius: 5px;
+  color: #fff1c9;
+  text-shadow: 0 1px 1px #000;
+}
+#orderButton:disabled {
+  cursor: default;
+  filter: saturate(0.25);
+  box-shadow: none;
+}
+#orderButton:disabled span {
+  background: #182131;
+  border-color: #867c6c;
+}
+#heroFace {
   width: var(--face);
   height: var(--face);
   border-radius: 50%;
@@ -645,11 +670,9 @@
 }
 @media (max-width: 1050px), (max-height: 560px) {
   #player {
-    padding-left: 0;
+    --face: 44px;
     width: var(--span);
-  }
-  #heroFace {
-    display: none;
+    padding-left: 50px;
   }
   #belt {
     top: calc(var(--top-edge) + 57px);
@@ -959,4 +982,33 @@
     padding-inline: 1em;
     font-size: 12px;
   }
+}
+
+/* Let the stick and buttons retain their touches even when the other
+   finger lands between controls or over a nested icon. */
+#play.battle-input,
+#play.battle-input * {
+  touch-action: none;
+}
+#rival {
+  position: absolute;
+  top: 9dvh;
+  right: 7vw;
+  width: clamp(80px, 18vmin, 200px);
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 2px solid #cea464;
+  box-shadow: 0 4px 24px #000b;
+}
+#arrival div {
+  animation: none;
+}
+#arrival b {
+  letter-spacing: 0.07em;
+}
+#player .name strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

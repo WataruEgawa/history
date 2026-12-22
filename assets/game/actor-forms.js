@@ -6,6 +6,7 @@ import {
   BufferGeometry,
   Float32BufferAttribute,
   Uint16BufferAttribute,
+  Uint8BufferAttribute,
   Bone,
   Matrix4,
   Skeleton,
@@ -57,7 +58,7 @@ function cavity(bone, x, y, z) {
     const neck = clamp((y - 0.643) * 8) * clamp(2.5 - abs(x) * 12);
     const flank = dip((y - 0.452) * 3.7) * clamp((abs(x) - 0.105) * 6.5);
     const belt = dip((y - 0.165) * 16);
-    return 1 - 0.48 * neck - 0.42 * flank - 0.2 * belt;
+    return 1 - 0.56 * neck - 0.55 * flank - 0.33 * belt;
   }
   if (bone === 'head') return 1 - 0.35 * clamp((0.052 - y) * 20) * clamp((0.116 - z) * 11);
   if (bone.startsWith('foot')) return 0.49 + 0.51 * clamp((y + 0.124) * 8);
@@ -103,6 +104,7 @@ export function sculpt(sides) {
     indices = [],
     weights = [],
     finishes = [],
+    weather = [],
     joints = [],
     names = new Map();
   function joint(name) {
@@ -111,6 +113,21 @@ export function sculpt(sides) {
   }
   function vertex(bone, c, mat, x, y, z, shade = 1) {
     position.push(x, y, z);
+    // Worn cuffs and splashes follow the garment rather than world height.
+    // Store the two cloak coordinates, cut and dust in four normalized bytes.
+    const name = Array.isArray(bone) ? bone[0] : bone;
+    const ground = name.startsWith('foot')
+      ? 0.94 - y
+      : name.startsWith('calf')
+        ? 0.31 - y
+        : name.startsWith('thigh')
+          ? -0.07 - 0.62 * y
+          : name === 'waist' || name.startsWith('hem') || name.startsWith('ankle')
+            ? -0.04 - 0.74 * y
+            : name.startsWith('hand')
+              ? 0.13 - 0.43 * y
+              : 0.04;
+    weather.push(0, 0, 0, Math.round(255 * clamp(ground)));
     const color = colour(c);
     shade *= cavity(bone, x, y, z);
     colors.push(color.r * shade, color.g * shade, color.b * shade);
@@ -159,23 +176,23 @@ export function sculpt(sides) {
         if (robe) {
           // The two stitched bands and the fabric share a common pleat
           // phase so the raised edges remain attached as the hem sways.
-          const phase = pleats * a + sin(3 * a + 0.7) + 0.44 * sin(2.2 * y + 1.2 * a);
+          const phase = pleats * a + sin(3 * a + 0.7) + 0.63 * sin(2.2 * y + a);
           const trough = max(0, -cos(phase));
           wave =
             mat === lamella || (pleats === 8 && mat === braid)
               ? 0.012 * cos(8 * a)
-              : (folds + 0.013) * (0.84 * cos(phase) - 0.44 * trough * trough + 0.23 * sin(2 * phase));
+              : (folds + 0.017) * (0.89 * cos(phase) - 0.51 * trough * trough + 0.24 * sin(2 * phase));
           rise = 0.012 * sin(3 * a + 0.36) + 0.004 * cos(phase);
-          tint = 1 - 0.28 * trough * trough;
+          tint = 1 - 0.35 * trough * trough;
         } else if (tailored) {
           const turn = a * mirrored;
           const lengthwise = cos(pleats * turn + 0.79 * sin(y * 6.2) + 0.53 * sin(3 * turn - 2.2 * y));
           const tuck = cos(y * 47 + 3.5 * sin(2 * turn + 3 * y) + 0.88 * sin(5 * turn));
           const valley = max(0, -lengthwise);
           wave = folds * (lengthwise - 0.51 * valley * valley);
-          crimp = taper * (0.038 * tuck + 0.031 * sin(3 * turn + 22 * y) + 0.025 * cos(6 * turn - 17 * y));
+          crimp = taper * (0.052 * tuck + 0.036 * sin(3 * turn + 22 * y) + 0.025 * cos(6 * turn - 17 * y));
           rise = taper * (0.016 * sin(3 * turn + 8 * y) + 0.005 * tuck);
-          tint = 1 - 0.27 * valley * valley * (0.5 + 0.5 * taper);
+          tint = 1 - 0.37 * valley * valley * (0.5 + 0.5 * taper) - 0.136 * max(0, -tuck);
         } else if (anatomy) {
           const muscle = bone.startsWith('calf') ? -front : front;
           crimp = taper * (0.072 * muscle + 0.032 * cos(3 * a + 6 * y));
@@ -258,7 +275,7 @@ export function sculpt(sides) {
   }
   const rest = [],
     scarfUV = [];
-  function sheet(bone, c, mat, rows, axis = 2, step = 0.2) {
+  function sheet(bone, c, mat, rows, axis = 2, step = 0.2, embroidered = false) {
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i],
         start = position.length / 3;
@@ -269,13 +286,23 @@ export function sculpt(sides) {
           if (axis === 2) scarfUV.push([position.length / 3, -arc]);
         }
         vertex(Array.isArray(bone) ? bone[i] : bone, c, mat, ...p);
+        if (embroidered) {
+          // The dense base sheet and trim use the same bones. Only the base
+          // needs the emblem; give it coordinates independent of folds.
+          const j = position.length / 3 - start - 1;
+          const u = i / (rows.length - 1);
+          weather[weather.length - 4] = Math.round((255 * j) / (row.length - 1));
+          weather[weather.length - 3] = Math.round(255 * u);
+          weather[weather.length - 2] = axis === 2 ? 128 : 255;
+          weather[weather.length - 1] = Math.round((axis === 2 ? 29 : 102) * u * u);
+        }
       }
       if (i) connect(start - row.length, row.length, false);
     }
   }
   // Smooth a drape in motion using a quadratic B-spline on three adjacent
   // cloth joints. Two of the four skinning weights share the middle bone.
-  function train(bones, c, mat, rows, axis = 1) {
+  function train(bones, c, mat, rows, axis = 1, embroidered = false) {
     const chain = [],
       folds = [];
     const last = bones.length - 1;
@@ -297,7 +324,7 @@ export function sculpt(sides) {
         );
       }
     }
-    sheet(chain, c, mat, folds, axis, 0.2 / 3);
+    sheet(chain, c, mat, folds, axis, 0.2 / 3, embroidered);
   }
   function build(scene, kind, limit) {
     const stride = names.size,
@@ -333,6 +360,9 @@ export function sculpt(sides) {
     for (const [index, v] of scarfUV) uv[2 * index + 1] = v;
     attribute('uv', uv, 2);
     attribute('surface', finishes, 4);
+    const wear = new Uint8BufferAttribute(limit * weather.length, 4, true);
+    for (let i = 0; i < limit; i++) wear.array.set(weather, i * weather.length);
+    geometry.setAttribute('wear', wear);
     attribute('skinIndex', joints, 4, stride);
     attribute('skinWeight', weights, 4);
     const index = new Uint16BufferAttribute(limit * indices.length, 1);
@@ -356,7 +386,8 @@ export function sculpt(sides) {
     }
     const flashes = new Float32Array(24);
     const tone = new Float32Array(24);
-    const mesh = new SkinnedMesh(geometry, surface(scene, flashes, tone, stride));
+    const expression = new Float32Array(24);
+    const mesh = new SkinnedMesh(geometry, surface(scene, flashes, tone, stride, expression));
     mesh.name = 'Warriors · ' + kind;
     mesh.frustumCulled = false;
     mesh.castShadow = true;
@@ -366,6 +397,7 @@ export function sculpt(sides) {
     return {
       rigs,
       flashes,
+      expression,
       tone,
       mesh,
       count: 0,

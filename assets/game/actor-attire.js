@@ -555,8 +555,8 @@ function upperBody(shape, p, n) {
     [
       [0.61, 0.131, 0.113],
       [0.716, 0.093, 0.094],
-      [0.785, 0.081, 0.082],
-      [0.901, 0.073, 0.072],
+      [0.785, 0.073, 0.078, 0, 0, 0.65],
+      [0.901, 0.069, 0.067, 0, 0, 0.46],
     ],
     n,
   );
@@ -936,6 +936,104 @@ function luggage(shape, p, n) {
   }
 }
 
+// Woven bindings and small travel fittings are attached to the layer
+// they actually cross. Cuffs flex with the forearm and the double knot is
+// anchored at the back of the moving sash. Leave the long veils unbound.
+function bindings(shape, p) {
+  const { loft, cord, oval } = shape;
+  const chest = 'chest',
+    soft = p.female || p.robe || p.hakama;
+  const band = soft ? p.sash : hide;
+  for (const side of sides) {
+    const wrist = 'hand' + side;
+    const radius = p.robe ? 0.118 : 0.088;
+    if (!p.hakama) {
+      loft(
+        wrist,
+        band,
+        soft ? damask : leather,
+        [
+          [-0.286, radius - 0.004, radius - 0.005, 0, 0, 0.41],
+          [-0.264, radius + 0.004, radius + 0.004],
+          [-0.188, radius + 0.01, radius + 0.009],
+          [-0.159, radius + 0.004, radius + 0.004, 0, 0, 0.7],
+        ],
+        14,
+      );
+      for (let j = 0; j < 2; j++) {
+        const path = [];
+        for (let i = 0; i <= 16; i++) {
+          const t = i / 16,
+            a = 2 * PI * t;
+          const r = radius + 0.005 + j * 0.005;
+          path.push([r * cos(a), -0.26 + 0.075 * j + 0.02 * sin(2 * a + j), r * sin(a), 0.0054]);
+        }
+        cord(wrist, p.trim, braid, path, 4);
+      }
+      oval(wrist, p.trim, gold, (radius + 0.008) * side, -0.219, 0, 0.013, 0.023, 0.019, 8);
+    }
+    const edge = [];
+    for (let j = 0; j <= 16; j++) {
+      const a = (PI * j) / 16;
+      edge.push([side * 0.248 * sin(a), 0.136 - 0.019 * cos(a) + 0.007 * sin(a * 5), 0.183 * cos(a), 0.01]);
+    }
+    cord(chest, p.trim, braid, edge, 5);
+  }
+  const offset = p.bag === 'water' ? -0.123 : p.bag === 'folio' ? 0.116 : 0.019;
+  const z = offset === 0.019 ? -0.201 : -0.181;
+  for (const s of sides) {
+    const tail = [
+      [offset, 0.131, z, 0.021],
+      [offset + s * 0.068, 0.161, z - 0.007, 0.022],
+      [offset + s * 0.086, 0.12, z - 0.015, 0.019],
+      [offset + s * 0.019, 0.107, z - 0.033, 0.021],
+      [offset + s * 0.053, 0.056, z - 0.045, 0.016],
+      [offset + s * 0.093, -0.006, z - 0.074, 0.014],
+      [offset + s * 0.15, -0.079 + 0.022 * s, z - 0.125, 0.006],
+    ];
+    cord(chest, p.sash, damask, tail, 6);
+    cord(
+      chest,
+      p.trim,
+      braid,
+      tail.map(([x, y, z, r]) => [x, y, z - r, 0.0039]),
+      4,
+    );
+  }
+  oval(chest, p.trim, gold, offset, 0.12, z - 0.045, 0.043, 0.039, 0.019, 10, 4);
+  oval(chest, band, leather, offset, 0.12, z - 0.061, 0.031, 0.028, 0.01, 9, 3);
+  if (p.wrap === mantle || p.wrap === shoulder) return;
+  // Follow the shoulder with a stitched, edge-bound back panel. Ties sit
+  // beyond the outermost point of the coat, alongside the bag's straps.
+  const yoke = [
+    [0.706, 0.115, 0.097, 0.073],
+    [0.654, 0.244, 0.152, 0.096],
+    [0.589, 0.265, 0.181, 0.099],
+    [0.532, 0.173, 0.19, 0.149],
+    [0.489, 0.062, 0.199, 0.19],
+    [0.467, 0.003, 0.198, 0.198],
+  ];
+  for (const s of sides) {
+    const rows = yoke.map(([y, w, d, r]) => [
+      [s * w, y, -r, 0.82],
+      [s * w * 0.5, y, -0.88 * d - 0.12 * r, 1],
+      [0, y, -d, 0.93],
+    ]);
+    shape.sheet(chest, band, soft ? damask : leather, rows);
+    cord(
+      chest,
+      p.trim,
+      braid,
+      rows.map(([q]) => [q[0], q[1], q[2] - 0.004, 0.007]),
+      5,
+    );
+    oval(chest, p.trim, gold, s * 0.135, 0.574, -0.181, 0.016, 0.016, 0.01, 7);
+  }
+  oval(chest, p.trim, gold, 0, 0.557, -0.197, 0.047, 0.047, 0.009, 12, 4);
+  oval(chest, p.coat, silk, 0, 0.557, -0.207, 0.034, 0.034, 0.007, 10, 4);
+  oval(chest, p.trim, gold, 0, 0.557, -0.214, 0.016, 0.016, 0.006, 8, 3);
+}
+
 function cape(shape, p, ally) {
   if (!p.wrap) return null;
   const full = p.wrap === mantle;
@@ -972,6 +1070,7 @@ export function dress(scene, kind, id) {
     arms(shape, p, n, s, ally);
   }
   luggage(shape, p, n);
+  if (!ally) bindings(shape, p);
   const capeLength = cape(shape, p, ally);
   return {
     ...shape.build(scene, kind, ally ? 2 : 1),

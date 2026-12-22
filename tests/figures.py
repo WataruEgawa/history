@@ -32,14 +32,12 @@ def verify(browser, w, h):
         page.goto(URL)
         press("#people")
         tiles = page.locator(".fromCast")
-        expect(tiles).to_have_count(25)
-        assert tiles.locator("img").evaluate_all(
-            """async imgs => {
+        expect(tiles).to_have_count(118)
+        assert tiles.locator("img").evaluate_all("""async imgs => {
                 for (const img of imgs) img.loading = 'eager';
                 await Promise.all(imgs.map(img => img.decode()));
-                return new Set(imgs.map(img => img.src)).size === 25;
-            }"""
-        )
+                return new Set(imgs.map(img => img.src)).size === 118;
+            }""")
         check_layout()
         search = page.get_by_role("searchbox", name="人物を検索")
         search.fill("1582")
@@ -58,7 +56,7 @@ def verify(browser, w, h):
         expect(page.locator("#fromBiography")).to_have_text("地図で歴史をたどる")
         press("#fromBiography")
         expect(page.locator("#dialog")).to_be_hidden()
-        expect(page).to_have_url(URL + "#jp-kamakura")
+        expect(page).to_have_url(URL + "#jp-letter")
         expect(page.locator('.steps [data-chapter="0"]')).to_have_attribute(
             "aria-pressed", "true"
         )
@@ -66,7 +64,7 @@ def verify(browser, w, h):
         press("button.enlist")
         expect(page).to_have_url(URL + "#jp-bunei")
         press("#chapterPeople")
-        expect(page.locator(".person-profile")).to_have_count(5)
+        expect(page.locator(".person-profile")).to_have_count(6)
         expect(page.locator("#content")).to_contain_text("博多の御家人")
         expect(page.locator("#content")).to_contain_text("菊池武房")
         assert page.locator('.people-sources a[href^="https://"]').count() >= 3
@@ -77,7 +75,7 @@ def verify(browser, w, h):
         expect(tiles.filter(has_text="明智光秀")).to_be_focused()
         press('.fromCast:has-text("明智光秀")')
         press("#fromBiography")
-        expect(page).to_have_url(URL + "#jp-heian")
+        expect(page).to_have_url(URL + "#jp-takamatsu")
         press("button.enlist")
         press("#chapterPeople")
         expect(page.locator(".person-profile")).to_have_count(6)

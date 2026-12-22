@@ -1,4 +1,5 @@
 import { makeRibbons } from './ribbons.js';
+import { makeImpact, particleMask } from './effects-impact.js';
 const { sin, cos, PI, min, max } = Math;
 const turn = 2 * PI;
 const clamp = (v) => min(1, max(0, v));
@@ -49,10 +50,12 @@ const ground = {
 
 // Two reusable vertex streams: a normal-blended silhouette for dark effects
 // and an additive layer for energy. Both depth-test against the characters.
-function stream(T, scene, additive, capacity) {
+function stream(T, scene, additive, capacity, right, up) {
   const geometry = new T.BufferGeometry();
   const positions = new T.BufferAttribute(new Float32Array(capacity * 3), 3);
   const colors = new T.BufferAttribute(new Float32Array(capacity * 4), 4);
+  const uv = new T.BufferAttribute(new Float32Array(capacity * 2), 2);
+  geometry.setAttribute('uv', uv.setUsage(T.DynamicDrawUsage));
   const indices = new T.BufferAttribute(new Uint16Array(capacity * 6), 1);
   geometry.setAttribute('position', positions.setUsage(T.DynamicDrawUsage));
   geometry.setAttribute('color', colors.setUsage(T.DynamicDrawUsage));
@@ -60,6 +63,7 @@ function stream(T, scene, additive, capacity) {
   const mesh = new T.Mesh(
     geometry,
     new T.MeshBasicMaterial({
+      map: particleMask(T, additive),
       vertexColors: true,
       transparent: true,
       depthWrite: false,
@@ -83,7 +87,8 @@ function stream(T, scene, additive, capacity) {
     count += n;
     return count - n;
   }
-  function point(i, x, y, z, c, alpha) {
+  function point(i, x, y, z, c, alpha, u = 0.5, v = 0.5) {
+    uv.setXY(i, u, v);
     positions.setXYZ(i, x, y, z);
     colors.setXYZW(i, c.r, c.g, c.b, alpha);
   }
@@ -96,6 +101,21 @@ function stream(T, scene, additive, capacity) {
     triangle(i, i + 1, i + stride);
     triangle(i + 1, i + stride, i + stride + 1);
   }
+  function puff(x, y, z, w, h, c, alpha, ground = false) {
+    const i = reserve(4);
+    if (i < 0) return;
+    const dx = ground ? w : right.x * w,
+      dy = ground ? 0 : right.y * w,
+      dz = ground ? 0 : right.z * w;
+    const ax = ground ? 0 : up.x * h,
+      ay = ground ? 0 : up.y * h,
+      az = ground ? -h : up.z * h;
+    point(i, x - dx - ax, y - dy - ay, z - dz - az, c, alpha, 0, 0);
+    point(i + 1, x + dx - ax, y + dy - ay, z + dz - az, c, alpha, 1, 0);
+    point(i + 2, x - dx + ax, y - dy + ay, z - dz + az, c, alpha, 0, 1);
+    point(i + 3, x + dx + ax, y + dy + ay, z + dz + az, c, alpha, 1, 1);
+    join(i, 2);
+  }
   function upload(attribute, n) {
     attribute.clearUpdateRanges();
     attribute.addUpdateRange(0, n);
@@ -107,19 +127,22 @@ function stream(T, scene, additive, capacity) {
       geometry.setDrawRange(0, used);
       upload(positions, count * 3);
       upload(colors, count * 4);
+      upload(uv, count * 2);
       upload(indices, used);
     }
     count = used = 0;
   }
-  return { reserve, point, triangle, join, flush };
+  return { reserve, point, triangle, join, puff, flush };
 }
 
-export function makeEffects(T, scene, { lightMode = false } = {}) {
+export function makeEffects(T, scene, { lightMode = false, camera } = {}) {
   const reduce = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
   const sparse = lightMode || reduce;
   const density = reduce ? 0.36 : lightMode ? 0.58 : 1;
-  const ink = stream(T, scene, false, sparse ? 4096 : 8192);
-  const glow = stream(T, scene, true, sparse ? 10240 : 20480);
+  const right = new T.Vector3(1, 0, 0),
+    up = new T.Vector3(0, 1, -0.29).normalize();
+  const ink = stream(T, scene, false, sparse ? 4096 : 8192, right, up);
+  const glow = stream(T, scene, true, sparse ? 10240 : 20480, right, up);
   const [ice, sky, blue, honey, gold, copper, ember, coal, grey, violet, mint] = [
     0xe4f6ff, 0x74c1ed, 0x367ed3, 0xffedbb, 0xffb853, 0xbc683b, 0xff7136, 0x231c29, 0x848798, 0x9a90d9,
     0x3ae5b6,
@@ -227,96 +250,31 @@ export function makeEffects(T, scene, { lightMode = false } = {}) {
     }
   }
 
-  function strike(f, t) {
-    const spin = f.step === 3 || f.type === 'counter';
-    const side = f.step === 2 ? -1 : 1;
-    const head = 1 - (1 - clamp(0.13 + t * 1.52)) ** 2;
-    const tail = clamp(1.25 * t * t - 0.25);
-    const length = spin ? turn : f.motion === 'rush' ? 1.27 : f.motion === 'rise' ? 2.18 : PI;
-    const slices = (spin ? 64 : 38) / (sparse ? 2 : 1);
-    const fade = clamp((1 - t) * 2.42) * (reduce ? 0.45 : 0.76);
-    const hue = spin ? gold : sky;
-    const start = glow.reserve((slices + 1) * 7);
-    if (start < 0) return;
-    for (let j = 0; j <= slices; j++) {
-      const u = j / slices;
-      const p = tail + (head - tail) * u;
-      const a = f.yaw + side * (p - 0.5) * length;
-      const sx = sin(a),
-        sz = cos(a);
-      const r = f.radius * (0.59 + 0.41 * head) - 0.46 * (1 - u) ** 2;
-      const y =
-        f.motion === 'rise'
-          ? 0.19 + 1.82 * p
-          : f.motion === 'pulse'
-            ? 0.23 + 0.57 * (1 - p)
-            : spin
-              ? 1.08 + 0.36 * sin(turn * p)
-              : 1.19 + side * (0.5 - p) * 1.12;
-      const x = f.x + r * sx,
-        z = f.z + r * sz;
-      const taper = Math.sqrt(max(0, sin(PI * u))) * fade;
-      const dx = sx * taper,
-        dz = sz * taper;
-      const bright = fade * clamp((1 - u) * 13) * min(1, u * 2.74);
-      const i = start + j * 7;
-      // A blue veil, a thin moving crest, then a second broken filament.
-      glow.point(i, x - dx * 1.35, y - 0.21, z - dz * 1.35, blue, 0);
-      glow.point(i + 1, x - dx * 0.28, y - 0.09, z - dz * 0.28, blue, bright * 0.36);
-      glow.point(i + 2, x - dx * 0.072, y - 0.031, z - dz * 0.072, hue, bright * 0.79);
-      glow.point(i + 3, x, y, z, spin ? honey : ice, bright);
-      glow.point(i + 4, x + dx * 0.18, y + 0.04, z + dz * 0.18, hue, 0);
-      const d = 0.3 + 0.18 * sin(p * PI);
-      glow.point(i + 5, x - dx * d, y + 0.12, z - dz * d, honey, bright * (0.4 + 0.31 * sin(p * 19)));
-      glow.point(i + 6, x - dx * (d + 0.036), y + 0.147, z - dz * (d + 0.036), hue, bright * 0.09);
-      if (j < slices) {
-        for (let k = 0; k < 4; k++) glow.join(i + k, 7);
-        glow.join(i + 5, 7);
-      }
-      if (j === slices - 2) star(x, y, z, 0.48 * fade, spin ? honey : ice, fade);
-    }
-    if (spin) ring(glow, f, f.radius * head, 0.13, 0.09, sky, fade * 0.44);
-  }
+  // Stable seeds keep each particle on a continuous flight path.
+  const random = Float32Array.from({ length: 256 }, () => Math.random());
+  const { impact, strike, art, scuff } = makeImpact({
+    ink,
+    glow,
+    ray,
+    up,
+    right,
+    random,
+    density,
+    sparse,
+    reduce,
+    ice,
+    sky,
+    gold,
+    honey,
+    ember,
+    coal,
+    violet,
+    mint,
+    dust,
+    fleck,
+  });
 
-  // The wake stretches only between the take-off and the actual landing.
-  // This also keeps it inside the arena when a roll is constrained at a wall.
-  function art(f, t, hero) {
-    const pre = f.length - f.life;
-    if (!f.landed && hero && f.kind === 'hero' && f.delay) {
-      if (!hero.skill && pre < f.delay) {
-        f.life = 0;
-        return;
-      }
-      f.x = hero.x;
-      f.z = hero.z;
-    }
-    const cast = f.motion === 'cast';
-    const spin = f.motion === 'spin';
-    const hue = cast ? violet : spin ? gold : f.motion === 'rush' ? mint : sky;
-    if (pre < f.delay) {
-      ring(glow, f, 0.93 * (1 - pre / f.delay) + 0.26, 0.13, 0.16 + pre * 2, hue, 0.68);
-      return;
-    }
-    f.landed = true;
-    const v = clamp((pre - f.delay) / max(0.01, f.length - f.delay));
-    const r = f.radius * (cast ? 1 - v ** 1.65 : 1 - (1 - v) ** 4);
-    const intensity = (1 - v) * (reduce ? 0.52 : 1);
-    ring(glow, f, r, 0.27, 0.14, hue, 0.75 * intensity);
-    ring(glow, f, r * 0.91, 0.072, 0.11, ice, intensity);
-    if (!sparse) dial(f, f.radius, spin ? v * 1.8 : -v * 0.67, intensity * 0.45, spin ? 8 : 12);
-    const n = sparse ? 8 : 18;
-    for (let i = 0; i < n; i++) {
-      const a = (i * turn) / n + f.yaw + (spin ? 2.5 * v : 0);
-      const x = f.x + r * sin(a),
-        z = f.z + r * cos(a);
-      const y =
-        0.21 + (1 + sin(i * 5.7) * 0.44) * (cast ? 2.4 * v : spin ? 0.74 + 0.64 * sin(a * 2) : 1.12 * v);
-      if (spin) ray(glow, x, y, z, cos(a) * 0.8, 0.12, -sin(a) * 0.8, 0, 0.09, 0, hue, intensity * 0.9);
-      else ray(glow, x, y, z, 0, 0.24 + y * 0.46, 0, 0.13, 0, 0, hue, intensity * 0.77);
-      if (i % 3 === 0) star(x, y, z, 0.26, honey, intensity);
-    }
-  }
-
+  // Keep the wake inside the arena even when a wall stops a roll early.
   function dash(f, t, hero) {
     const age = t * f.length;
     if (!f.landed) {
@@ -338,6 +296,8 @@ export function makeEffects(T, scene, { lightMode = false } = {}) {
       dz = f.tz - f.z;
     const distance = Math.hypot(dx, dz);
     if (distance < 0.05) return;
+    scuff(f, t, lift, wind);
+    if (reduce) return;
     const sx = dx / distance,
       sz = dz / distance;
     const n = sparse ? 10 : 18;
@@ -354,11 +314,11 @@ export function makeEffects(T, scene, { lightMode = false } = {}) {
         const x = f.x + dx * p + sz * offset;
         const z = f.z + dz * p - sx * offset;
         const y = 0.16 + arc * (side === -1 ? 0.52 : 0.29) + 0.24 * t;
-        const w = 0.34 * sin(u * PI);
+        const w = 0.18 * sin(u * PI);
         const a = fade * clamp(u * 2) * clamp(4 * (1 - u));
         const j = start + i * 3;
         glow.point(j, x - sz * w, y - w * 0.64, z + sx * w, blue, 0);
-        glow.point(j + 1, x, y, z, side === -1 ? sky : honey, a * 0.68);
+        glow.point(j + 1, x, y, z, side === -1 ? sky : honey, a * 0.38);
         glow.point(j + 2, x + sz * w * 0.37, y + w * 0.3, z - sx * w * 0.37, ice, 0);
         if (i < n) {
           glow.join(j, 3);
@@ -366,7 +326,6 @@ export function makeEffects(T, scene, { lightMode = false } = {}) {
         }
       }
     }
-    grit(f, t, dx, dz, 19);
   }
 
   function perfect(f, t) {
@@ -386,45 +345,7 @@ export function makeEffects(T, scene, { lightMode = false } = {}) {
     }
   }
 
-  // The dial stays close to the caster while an expanding ripple marks the
-  // range of the ultimate skill. No full-screen flashes or solid discs.
-  function burst(f, t) {
-    const r = f.radius * (1 - (1 - t) ** 2);
-    const fade = clamp((1 - t) * 2.7);
-    const n = sparse ? 46 : 80;
-    ring(glow, f, r, 0.83, 0.07, blue, fade * 0.36, n);
-    ring(glow, f, r, 0.139, 0.092, ice, fade * 0.87, n);
-    ring(glow, f, r * 0.91, 0.062, 0.11, gold, fade * 0.86, n);
-    const inner = min(3.04, r * 0.76);
-    dial(f, inner, f.yaw + 0.49 * t, fade, 0);
-    for (let k = 0; k < 12; k++) {
-      const a = (k * turn) / 12 + f.yaw + 0.49 * t;
-      const x = f.x + sin(a) * inner,
-        z = f.z + cos(a) * inner;
-      const h = sin(PI * t) * (k % 3 === 0 ? 1.69 : 0.78);
-      ray(glow, x, h, z, 0, h, 0, 0.19, 0, 0, sky, 0.31 * fade);
-      ray(glow, x, h, z, 0, h, 0, 0.048, 0, 0, k % 3 ? sky : honey, 0.86 * fade);
-    }
-  }
-
-  // Stable seeds keep the same particle on a continuous flight path.
-  const random = Float32Array.from({ length: 256 }, () => Math.random());
-  // The sole's contact point comes from the character's planted foot.
-  function footprint(f, t) {
-    for (let j = 0; j < (sparse ? 2 : 4); j++) {
-      const u = random[(j + f.seed) & 255];
-      const angle = f.yaw + (u - 0.5) * 2.57;
-      const size = (0.15 + t * 0.21) * (0.68 + u * 0.52);
-      const distance = 0.06 + t * (0.18 + 0.24 * u);
-      const x = f.x - sin(angle) * distance + wind * t * t * 0.19;
-      const z = f.z - cos(angle) * distance;
-      const y = 0.044 + t * lift * (0.06 + 0.12 * u);
-      ray(ink, x, y, z, size, 0, 0.11 * size, 0, size * 0.66, 0, dust, 0.34 * (1 - t));
-    }
-  }
-
-  function grit(f, t, dx, dz, n) {
-    const rolling = f.type === 'dash';
+  function grit(f, t, n) {
     const fade = 1 - t * t;
     for (let j = 0; j < n * density; j++) {
       const i = f.seed + j * 3;
@@ -434,13 +355,11 @@ export function makeEffects(T, scene, { lightMode = false } = {}) {
       const angle = f.shape === 'sector' ? f.yaw + (2 * w - 1) * f.arc : j * 2.39996 + f.seed;
       const sx = sin(angle),
         sz = cos(angle);
-      let r = rolling
-        ? 0.26 + t * (0.32 + 0.86 * v)
-        : (0.12 + t * (1.65 - t)) * (0.64 + v) * min(3.68, f.radius);
+      let r = (0.12 + t * (1.65 - t)) * (0.64 + v) * min(3.68, f.radius);
       if (f.shape === 'ring') r = f.inner + (f.radius - f.inner) * (0.4 * t + 0.6 * v);
       if (f.shape === 'sector') r = f.radius * (0.4 * t + 0.6 * v);
-      let x = f.x + dx * w + sx * r + wind * t * t;
-      let z = f.z + dz * w + sz * r;
+      let x = f.x + sx * r + wind * t * t;
+      let z = f.z + sz * r;
       if (f.shape === 'line') {
         // After the hazard fires, scatter only a little local material along
         // the corridor. The warning disappears with the actual hit window.
@@ -451,9 +370,9 @@ export function makeEffects(T, scene, { lightMode = false } = {}) {
       }
       const size = (0.24 + v * 0.52) * (0.42 + t);
       const h = 0.1 + t * (0.32 + u * 0.45) * lift;
-      ray(ink, x, h, z, size, 0, -0.28 * size, 0, size * 0.73, 0, dust, 0.47 * fade);
-      const y = 0.154 + sin(t * PI) * (0.24 + w * lift * (rolling ? 0.78 : 1.51));
-      const d = rolling ? 0.21 : 0.43;
+      ink.puff(x, h, z, size * 1.34, size, dust, 0.59 * fade);
+      const y = 0.154 + sin(t * PI) * (0.24 + w * lift * 1.51);
+      const d = 0.43;
       ray(
         glow,
         x,
@@ -469,50 +388,6 @@ export function makeEffects(T, scene, { lightMode = false } = {}) {
         fade * 0.93,
         fade * 0.08,
       );
-    }
-  }
-
-  function sparks(f, t, n) {
-    const wave = f.type === 'burst';
-    const shatter = f.type === 'break';
-    const power = shatter || f.type === 'counter';
-    const fade = 1 - t * t;
-    for (let j = 0; j < n * density; j++) {
-      const i = f.seed + j * 3;
-      const u = random[i & 255],
-        v = random[(i + 1) & 255],
-        w = random[(i + 2) & 255];
-      const a = j * 2.39996 + f.seed;
-      const sx = sin(a),
-        sz = cos(a);
-      const r = wave
-        ? f.radius * t * (2 - t) * (0.54 + v * 0.46)
-        : (0.11 + t * (2 - t)) * (0.28 + v * (power ? 2.4 : 1.08));
-      const x = f.x + r * sx,
-        z = f.z + r * sz;
-      const y = wave
-        ? 0.13 + sin(t * PI) * (0.44 + v * 2.85)
-        : f.height + t * (u * 3.15 - 0.41) - t * t * 1.27;
-      const d = (0.09 + w * 0.27) * fade;
-      const color = wave && j % 2 ? sky : w < 0.42 ? gold : honey;
-      if (shatter && j % 3 === 1)
-        ray(ink, x, y, z, d * sin(a + 4 * t), d * 0.84, 0, d * 0.44, 0, 0, coal, fade, 0.77 * fade);
-      else
-        ray(
-          glow,
-          x,
-          y,
-          z,
-          sx * d,
-          (wave ? 0.76 : u * 1.43 - t) * d,
-          sz * d,
-          0.032,
-          0.034,
-          0,
-          color,
-          fade,
-          0.16 * fade,
-        );
     }
   }
 
@@ -571,7 +446,7 @@ export function makeEffects(T, scene, { lightMode = false } = {}) {
       const y = 0.068 + p * lift * (0.18 + 0.39 * v);
       const d = (0.15 + v * 0.34) * (0.76 + p) * spread;
       const fade = clamp(p * 7) * (1 - p * p);
-      ray(ink, x, y, z, d, 0, 0.17 * d, 0, d * 0.74, 0, dust, 0.54 * fade);
+      ink.puff(x, y, z, d * 1.38, d, dust, 0.64 * fade);
       if (j % 2 === 0)
         ray(ink, x, 0.06 + sin(PI * p) * v * 0.39, z, 0.036, 0, 0, 0, 0.061, 0, coal, 0.69 * fade);
     }
@@ -703,6 +578,10 @@ export function makeEffects(T, scene, { lightMode = false } = {}) {
     id,
     duration: windup,
     motion,
+    move,
+    dir,
+    value,
+    lift: elevation = 0,
     delay = 0,
     byPlayer,
     shape,
@@ -717,6 +596,10 @@ export function makeEffects(T, scene, { lightMode = false } = {}) {
     cursor = (cursor + 1) % pool.length;
     f.type = type;
     f.motion = motion;
+    f.dir = dir ?? yaw + PI;
+    f.move = move;
+    f.value = value;
+    f.lift = elevation;
     f.delay = delay;
     f.x = f.tx = x;
     f.z = f.tz = z;
@@ -731,15 +614,21 @@ export function makeEffects(T, scene, { lightMode = false } = {}) {
     f.halfWidth = halfWidth ?? 1.55;
     f.item = type === 'pickup' ? item : null;
     f.ward = ward;
-    f.height = kind === 'boss' || type === 'break' ? 2.31 : kind === 'guard' ? 1.68 : 1.24;
+    f.height = elevation + (kind === 'boss' || type === 'break' ? 2.31 : kind === 'guard' ? 1.68 : 1.24);
     f.assist = byPlayer === false;
     f.landed = false;
+    if (type === 'dash') f.travel = f.previous = f.contacts = 0;
     f.life = f.length =
       (type === 'danger' || type === 'skill' || type === 'strike') && windup > 0 ? windup : duration[type];
     f.seed = Math.floor(Math.random() * 256);
   }
 
   function update(dt, game, relic) {
+    // Billboards and streaks follow the camera, including lock-on orbits.
+    if (camera) {
+      right.set(1, 0, 0).applyQuaternion(camera.quaternion);
+      up.set(0, 1, 0).applyQuaternion(camera.quaternion);
+    }
     if (!reduce) ribbons.update(dt, game, relic);
     clock += dt;
     surface(game?.stage?.id);
@@ -749,10 +638,6 @@ export function makeEffects(T, scene, { lightMode = false } = {}) {
     for (const f of pool) {
       if (f.life <= 0) continue;
       f.life -= dt;
-      if (f.type === 'counter' && hero?.counter > 0 && f.length - f.life < 0.21) {
-        f.x = hero.x;
-        f.z = hero.z;
-      }
       if (f.type === 'danger' && f.id && game?.foes) {
         const actor = game.foes.find((a) => a.id === f.id);
         // Interrupted charges must disappear immediately, including on break.
@@ -765,16 +650,17 @@ export function makeEffects(T, scene, { lightMode = false } = {}) {
       }
       if (f.life <= 0) continue;
       const t = clamp(1 - f.life / f.length);
-      const flare = clamp(1 - t * 2.77);
       switch (f.type) {
         case 'stride':
-          footprint(f, t);
+          scuff(f, t, lift, wind);
           break;
         case 'skill':
+        case 'burst':
           art(f, t, hero);
           break;
         case 'strike':
-          strike(f, t);
+        case 'counter':
+          strike(f, t, hero, !reduce && !!relic && !!hero);
           break;
         case 'dash':
           dash(f, t, hero);
@@ -785,31 +671,15 @@ export function makeEffects(T, scene, { lightMode = false } = {}) {
         case 'danger':
           danger(f, t);
           break;
-        case 'burst':
-          burst(f, t);
-          sparks(f, t, 59);
-          break;
         case 'hurt':
-          if (f.ward) {
-            ring(glow, f, 1.09 + t * 0.52, 0.18, 1.17, sky, 1 - t, 32);
-            star(f.x, 1.21, f.z + 0.61, 1.16 * flare, ice, 1 - t);
-          } else grit(f, t, 0, 0, 8);
-          break;
         case 'hit':
-          star(f.x, f.height, f.z + 0.53, (f.assist ? 0.48 : 1.08) * flare, honey, 1 - t);
-          sparks(f, t, f.assist ? 5 : 14);
-          break;
         case 'break':
-        case 'counter':
-          if (f.type === 'counter') strike(f, t);
-          star(f.x, f.height, f.z + 0.78, 1.87 * flare, honey, 1 - t);
-          ring(glow, f, 1 + 2.68 * t, 0.117, f.height - 0.63 * t, honey, (1 - t) * 0.82);
-          sparks(f, t, f.type === 'break' ? 49 : 28);
+          impact(f, t);
           break;
         case 'shock':
         case 'slam':
         case 'evade':
-          grit(f, t, 0, 0, f.type === 'evade' ? 12 : 28);
+          grit(f, t, f.type === 'evade' ? 12 : 28);
           if (f.type !== 'evade' && (!f.shape || f.shape === 'disc')) {
             const r = min(2.71, f.radius) * t * (2 - t);
             ring(ink, f, r, 0.39, 0.083, coal, 0.59 * (1 - t));

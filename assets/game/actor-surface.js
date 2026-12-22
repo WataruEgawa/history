@@ -2,32 +2,42 @@
 // polished surfaces use material tags in the actor's rest-space coordinates.
 import { MeshStandardMaterial, DoubleSide, RepeatWrapping, TextureLoader } from './three.js';
 
-const silks = new WeakMap();
-function swatch(scene) {
+import { strain, complexion, embroidery, patina } from './actor-visuals.js';
+
+const silks = new WeakMap(),
+  skins = new WeakMap();
+function swatch(scene, cache, path) {
   if (typeof document === 'undefined') return null;
-  if (!silks.has(scene)) {
-    const map = new TextureLoader().load(new URL('./brocade.webp', import.meta.url).href);
+  if (!cache.has(scene)) {
+    const map = new TextureLoader().load(path.href);
     map.wrapT = map.wrapS = RepeatWrapping;
     map.anisotropy = 2;
-    silks.set(scene, map);
+    cache.set(scene, map);
   }
-  return silks.get(scene);
+  return cache.get(scene);
 }
 
-export function surface(scene, flashes, tone, stride) {
+export function surface(scene, flashes, tone, stride, expression) {
   const mat = new MeshStandardMaterial({ vertexColors: true, side: DoubleSide });
   // Also expose the sampler to the scene's texture disposal pass.
-  mat.brocade = swatch(scene);
+  mat.brocade = swatch(scene, silks, new URL('./brocade.webp', import.meta.url));
+  mat.complexion = swatch(scene, skins, new URL('./complexion.webp', import.meta.url));
   mat.onBeforeCompile = (shader) => {
+    shader.uniforms.expression = { value: expression };
+    shader.uniforms.skinTile = { value: mat.complexion };
     shader.uniforms.flash = { value: flashes };
     shader.uniforms.stride = { value: stride };
     shader.uniforms.tone = { value: tone };
     shader.uniforms.brocadeTile = { value: mat.brocade };
     shader.vertexShader =
       `attribute vec4 surface;
+      attribute vec4 wear;
+      uniform float expression[24];
       varying vec4 vFinish;
       varying vec4 vWeave;
       varying float vDye;
+      varying float vEffort;
+      varying vec4 vWear;
       uniform float flash[24];
       uniform float tone[24];
       uniform int stride;
@@ -39,17 +49,21 @@ export function surface(scene, flashes, tone, stride) {
         vFinish=vec4(surface.xyz,flash[unitIndex]);
         vWeave=vec4(uv,position.z,surface.w);
         vDye=tone[unitIndex];
-        if(abs(surface.w+4.)<.4) {
-          float chin=1.-smoothstep(.042,.114,position.y);
-          transformed.x*=1.+vDye*.46*chin;
-          transformed.y-=vDye*.018*chin;
-        }`,
+        vWear=wear;
+        ${strain}`,
       );
     shader.fragmentShader =
       `varying vec4 vFinish;
       varying vec4 vWeave;
       varying float vDye;
+      varying float vEffort;
+      varying vec4 vWear;
       uniform sampler2D brocadeTile;
+      uniform sampler2D skinTile;
+      float spot(vec2 p,vec2 center,vec2 radius) {
+        vec2 d=(p-center)/radius;
+        return exp(-dot(d,d));
+      }
 
       float speckle(vec3 p) {
         p=fract(floor(p)*vec3(.1031,.11369,.13787));
@@ -83,73 +97,46 @@ export function surface(scene, flashes, tone, stride) {
     if (eye) {
       // The iris is painted onto the same curved surface as the sclera.
       // Its upper part disappears under the lid instead of sitting on top.
-      vec2 delta=vec2(abs(rest.x)-.0515,rest.y-.142);
+      vec2 delta=vec2(abs(rest.x)-.0492,rest.y-.1418);
       float radius=length(delta), aa=max(.0005,footprint*.43);
       float fibers=sin(21.*atan(delta.y,delta.x+.00001)+4.*sin(732.*delta.y));
-      vec3 iris=vec3(.108,.049,.018)*(.9+.2*fibers-41.*delta.y);
+      vec3 iris=vec3(.084,.037,.017)*(.9+.2*fibers-41.*delta.y);
       iris*=.26+.74*(1.-smoothstep(.006,.0093,radius));
       iris=mix(vec3(.005,.004,.006),iris,smoothstep(.004,.004+aa,radius));
-      diffuseColor.rgb=mix(iris,diffuseColor.rgb,smoothstep(.009,.009+aa,radius));
-      vec2 glint=vec2(rest.x-(sign(rest.x)*.0515-.0032),rest.y-.1446);
+      diffuseColor.rgb=mix(iris,diffuseColor.rgb*.71,smoothstep(.0094,.0094+aa,radius));
+      vec2 glint=vec2(rest.x-(sign(rest.x)*.0492-.0032),rest.y-.1446);
       diffuseColor.rgb+=vec3(.96,.86,.74)*(1.-smoothstep(.001,.002+aa*.21,length(glint)))*visibility;
     }
     if (tress) {
-      float lock=clothUV.x+.006*sin(rest.y*22.+rest.z*41.);
-      float strands=sin(lock*617.)*.32+sin(lock*323.)*.35+sin(lock*91.)*.33;
-      relief=.19*strands;
-      diffuseColor.rgb*=.88+.44*strands*visibility;
+      float lock=clothUV.x+.016*sin(rest.y*17.+rest.z*14.)+.002*sin(rest.x*91.);
+      float strands=sin(lock*1227.)*.38+sin(lock*523.)*.35+sin(lock*148.)*.27;
+      relief=.092*strands;
+      diffuseColor.rgb*=.96+.98*strands*visibility;
       roughnessFactor+=.072+.08*strands*visibility;
     }
-    if (flesh) {
-      // Warm edges at the ear, nose and lips. A cooler lower jaw is
-      // modulated by the individual, not painted over the entire head.
-      diffuseColor.rgb*=vec3(1.012,.96,.93);
-      if (faceSkin) {
-        vec2 cheek=(vec2(abs(rest.x),rest.y)-vec2(.069,.103))*vec2(29.,35.);
-        float blush=exp(-dot(cheek,cheek))*smoothstep(.025,.086,rest.z);
-        float jaw=(1.-smoothstep(.052,.086+grain*.009,rest.y))*smoothstep(-.01,.09,rest.z);
-        float brow=(1.-smoothstep(.015,.057,abs(rest.y-.141)))*smoothstep(.06,.11,rest.z);
-        diffuseColor.rgb*=1.+blush*vec3(.105,-.12,-.075)-brow*vec3(.09,.13,.12);
-        diffuseColor.rgb*=1.-jaw*(.59+vDye*1.8)*vec3(.29,.18,.08);
-        // Tint along the sculpted lip and nostril contours. The line
-        // softens with distance to keep distant faces from shimmering.
-        float lat=abs(rest.x);
-        float mouthY=.0556-.0014*exp(-pow(abs(lat-.017)/.011,2.))+.0007*sin(rest.x*42.);
-        float dy=rest.y-mouthY;
-        float front=smoothstep(.065,.105,rest.z);
-        float span=(1.-smoothstep(.024,.037,lat))*front;
-        float separation=(1.-smoothstep(.0005,.0019+footprint*.33,abs(dy)))*span;
-        float arch=.0015*exp(-pow(abs(lat-.009)/.006,2.));
-        float lip=(1.-smoothstep(.004,.009+arch,abs(dy)))*span;
-        vec2 naris=(vec2(lat,rest.y)-vec2(.012,.092))/vec2(.0058,.0025);
-        float nose=(1.-smoothstep(.46,1.15+footprint*27.,length(naris)))*front;
-        diffuseColor.rgb*=1.-lip*vec3(.083,.42,.34)-separation*vec3(.69,.48,.54);
-        diffuseColor.rgb*=1.-nose*vec3(.76,.85,.85);
-        roughnessFactor-=.045*blush+.11*lip;
-
-        diffuseColor.rgb*=1.+.035*grain*jaw;
-      }
-    }
+    ${complexion}
     if (woven) {
       // Compressive folds curl around arms and knees. The broad component
       // still reads at play distance; the actual weave fades below a pixel.
-      float bend=sin(18.*rest.x+14.*rest.z+7.*rest.y);
-      float warp=42.*rest.y+16.*rest.z+2.08*bend+sin(29.*rest.x-6.*rest.y);
-      float trough=1.-smoothstep(.0,.97,abs(sin(warp*.72)));
-      float crimp=sin(warp*1.91+.8*bend);
+      float fall=clothUV.x+.043*sin(6.*rest.y+rest.z*11.);
+      float tension=sin(27.*fall+3.*rest.y);
+      float gather=sin(51.*rest.y+14.*rest.z+9.*fall+1.7*tension);
+      float bias=sin(23.*rest.y-18.*fall);
+      float tuck=sin(43.*fall+14.*rest.z+1.6*bias+.6*gather);
+      float valley=1.-smoothstep(.0,.85,abs(tuck-.22));
       float gathers=smoothstep(.02,.13,abs(rest.x)+abs(rest.z));
-      float fold=.23*crimp-.66*trough+.113;
+      float fold=(.092-.56*valley)*(.63+.36*bias)+.16*tension+.24*gather*(.5+.5*tuck);
       float fiber=sin(clothUV.y*533.+2.*sin(122.*clothUV.x))*sin(clothUV.x*365.);
       float wovenLight=texture2D(brocadeTile,clothUV*1.76).r;
       thread=smoothstep(.27,.63,wovenLight);
-      float detail=motif>8.5?1.:motif<.5?.21:.16;
-      diffuseColor.rgb*=1.+fold*.23*gathers+.055*fiber*visibility+detail*(wovenLight-.33)*.85;
+      float detail=motif>8.5?.81:motif<.5?.27:.16;
+      diffuseColor.rgb*=1.+fold*.33*gathers+.055*fiber*visibility+detail*(wovenLight-.33)*.85;
       if(motif>8.5) {
-        diffuseColor.rgb+=vec3(.143,.086,.029)*thread;
+        diffuseColor.rgb+=vec3(.089,.044,.016)*thread;
         metalnessFactor+=.21*thread;
       }
       roughnessFactor-=thread*.21*detail;
-      relief+=gathers*fold*1.03+.074*fiber*visibility+detail*(wovenLight-.3)*.54;
+      relief+=gathers*fold*.87+.074*fiber*visibility+detail*(wovenLight-.3)*.54;
     }
     if(motif>.5 && motif<8.5) {
       vec2 cellUV=clothUV*vec2(4.,4.);
@@ -176,8 +163,15 @@ export function surface(scene, flashes, tone, stride) {
         float petal=length(phase)-.109-.033*cos(6.*atan(phase.y,phase.x+.00001));
         textile=mix(textile,vec3(.64,.35,.06),.87*(1.-smoothstep(.017,.023+line,abs(petal))));
       } else if (motif<6.5) {
-        float flake=fract(cellUV.y*3.+edge.x*1.37);
-        textile*=.57+.65*smoothstep(0.,.43,flake);
+        vec2 tiles=cellUV*vec2(2.65,4.);
+        tiles.x+=.5*mod(floor(tiles.y),2.);
+        vec2 q=fract(tiles)-.5;
+        float edgeScale=length(vec2(q.x,min(q.y,.0)*.91));
+        float plate=1.-smoothstep(.404,.536,edgeScale);
+        float shine=1.-smoothstep(.016,.083,abs(edgeScale-.39));
+        textile*=.27+plate*(.69-.36*q.y)+.47*shine;
+        relief+=.43*plate*fade;
+        roughnessFactor-=.074*shine*fade;
       } else if (motif<7.5) {
         vec2 metal=cellUV*vec2(11.,14.);
         metal.x+=.5*mod(floor(metal.y),2.);
@@ -202,26 +196,24 @@ export function surface(scene, flashes, tone, stride) {
       float panel=abs(fract(theta*8.)-.5);
       float tie=abs(fract(theta*13.)-.5);
       float knot=abs(fract(21.*rest.y+tie*.71)-.5);
+      float ridge=fract(rest.y*14.-.018*sin(theta*50.));
+      float overlap=(1.-smoothstep(.014,.175,ridge));
+      float crest=1.-smoothstep(.061,.224,abs(ridge-.79));
       float seam=1.-smoothstep(.012,.086,groove);
-      float thread=(1.-smoothstep(.057,.106,tie))*(1.-smoothstep(.18,.43,knot));
+      float lacing=(1.-smoothstep(.057,.106,tie))*(1.-smoothstep(.18,.43,knot));
       float line=1.-smoothstep(.011,.039,panel);
       float falloff=1.-smoothstep(.022,.064,footprint);
-      float facet=1.+.078*sin(floor(theta*26.)*34.1)-.51*seam-.54*line;
+      float facet=(1.+.133*sin(floor(theta*26.)*34.1)-.51*seam-.39*line)*(1.-.64*overlap+.29*crest);
       diffuseColor.rgb*=mix(1.,facet,falloff);
-      diffuseColor.rgb+=vec3(.262,.063,.021)*thread*falloff;
-      relief+=(thread*.43-.27*seam-.56*line)*falloff;
-      roughnessFactor+=.17*thread+.05*facet;
+      diffuseColor.rgb+=(vec3(.22,.047,.016)*lacing+vec3(.059,.039,.017)*crest)*falloff;
+      relief+=(lacing*.43-.27*seam-.56*line+.42*crest-.64*overlap)*falloff;
+      roughnessFactor+=.17*lacing+.091*overlap-.047*crest;
     }
-    if (hide || metalnessFactor>.2) {
-      float patina=speckle(rest*113.+vDye*27.);
-      float worn=grain*.3+patina*.46;
-      roughnessFactor+=worn*.16*visibility;
-      relief+=worn*(hide?.31:.11);
-      diffuseColor.rgb*=1.+worn*(hide?.44:.23)*visibility;
-    }
+    ${embroidery}
+    ${patina}
     diffuseColor.rgb*=1.+visibility*grain*(woven?.24:.091);
     relief+=(woven?.026:.013)*grain;
-    if(flesh||eye) relief=0.;
+    if(eye) relief=0.;
     roughnessFactor=clamp(roughnessFactor+.044*grain*visibility,.17,1.);
     totalEmissiveRadiance+=vFinish.z*diffuseColor.rgb+max(0.,vFinish.w)*vec3(1.,.58,.22)+max(0.,-vFinish.w)*vec3(.14,.85,1.);
    `,

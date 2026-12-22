@@ -1,7 +1,7 @@
 import { dateLabel, search } from '../../atlas.js';
 import { icon } from '../../icons.js';
 import { army } from './armies.js';
-import { cast } from './cast.js';
+import { historicalCast } from './leaders.js';
 import { dialogue, portrait } from './lines.js';
 import { routes } from './routes.js';
 
@@ -26,7 +26,7 @@ function chapter(route) {
   const sources = new Map([[event.source, event.title]]);
   record.sources.forEach((url, i) => sources.set(url, record.sourceTitles[i]));
   sources.set(enemy.url, enemy.reference);
-  const people = cast(stage).map((person) =>
+  const people = historicalCast(stage).map((person) =>
     profile(person, person.source ? source(person.source, person.label) : ''),
   );
   const characters = [
@@ -34,7 +34,7 @@ function chapter(route) {
     { face: portrait(stage, 'soldier'), role: enemy.name, name: enemy.soldier, bio: enemy.uniform },
     {
       face: portrait(stage, 'boss'),
-      role: 'ボス',
+      role: '精鋭隊長（創作）',
       name: stage.boss,
       bio: '「' + dialogue(stage, record.hero, 3).text + '」',
     },
@@ -57,17 +57,28 @@ function chapter(route) {
 
 export function initPeople({ show, select, dialog }) {
   const content = dialog.querySelector('#content');
-  const entries = routes.flatMap((route) =>
-    cast(route.stage).map((person) => ({
-      route,
-      person,
-      // Use the atlas's kana and date matching, scoped to this person.
-      index: {
-        ...route.event,
-        text: [person.name, person.role, route.stage.title, route.stage.place].join(' '),
-      },
-    })),
-  );
+  const people = new Map();
+  for (const route of routes) {
+    for (const person of historicalCast(route.stage)) {
+      const existing = people.get(person.name);
+      if (existing) {
+        existing.related.push(route);
+        existing.index.text += ' ' + route.event.title + ' ' + dateLabel(route.event);
+        continue;
+      }
+      people.set(person.name, {
+        related: [],
+        route,
+        person,
+        // Use the atlas's kana and date matching, scoped to this person.
+        index: {
+          ...route.event,
+          text: [person.name, person.role, route.stage.title, route.stage.place].join(' '),
+        },
+      });
+    }
+  }
+  const entries = [...people.values()];
   function biography(entry, back) {
     const { person, route } = entry;
     const { event, stage, record } = route;
@@ -76,6 +87,8 @@ export function initPeople({ show, select, dialog }) {
       person.name,
       `<div class="people-page people-reader">
       ${profile({ ...person, name: dateLabel(event) + '　' + stage.title }, link)}
+      <p class="people-note">${portraitNote}　政治指導者など、現地にいなかった人物も含みます。</p>
+      ${entry.related.map((r) => `<button class="row" data-event="${r.event.id}">${dateLabel(r.event)}　${r.event.title}${icon('next')}</button>`).join('')}
       <div class="people-actions">
         <button id="fromBiography">${icon('map')}地図で歴史をたどる</button>
         <button id="returnCast">${icon('prev')}人物一覧に戻る</button>

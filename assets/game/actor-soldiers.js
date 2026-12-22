@@ -3,7 +3,8 @@ import { handOf, sandal, elbowFolds, bootSeams } from './actor-anatomy.js';
 // radial tessellation lets a full formation fit one indexed draw per rank.
 import { sculpt, skin, silk, gold, hairFiber, leather, braid, mail, brocade } from './actor-forms.js';
 import { armies, headwear, insignia } from './actor-armies.js';
-import { faceOf } from './actor-portrait.js';
+import { faceOf, beard } from './actor-portrait.js';
+import { captainColors, dressCaptain } from './actor-captains.js';
 import { robe } from './actor-attire.js';
 
 const sides = [-1, 1];
@@ -11,15 +12,15 @@ const body = 'chest',
   head = 'head',
   hide = 0x503022,
   dark = 0x2e1d1b;
-const cap = { soldier: 20, officer: 3, runner: 3, guard: 2 };
-const scale = { soldier: 0.976, officer: 1.012, runner: 0.948, guard: 1.092 };
+const cap = { soldier: 20, officer: 3, runner: 3, guard: 2, boss: 1 };
+const scale = { soldier: 0.976, officer: 1.012, runner: 0.948, guard: 1.092, boss: 1.18 };
 
 function portrait(shape, p, n, veteran) {
   const { loft, cord, oval } = shape;
   const c = p.skin,
     hair = p.hair;
   const profile = veteran ? [1.12, 1.043, 0.161, 0.035, 0.006] : [1.04, 0.996, 0.163, 0.033, 0.005];
-  faceOf(shape, null, true, c, hair, false, profile);
+  faceOf(shape, null, !p.captain, c, hair, false, p.profile ?? profile);
   loft(
     head,
     hair,
@@ -51,7 +52,7 @@ function portrait(shape, p, n, veteran) {
         );
       }
     }
-    if (!p.coif && p.style !== 'bronze')
+    if (!p.coif && p.style !== 'bronze' && !(p.captain && p.beard))
       cord(
         'whiskers',
         hair,
@@ -64,7 +65,7 @@ function portrait(shape, p, n, veteran) {
         ],
         4,
       );
-    if (p.beard) {
+    if (p.beard && !p.captain) {
       cord(
         'whiskers',
         hair,
@@ -79,7 +80,8 @@ function portrait(shape, p, n, veteran) {
       );
     }
   }
-  if (p.beard)
+  if (p.captain && p.beard) beard(shape, hair, p.beard, false);
+  else if (p.beard)
     loft(
       'whiskers',
       hair,
@@ -93,7 +95,7 @@ function portrait(shape, p, n, veteran) {
       n,
       0.047,
     );
-  headwear(shape, p, n, veteran);
+  if (p.style !== 'kabuto') headwear(shape, p, n, veteran);
 }
 
 function torso(shape, p, n, guard, officer, runner) {
@@ -105,15 +107,15 @@ function torso(shape, p, n, guard, officer, runner) {
     [
       [0.635, 0.149, 0.109],
       [0.718, 0.116, 0.101],
-      [0.781, 0.093, 0.085],
-      [0.894, 0.079, 0.073],
+      [0.781, 0.078, 0.078, 0, 0, 0.68],
+      [0.894, 0.072, 0.068, 0, 0, 0.45],
     ],
     n,
   );
   loft(
     body,
     p.coat,
-    p.material,
+    p.armor ?? p.material,
     [
       [-0.058, 0.243, 0.163],
       [0.074, 0.23, 0.171],
@@ -203,7 +205,7 @@ function torso(shape, p, n, guard, officer, runner) {
         4,
       );
   }
-  if (guard) {
+  if (guard && !p.captain) {
     // Additional officer and guard embellishment is kept off the common
     // foot soldiers so the important opponents read through a crowd.
     for (const s of sides) {
@@ -373,7 +375,7 @@ function arms(shape, p, n, s, veteran, guard) {
     );
   }
   if (!exposed && !p.tassets) elbowFolds(shape, s, p.sleeves, fabric);
-  handOf(shape, s, p.skin, veteran ? 1 : 0);
+  handOf(shape, s, p.skin, p.captain && p.style !== 'kabuto' ? 2 : veteran ? 1 : 0);
 }
 
 function legs(shape, p, n, s, veteran) {
@@ -384,7 +386,7 @@ function legs(shape, p, n, s, veteran) {
   const bare = p.bare;
   const c = bare ? p.skin : p.trousers;
   const fabric = bare ? skin : silk;
-  const puff = p.flared || p.slashed ? 0.031 : 0;
+  const puff = p.flared || p.slashed ? (p.captain ? 0.016 : 0.031) : 0;
   loft(
     thigh,
     c,
@@ -489,12 +491,13 @@ function legs(shape, p, n, s, veteran) {
 }
 
 export function troops(scene, kind, id) {
-  const p = armies[id],
+  const captain = kind === 'boss',
+    p = captain ? captainColors(id, armies[id]) : armies[id],
     officer = kind === 'officer',
-    guard = kind === 'guard',
+    guard = captain || kind === 'guard',
     runner = kind === 'runner';
   const veteran = officer || guard;
-  const n = veteran ? 12 : 8;
+  const n = captain ? 14 : veteran ? 12 : 8;
   const shape = sculpt(n);
   portrait(shape, p, n, veteran);
   torso(shape, p, n, guard, officer, runner);
@@ -502,6 +505,7 @@ export function troops(scene, kind, id) {
     arms(shape, p, n, s, veteran, guard);
     legs(shape, p, n, s, veteran);
   }
+  if (captain) dressCaptain(shape, p, n);
   return {
     ...shape.build(scene, kind, cap[kind]),
     kind,
@@ -509,8 +513,9 @@ export function troops(scene, kind, id) {
     human: true,
     heavy: guard,
     size: scale[kind],
-    width: guard ? 1.071 : runner ? 0.892 : 0.988,
-    shoulder: guard ? 0.319 : 0.301,
+    capeLength: p.capeLength,
+    width: captain ? 1.094 : guard ? 1.071 : runner ? 0.892 : 0.988,
+    shoulder: captain ? 0.326 : guard ? 0.319 : 0.301,
     hem: p.hem,
   };
 }

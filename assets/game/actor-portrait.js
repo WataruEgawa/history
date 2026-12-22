@@ -11,7 +11,7 @@ const shade = (c, v) => new Color(c).multiplyScalar(v).getHex();
 
 // Jaw breadth, cranial width, brow height, nose depth and brow inclination.
 const features = {
-  'jp-honnoji': [1, 1, 0.159, 0.031, 0.008],
+  'jp-honnoji': [1.04, 1, 0.158, 0.034, 0.009],
   'gr-marathon': [1.1, 1, 0.163, 0.036, 0.007],
   'mx-fall': [1.03, 1.05, 0.16, 0.033, 0.007],
   'tn-carthage': [0.92, 1, 0.164, 0.035, 0.006],
@@ -35,7 +35,7 @@ function skull(shape, tone, chin, wide, depth, female, crowd, ally) {
     [0.021, 0.063 * chin, 0.095, 0.027],
     [0.034, 0.079 * chin, 0.096, 0.022],
     [0.05, 0.089 * chin, 0.102, 0.016],
-    [0.072, 0.097 * chin, 0.109, 0.011],
+    [0.072, 0.099 * chin, 0.109, 0.011],
     [0.088, 0.105 * chin, 0.115, 0.006],
     [0.107, 0.113 * wide, 0.12, 0.003],
     [0.124, 0.118 * wide, 0.12, 0.003],
@@ -87,7 +87,9 @@ function skull(shape, tone, chin, wide, depth, female, crowd, ally) {
     for (let i = 0; i <= count; i++) {
       const angle = (2 * PI * i) / count - PI;
       const arc = angle - (ally ? 0.586 : 0.63) * sin(angle);
-      const x = w * sin(arc),
+      // A soft corner at the jaw and a flatter plane at the temples keep
+      // the cheek on a continuous surface in a three-quarter view.
+      const x = w * sin(arc) * (1 + 0.057 * gauss(y - 0.054, 0.047) * abs(sin(arc))),
         lateral = abs(x),
         z = cos(arc);
       const forward = Math.max(0, z);
@@ -110,7 +112,7 @@ function skull(shape, tone, chin, wide, depth, female, crowd, ally) {
       const nose =
         depth * (0.57 * bridge + 0.84 * tip + 0.18 * root + 0.345 * wing - 0.21 * nostril - 0.075 * ala);
       // The mouth corners tuck in, with a shallow bow on the upper lip.
-      const width = female ? 0.031 : 0.035;
+      const width = female ? 0.033 : 0.038;
       const line = 0.0556 - 0.0014 * gauss(lateral - 0.017, 0.011) + 0.0007 * sin(x * 42);
       const corner = mask(width, line, 0.005, 0.005);
       const lips = gauss(lateral, width * 0.76);
@@ -122,30 +124,31 @@ function skull(shape, tone, chin, wide, depth, female, crowd, ally) {
       const beneath = mask(0.0, 0.04, 0.021, 0.0055);
       const mouth = bow + 0.0017 * philtrum - 0.0031 * beneath - 0.0024 * corner;
       const contour =
-        0.0057 * cheek -
-        0.004 * orbit +
-        0.004 * brow -
-        0.0028 * hollow +
-        0.0029 * chinPad -
-        0.0015 * cheekFold;
+        0.0063 * cheek -
+        0.0049 * orbit +
+        0.0049 * brow -
+        0.0039 * hollow +
+        0.0039 * chinPad -
+        0.0021 * cheekFold;
       const ao =
         1 +
         forward *
           (0.036 * cheek -
-            0.32 * orbit -
-            0.09 * hollow -
+            0.46 * orbit -
+            0.13 * hollow -
             0.12 * cheekFold -
-            0.26 * under -
+            0.36 * under -
             0.23 * ala -
             0.31 * nostril -
             0.17 * beneath -
-            0.26 * corner -
+            0.37 * corner -
             0.16 * lips * fold);
       row.push([x, y, c + d * z + forward * (contour + nose + mouth), ao]);
     }
     return row;
   });
-  shape.sheet(h, tone, facial, rows);
+  const pigment = female ? [...facial.slice(0, 3), -3.75] : facial;
+  shape.sheet(h, tone, pigment, rows);
 }
 
 export function faceOf(shape, id, ally, face, hair = ink, female = false, profile) {
@@ -160,9 +163,22 @@ export function faceOf(shape, id, ally, face, hair = ink, female = false, profil
     if (!ally) {
       oval(h, face, skin, 0.123 * s * wide, 0.125, -0.009, 0.019, 0.029, 0.01, nc);
       oval(h, shade(face, 0.47), skin, 0.137 * s * wide, 0.124, -0.006, 0.007, 0.015, 0.008, 6);
+      const rim = [];
+      for (let j = 0; j <= 10; j++) {
+        const a = j * 0.527 - 1.94;
+        rim.push(
+          arc(
+            0.139 * wide + 0.004 * sin(a),
+            0.119 + 0.027 * cos(a),
+            -0.009 + 0.017 * sin(a),
+            0.0037 + 0.0008 * cos(a),
+          ),
+        );
+      }
+      cord(h, face, skin, rim, 5);
     }
     // A small common lid bone closes both eyes. Keep the brows separate.
-    const eyeRise = female ? 0.0077 : 0.0066;
+    const eyeRise = female ? 0.0075 : 0.0064;
     const eye = 'eyes';
     const lidTop = [],
       lidBottom = [],
@@ -171,11 +187,11 @@ export function faceOf(shape, id, ally, face, hair = ink, female = false, profil
     for (let i = 0; i <= segments; i++) {
       const k = i / segments,
         r = sin(k * PI);
-      const x = 0.027 + 0.048 * k,
-        y = 0.141 + (k - 0.5) * slant * 0.48;
-      const z = 0.117 * Math.sqrt(1 - (x / (0.119 * wide)) ** 2) + 0.0035 + 0.0048 * r;
-      lidTop.push(arc(x, y + eyeRise * r, z, 0.00027 + 0.00103 * r));
-      lidBottom.push(arc(x, y - eyeRise * 0.74 * r, z, 0.00025 + 0.00073 * r));
+      const x = 0.029 + 0.044 * k,
+        y = 0.141 + (k - 0.5) * slant * 0.55;
+      const z = 0.117 * Math.sqrt(1 - (x / (0.119 * wide)) ** 2) + 0.0022 + 0.0048 * r;
+      lidTop.push(arc(x, y + eyeRise * r, z, 0.00031 + 0.00127 * r));
+      lidBottom.push(arc(x, y - eyeRise * 0.74 * r, z, 0.00024 + 0.00089 * r));
       rows[0].push(arc(x, y - eyeRise * 0.72 * r, z, 0.78));
       rows[1].push(arc(x, y, z + 0.002 * r, 1));
       rows[2].push(arc(x, y + eyeRise * r, z, 0.36));
@@ -189,37 +205,47 @@ export function faceOf(shape, id, ally, face, hair = ink, female = false, profil
       for (let i = 0; i <= segments; i++) {
         const [x, y, z] = lidTop[i],
           r = sin((i * PI) / segments);
-        upper.push([x, y + 0.004 * r, z - 0.0008 * r, 0.77]);
-        fold.push([x, y + 0.009 * r, z - 0.008 * r, 0.54]);
-        lower.push([x, lidBottom[i][1] - 0.008 * r, z - 0.006 * r, 0.82]);
+        upper.push([x, y + 0.0046 * r, z - 0.0004 * r, 0.59]);
+        fold.push([x, y + 0.009 * r, z - 0.006 * r, 0.28]);
+        lower.push([x, lidBottom[i][1] - 0.008 * r, z - 0.006 * r, 0.62]);
       }
       const edge = (points) => points.map(([x, y, z]) => [x, y, z - 0.001, 0.57]);
       shape.sheet(h, face, skin, [edge(lidTop), upper, fold]);
       shape.sheet(h, face, skin, [lower, edge(lidBottom)]);
+      const line = upper.map(([x, y, z], i) => [x, y, z, 0.00071 * sin((i * PI) / segments)]);
+      cord(h, shade(face, 0.23), skin, line, 3);
+      // Pick up a thin rim of light at the wet inner edge of the lid.
+      cord(
+        eye,
+        shade(face, 1.14),
+        skin,
+        lidBottom.map(([x, y, z], i) => [x, y + 0.0006, z + 0.001, 0.00039 * sin((i * PI) / segments)]),
+        3,
+      );
     }
     cord(eye, shade(hair, 0.72), skin, lidTop, 4);
     cord(eye, shade(face, 0.53), skin, lidBottom, 4);
-    const start = brow + (s > 0 ? 0.0008 : -0.0008);
+    const start = brow - 0.001 + (s > 0 ? 0.0008 : -0.0008);
     const ridge = [
-      arc(0.017, start + 0.002, 0.132, 0.0012),
-      arc(0.028, start + 0.003, 0.131, 0.0035),
-      arc(0.044, start + slant, 0.127, 0.0048, female ? 0.003 : 0.0044),
+      arc(0.016, start + 0.002, 0.132, 0.0007),
+      arc(0.028, start + 0.003, 0.131, 0.0039),
+      arc(0.044, start + slant, 0.127, 0.0046, female ? 0.0026 : 0.0042),
       arc(0.066, start + slant + 0.003, 0.114, 0.0039),
       arc(0.084, start + 0.009, 0.098, 0.0025),
       arc(0.094, start + 0.006, 0.082, 0.0001),
     ];
     cord(h, hair, hairFiber, ridge, 4);
     if (!ally)
-      for (let i = 0; i < 10; i++) {
-        const t = i / 10;
-        const x = 0.021 + 0.058 * t,
-          y = start + 0.001 + slant * sin(2 * t),
-          z = 0.136 - 0.031 * t * t;
+      for (let i = 0; i < 19; i++) {
+        const t = i / 19;
+        const x = 0.018 + 0.065 * t,
+          y = start + 0.0003 + slant * sin(2 * t) + 0.0017 * sin(i * 7.38),
+          z = 0.135 - 0.031 * t * t - 0.004 * t;
         cord(
           h,
           hair,
           hairFiber,
-          [arc(x, y, z, 0.00065), arc(x + 0.009, y + 0.004, z - 0.006 * t, 0.00008)],
+          [arc(x, y, z, 0.00078), arc(x + 0.005 + 0.006 * t, y + 0.008 - 0.005 * t, z - 0.0055 * t, 0.00008)],
           3,
         );
       }
@@ -614,11 +640,17 @@ export function tiedHair(shape, hair, trim, cloth, ally) {
       z = cos(a);
     const brow = Math.max(0, z),
       back = Math.max(0, -z);
-    const height = 0.135 + 0.096 * brow - 0.074 * back + 0.008 * sin(a * 4) - 0.012 * sin(a * 2);
+    const height =
+      0.128 +
+      0.109 * brow -
+      0.076 * back +
+      0.006 * sin(a * 4) -
+      0.009 * sin(a * 2) -
+      0.009 * cos(a * 6) * brow;
     return [
-      [0.121 * x, height, 0.124 * z - 0.006],
-      [0.133 * x, 0.194 + 0.044 * brow - 0.078 * back, 0.139 * z - 0.011],
-      [0.128 * x, 0.258 + 0.016 * brow - 0.048 * back, 0.139 * z - 0.015],
+      [0.119 * x, height, 0.122 * z - 0.006],
+      [0.13 * x, 0.188 + 0.064 * brow - 0.078 * back, 0.139 * z - 0.011],
+      [0.127 * x, 0.258 + 0.022 * brow - 0.048 * back, 0.139 * z - 0.015],
       [0.103 * x, 0.299 + 0.009 * brow - 0.019 * back, 0.12 * z - 0.031],
       [0.073 * x, 0.33, 0.086 * z - 0.053],
       [0.033 * x, 0.348, 0.039 * z - 0.091],
@@ -632,17 +664,17 @@ export function tiedHair(shape, hair, trim, cloth, ally) {
     rows.forEach((p, j) => rings[j].push([...p, j === 0 ? 0.49 : 0.86]));
   }
   sheet(h, hair, hairFiber, rings);
-  const n = ally ? 15 : 29;
+  const n = ally ? 17 : 42;
   for (let i = 0; i < n; i++) {
     const a = (2 * PI * i) / n;
-    const f = 0.9 + 0.26 * sin(i * 15.31);
+    const f = 0.77 + 0.22 * sin(i * 15.31);
     const path = flow(a).map(([x, y, z], j) => [
-      x + 0.005 * sin(i * 7.1 + j),
-      y + (j === 0 ? -0.006 * (1 + sin(i * 1.1)) : 0.003 * sin(i * 4.91 + j)),
-      z + 0.005 * cos(i * 7.1 + j),
-      [0.0004, 0.013, 0.018, 0.016, 0.014, 0.009, 0.002][j] * f,
+      x + 0.004 * sin(i * 7.1 + j) + 0.015 * sin(j * 0.78) * cos(a),
+      y + (j === 0 ? -0.001 * (1 + sin(i * 1.1)) : 0.003 * sin(i * 4.91 + j)),
+      z + 0.002 * cos(i * 7.1 + j) - 0.015 * sin(j * 0.78) * sin(a),
+      [0.00015, 0.007, 0.011, 0.011, 0.009, 0.007, 0.002][j] * f,
     ]);
-    lock(h, shade(hair, 1.24 + 0.54 * sin(i * 8.4)), path, ally ? 4 : 6);
+    lock(h, shade(hair, 1.24 + 0.54 * sin(i * 8.4)), path, ally ? 4 : 5);
     if (!ally) {
       cord(
         h,
@@ -652,8 +684,32 @@ export function tiedHair(shape, hair, trim, cloth, ally) {
           x + sin(a) * r,
           y + r * (j / 6),
           z + cos(a) * r,
-          j === 0 ? 0.0001 : 0.0022,
+          j === 0 ? 0.0001 : 0.0013,
         ]),
+        3,
+      );
+    }
+  }
+  // Fine, uneven hairs break the scalp outline without moving the temple
+  // locks into the eyes. The roots sit on the same profile as the cap.
+  if (!ally) {
+    for (let j = -14; j <= 14; j++) {
+      const a = j * 0.075 + 0.019 * sin(j * 8.13);
+      const [root, mid, end] = flow(a);
+      const x = sin(a),
+        z = cos(a);
+      const length = 0.004 + 0.005 * cos(j * 4.31);
+      const tip = [0.119 * x + 0.007 * sin(2.21 * j), root[1] - length, 0.127 * z - 0.003, 0.00009];
+      cord(
+        h,
+        shade(hair, 1.5 + 0.63 * sin(4.6 * j)),
+        hairFiber,
+        [
+          tip,
+          [root[0] + 0.001 * x, root[1] + 0.002, 0.128 * z - 0.005, 0.00065],
+          [mid[0] + 0.004 * x, mid[1], mid[2] + 0.007 * z, 0.0018],
+          [...end, 0.0004],
+        ],
         3,
       );
     }
@@ -662,7 +718,7 @@ export function tiedHair(shape, hair, trim, cloth, ally) {
   for (const s of sides)
     for (let i = 0; i < (ally ? 2 : 6); i++) {
       const w = (i + 1) / 6;
-      const d = s < 0 ? 0.009 : 0;
+      const d = (s < 0 ? 0.004 : 0) + 0.016 * sin(4.4 * i + 1.21 * s);
       lock(
         h,
         shade(hair, 1 + 0.87 * w),
@@ -671,8 +727,8 @@ export function tiedHair(shape, hair, trim, cloth, ally) {
           [s * (0.052 + 0.032 * w), 0.302, 0.078, 0.012],
           [s * (0.072 + 0.024 * w), 0.251, 0.119 - w * 0.025, 0.009],
           [s * (0.077 + 0.034 * w), 0.204 - d, 0.115 - 0.024 * w, 0.005],
-          [s * (0.082 + 0.031 * w), 0.162 - 0.044 * w - d, 0.114 - 0.045 * w, 0.0023],
-          [s * (0.093 + 0.025 * w), 0.144 - 0.069 * w - d, 0.104 - 0.051 * w, 0.0002],
+          [s * (0.079 + 0.039 * w + 0.006 * sin(i * 3.7)), 0.166 - 0.05 * w - d, 0.112 - 0.048 * w, 0.0022],
+          [s * (0.086 + 0.034 * w + 0.007 * sin(i * 4.3)), 0.141 - 0.069 * w - d, 0.1 - 0.057 * w, 0.0002],
         ],
         4,
       );

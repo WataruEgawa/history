@@ -1,3 +1,4 @@
+import { updateTurningPoint } from './turning-points.js';
 import { createOrders, tickOrders } from './field-orders.js';
 import { createFlair, updateFlair, decayFlair } from './flair.js';
 import { report } from './orders.js';
@@ -17,7 +18,7 @@ export const stages = [
     place: '日本・京都',
     year: '1582',
     era: 'AD',
-    boss: '紅蓮の鬼将',
+    boss: '明智軍の侍大将',
     subtitle: '炎に沈む都',
     story: '煙の向こうで子どもの声がする。灯籠に火を移し、門までの道を照らそう。',
     goal: 28,
@@ -30,7 +31,7 @@ export const stages = [
     place: 'ギリシャ・マラトン',
     year: '490',
     era: 'BC',
-    boss: '青銅の巨牛',
+    boss: 'ペルシア軍の精鋭隊長',
     subtitle: '蒼海の防衛線',
     story: '平野の先に故郷がある。丘をたどり、浜に残った仲間のもとへ駆けつけよう。',
     goal: 32,
@@ -43,7 +44,7 @@ export const stages = [
     place: 'メキシコ・テノチティトラン',
     year: '1521',
     era: 'AD',
-    boss: '黒曜の夜獣',
+    boss: 'スペイン隊の先鋒',
     subtitle: '湖上に眠る記憶',
     story: '橋が落ちた今、頼れるのは小舟だ。荷を水路へ運び、都の記憶を託そう。',
     goal: 36,
@@ -203,7 +204,7 @@ export class Battle {
   }
   fx(type, o, extra = {}) {
     updateFlair(this, type, extra);
-    this.send({ type, x: o.x, z: o.z, yaw: o.yaw, id: o.id, kind: o.kind, ...extra });
+    this.send({ type, x: o.x, z: o.z, lift: o.y || 0, yaw: o.yaw, id: o.id, kind: o.kind, ...extra });
   }
   next() {
     this.phase++;
@@ -243,14 +244,15 @@ export class Battle {
     const dmg = player && this.ward ? Math.ceil(value / 4) : value;
     victim.hp = max(0, victim.hp - dmg);
     victim.hit = 1;
+    victim.dir = angle(from, victim);
+    victim.impact = min(1, dmg / 20);
     if (player) {
       this.invulnerable = 0.66;
       this.emergency = 0.58;
       this.wounds++;
       this.linkWindow = 0;
-      this.fx('hurt', victim, { value: dmg, ward: !!this.ward });
+      this.fx('hurt', victim, { dir: victim.dir, value: dmg, ward: !!this.ward });
       if (!this.ward) {
-        victim.dir = angle(from, victim);
         victim.knock = 9;
       }
     } else if (!victim.hp) {
@@ -262,8 +264,11 @@ export class Battle {
     if (f.hp <= 0) return;
     f.hit = 1;
     if (f.broken) dmg = Math.round(dmg * 1.55);
+    else if (this.time < f.wardUntil) dmg = Math.ceil(dmg * 0.65);
     f.hp = max(0, f.hp - dmg);
     f.dir = angle(from, f);
+    f.impact = min(1, dmg / 68);
+    f.reaction = move || 'assist';
     if (f.kind === 'soldier') {
       if (f.ordering) {
         f.ordering = false;
@@ -287,7 +292,7 @@ export class Battle {
         }
       }
     }
-    this.fx('hit', f, { value: dmg, byPlayer, move });
+    this.fx('hit', f, { dir: f.dir, value: dmg, byPlayer, move });
     if (byPlayer) {
       this.combo++;
       this.chain = 2.2;
@@ -334,6 +339,7 @@ export class Battle {
     if (this.finishTime) return;
     for (const f of this.foes) if (f.hp > 0) enemy(this, f, dt);
     field(this, dt);
+    updateTurningPoint(this, dt);
     if (!this.hero.hp) {
       this.result = 'fail';
       return;
@@ -357,7 +363,7 @@ export class Battle {
     collect(this, dt);
     if (!this.phase) advanceMission(this, dt);
     else if (this.phase === 1) objective(this, dt);
-    if (this.boss && !this.rage && this.boss.hp < this.boss.maxHp * 0.5) {
+    if (this.boss?.hp && !this.rage && this.boss.hp < this.boss.maxHp * 0.5) {
       this.rage = true;
       this.boss.cycle = 0;
       this.fx('rage', this.boss);

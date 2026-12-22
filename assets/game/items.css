@@ -1,0 +1,65 @@
+/* Keep the left thumb on movement. The right thumb can pass straight from
+   the action buttons to supplies without reaching across the battlefield. */
+#belt {
+  --slot: clamp(48px, calc(var(--action) * 0.69), 62px);
+  --gutter: clamp(8px, 1.1vmin, 12px);
+  inset: auto var(--right) calc(var(--base) + 1.8 * var(--action) + 12px) auto;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: max(calc(1.86 * var(--action)), calc(3 * var(--slot) + 2 * var(--gutter)));
+  gap: var(--gutter);
+}
+#hud .consumable {
+  width: 100%;
+  min-width: 44px;
+  height: var(--slot);
+  border-radius: 10px 3px;
+  background: linear-gradient(155deg, #283344ee, #070e19e8 75%);
+  line-height: 1;
+}
+#hud .consumable b {
+  top: -5px;
+  right: -4px;
+  min-width: 19px;
+  font-size: 15px;
+  line-height: 18px;
+  border-color: var(--item);
+  background: #080e18;
+}
+#hud .consumable.empty {
+  filter: grayscale(1);
+  opacity: 0.68;
+}
+#hud #belt kbd {
+  top: -25px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 13px;
+  background: #191716;
+  padding: 1px 6px;
+}
+@media (max-height: 460px) {
+  #hud #belt kbd {
+    display: none;
+  }
+}
+
+/* Portrait phones already leave a row below both hands. Keep wide targets
+   there, above the home indicator and away from the moving stick. */
+@media (orientation: portrait) and (max-width: 680px) {
+  #belt {
+    --slot: 48px;
+    --gutter: clamp(10px, 3.2vw, 16px);
+    inset: auto auto max(10px, env(safe-area-inset-bottom)) 50%;
+    transform: translateX(-50%);
+    width: min(84vw, 308px);
+  }
+}
+
+/* On very short landscape displays, use the free space by the stick
+   instead of sitting over the combo count. */
+@media (orientation: landscape) and (max-height: 310px) {
+  #belt {
+    inset: auto auto calc(var(--base) + var(--stick) + 10px) var(--left);
+  }
+}

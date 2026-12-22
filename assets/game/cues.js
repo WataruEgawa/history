@@ -107,31 +107,64 @@ export function playCue(mix, cue, event, t, root, pan = 0, terrain = 'embers') {
       break;
     }
     case 'strike': {
-      // An upward sweep, its reply, then a wider revolving third beat.
-      const finisher = event.step === 3;
-      const direction = event.step === 2 ? 0.3 : -0.3;
-      const length = finisher ? 0.29 : 0.168;
-      air(t, 540, 4500 * vary, length, 0.301, { attack: 0.028, pan: direction });
-      air(t + 0.038, 2740, 390, length * 0.85, 0.265, { attack: 0.023, pan: -direction });
-      tone('sine', t, (finisher ? 212 : 331) * vary, length, finisher ? 0.251 : 0.154, 77, { attack: 0.025 });
-      if (finisher) tone('bell', t + 0.035, base * 8, 0.28, 0.068, base * 10, send);
+      // Place the two sides of the passing rush either side of contact,
+      // using simulation time so a quickened attack has a shorter breath.
+      const finish = event.step === 3;
+      const direction = event.step === 2 ? 0.32 : -0.32;
+      const beat = Math.min(0.58, event.duration || (finish ? 0.43 : 0.31));
+      const contact = beat * (finish ? 0.34 : 0.27);
+      const length = beat * (finish ? 0.74 : 0.6);
+      const rise = event.motion === 'rise';
+      const pitch = event.motion === 'pulse' ? 0.54 : event.motion === 'rush' ? 1.27 : 1;
+      air(t, 540 * pitch, 4500 * vary * pitch, length, 0.298, { attack: contact * 0.49, pan: direction });
+      air(t + contact * 0.61, rise ? 940 : 2890, rise ? 3960 : 390, length * 0.86, 0.265, {
+        attack: contact * 0.36,
+        pan: -direction,
+      });
+      tone('sine', t, (finish ? 211 : 331) * vary, length, finish ? 0.251 : 0.154, 77, {
+        attack: contact * 0.42,
+      });
+      if (finish) tone('bell', t + contact * 0.8, base * 8, 0.28, 0.068, base * 10, send);
       break;
     }
     case 'hit': {
-      const weight = event.byPlayer === false ? 0.45 : event.value >= 50 ? 1.05 : 0.83;
-      tone('sine', t, 245 * vary, 0.246, 0.46 * weight, 54, transient);
-      tone('wood', t + 0.005, 345 * vary, 0.111, 0.268 * weight, 129, localized);
-      air(t, 3430 * vary, 475, 0.14, 0.35 * weight, localized);
-      if (event.byPlayer !== false)
-        tone('bell', t + 0.009, base * 11.91, 0.174, 0.091 * weight, base * 9.94, localized);
+      const assist = event.byPlayer === false;
+      const heavy = event.move === 'finisher' || event.move === 'counter' || event.value >= 50;
+      const hard = event.kind === 'boss' || event.kind === 'guard';
+      const weight = assist ? 0.45 : heavy ? 1 : 0.83;
+      if (heavy && !assist) duck(0.63, 0.118);
+      // A short crack and a deeper body arrive first. A resonant tail
+      // separates the larger figures from the lighter footsoldiers.
+      tone(
+        'sine',
+        t,
+        (heavy ? 186 : 244) * vary,
+        heavy ? 0.33 : 0.218,
+        0.45 * weight,
+        heavy ? 42 : 59,
+        transient,
+      );
+      tone('wood', t + 0.005, (hard ? 508 : 323) * vary, 0.101, 0.251 * weight, hard ? 181 : 132, localized);
+      air(t, (hard ? 4600 : 3470) * vary, 426, heavy ? 0.178 : 0.135, 0.349 * weight, localized);
+      if (!assist) {
+        const f = base * (hard ? 13.81 : 10.97) * vary;
+        tone('bell', t + 0.009, f, hard ? 0.269 : 0.159, 0.091 * weight, f * 0.82, {
+          ...localized,
+          send: hard,
+        });
+        if (heavy) air(t + 0.042, 680, 178, 0.248, 0.178, { pan, attack: 0.012, send: true });
+      }
       break;
     }
-    case 'dash':
+    case 'dash': {
+      const [heel, grit, span] = footsteps[terrain];
       air(t, 5120, 390, 0.326, 0.45, { attack: 0.021 });
       air(t + 0.066, 320, 2000, 0.195, 0.222, { attack: 0.08 });
       tone('sine', t, 156, 0.256, 0.187, 347, { attack: 0.035 });
-      tone('wood', t + 0.236, 133, 0.132, 0.149, 68);
+      tone('wood', t + 0.259, heel * 0.8 * vary, 0.132, 0.149, 68);
+      air(t + 0.243, grit, 530, span * 1.46, 0.143, { attack: 0.039 });
       break;
+    }
     case 'evade':
       air(t, 400, 3000, 0.191, 0.312, { attack: 0.019 });
       tone('pipe', t, base * 1.6, 0.312, 0.128, base * 4);

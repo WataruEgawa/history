@@ -182,6 +182,12 @@ function decorate(chart) {
     Array.from(chart.querySelectorAll('#land path'), (path) => path.getAttribute('d')).join(''),
   );
   chart.querySelector('use:last-of-type').replaceWith(plate);
+  chart
+    .querySelector('defs')
+    .insertAdjacentHTML(
+      'beforeend',
+      '<clipPath id="mainland"><use href="#plate" clip-rule="evenodd"/></clipPath>',
+    );
   const bearings = [];
   for (const [cx, cy, r] of [
     [202, 479, 107],
@@ -329,6 +335,7 @@ export function initMap({ pick, chooseGroup, chooseCountry }) {
     }
     const fragment = document.createDocumentFragment();
     let label;
+    const tags = [];
     for (const { x, y, event, items } of groups) {
       if (x < -25 || x > width + 25 || y < -25 || y > height + 25) continue;
       const pin = document.createElement('button');
@@ -356,6 +363,23 @@ export function initMap({ pick, chooseGroup, chooseCountry }) {
         } else dot.textContent = items.length;
       }
       pin.append(dot);
+      if (hasBattle && !isSelected && !selected) {
+        const fits = (ty) =>
+          ty > 60 &&
+          ty < height - 53 &&
+          groups.every((g) => g.event === event || Math.abs(g.x - x) > 39 || Math.abs(g.y - ty) > 23) &&
+          tags.every((g) => Math.abs(g.x - x) > 46 || Math.abs(g.y - ty) > 18);
+        const ty = [y + 26, y - 26].find(fits);
+        if (ty && x > 25 && x < width - 25) {
+          const tag = document.createElement('b');
+          tag.className = 'pin-tag';
+          tag.style.top = ty - y + 8 + 'px';
+          tag.textContent = '参戦可';
+          tag.setAttribute('aria-hidden', 'true');
+          pin.append(tag);
+          tags.push({ x, y: ty });
+        }
+      }
       pin.onclick = () => (items.length > 1 ? chooseGroup(items) : pick(event));
       fragment.append(pin);
       if (isSelected) {
@@ -391,16 +415,16 @@ export function initMap({ pick, chooseGroup, chooseCountry }) {
     draw();
   }
   function focus(x, y, k) {
-    zoom = clamp(k, 1, 10);
+    zoom = clamp(k, 1, 22);
     pixelX = (720 - x) * base * zoom;
     pixelY = (343 - y) * base * zoom;
     draw();
   }
   function zoomAt(k, x = width / 2, y = height / 2) {
-    const ratio = clamp(k, 1, 10) / zoom;
+    const ratio = clamp(k, 1, 22) / zoom;
     pixelX = (pixelX + width / 2 - x) * ratio - width / 2 + x;
     pixelY = (pixelY + height / 2 - y) * ratio - height / 2 + y;
-    zoom = clamp(k, 1, 10);
+    zoom = clamp(k, 1, 22);
     draw();
   }
   function zoomArea() {
@@ -518,5 +542,16 @@ export function initMap({ pick, chooseGroup, chooseCountry }) {
     } else return;
     e.preventDefault();
   });
-  return { update, reset };
+  return {
+    update,
+    reset,
+    locate(lon, lat, span) {
+      const [x, y] = project(lon, lat);
+      focus(
+        x,
+        y,
+        Math.max(2, Math.min(22, Math.min(width * 0.84, height * 1.2) / (Math.max(5, span) * 3.88 * base))),
+      );
+    },
+  };
 }

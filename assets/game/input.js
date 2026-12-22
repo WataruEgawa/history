@@ -14,8 +14,58 @@ export function controls(signal, playing, skip) {
     Digit2: 'ward',
     Digit3: 'haste',
   };
-  const pad = $('pad'),
+  const play = $('play'),
+    pad = $('pad'),
     nub = $('nub');
+  // Limit gesture handling to live play. A menu, the map and the opening
+  // keep the browser's normal zoom and scrolling behaviour.
+  const inBattle = () =>
+    !signal.aborted && !play.hidden && playing() && !document.querySelector('dialog[open]');
+  const syncGestures = () => play.classList.toggle('battle-input', inBattle());
+  syncGestures();
+  const blocking = { capture: true, passive: false };
+  const preventZoom = (e) => {
+    if (e.cancelable && inBattle()) e.preventDefault();
+  };
+  // Safari can send gesture events to the document independently of the
+  // touch stream. Desktop trackpads can send a modified wheel instead.
+  for (const type of ['gesturestart', 'gesturechange', 'gestureend'])
+    listen(window, type, preventZoom, blocking);
+  listen(
+    window,
+    'wheel',
+    (e) => {
+      if (e.ctrlKey || e.metaKey) preventZoom(e);
+    },
+    blocking,
+  );
+  listen(play, 'dblclick', preventZoom, blocking);
+  let lastTap = null;
+  function pinch(e) {
+    if (e.touches.length > 1 || (e.scale != null && e.scale !== 1)) {
+      lastTap = null;
+      preventZoom(e);
+    }
+  }
+  listen(play, 'touchstart', pinch, blocking);
+  listen(play, 'touchmove', pinch, blocking);
+  listen(
+    play,
+    'touchend',
+    (e) => {
+      // The action already fired on touchstart. Suppress only the second
+      // nearby tap's default zoom, preserving the menu's native click.
+      if (e.touches.length || e.changedTouches.length !== 1 || e.target.closest('#pause') || !inBattle()) {
+        lastTap = null;
+        return;
+      }
+      const { clientX: x, clientY: y } = e.changedTouches[0];
+      if (lastTap && e.timeStamp - lastTap.time < 350 && Math.hypot(x - lastTap.x, y - lastTap.y) < 48)
+        preventZoom(e);
+      lastTap = { time: e.timeStamp, x, y };
+    },
+    blocking,
+  );
   let stick = null,
     x = 0,
     z = 0;
@@ -29,6 +79,8 @@ export function controls(signal, playing, skip) {
     if (stick === id) center();
   }
   function reset() {
+    lastTap = null;
+    syncGestures();
     keys.clear();
     presses.clear();
     active.clear();
@@ -54,7 +106,7 @@ export function controls(signal, playing, skip) {
     if (actions[e.code]) presses.add(actions[e.code]);
   });
   listen(window, 'keyup', (e) => keys.delete(e.code), { capture: true });
-  listen($('play'), 'contextmenu', (e) => e.preventDefault());
+  listen(play, 'contextmenu', (e) => e.preventDefault());
   function move(id, contact) {
     if (id !== stick) return;
     const rect = pad.getBoundingClientRect(),
@@ -149,7 +201,15 @@ export function controls(signal, playing, skip) {
   const down = (a, b) => Number(keys.has(a) || keys.has(b));
   return {
     reset,
+    held(action) {
+      return (
+        [...active.values()].includes(action) ||
+        Object.keys(actions).some((key) => actions[key] === action && keys.has(key))
+      );
+    },
     read() {
+      // The first simulation tick also covers the transition out of a cutscene.
+      if (!play.classList.contains('battle-input')) syncGestures();
       const input = {
         x: x + down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft'),
         z: z + down('KeyS', 'ArrowDown') - down('KeyW', 'ArrowUp'),

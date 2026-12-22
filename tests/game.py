@@ -75,7 +75,7 @@ def launch(page, stage_id, title, phone):
     expect(page).to_have_url(MAP)
     expect(page.locator("#detail")).to_be_hidden()
     press("#campaigns")
-    expect(page.locator("#directory [data-battle]")).to_have_count(12)
+    expect(page.locator("#directory [data-battle]")).to_have_count(60)
     entry = f'#directory [data-battle="{stage_id}"]'
     expect(page.locator(entry)).to_contain_text(title)
     press(entry)

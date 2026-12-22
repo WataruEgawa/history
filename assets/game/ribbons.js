@@ -5,8 +5,20 @@ export function makeRibbons(T, batch, light) {
   const glow = new T.Color(0xfff3d7);
   const color = new T.Color();
   const path = new T.Vector3();
-  const bands = [0.36, 0.82, 0.955, 1, 1.06];
-  const weights = [0, 0.24, 0.66, 0.95, 0];
+  const bands = [0.15, 0.79, 0.94, 1, 1.08];
+  const tip = new T.Vector3(),
+    base = new T.Vector3();
+  // Halfway along the Catmull-Rom curve between two samples. Keeping
+  // both anchors curved avoids faceted corners on a fast, wide swing.
+  function midpoint(out, before, a, b, after) {
+    out
+      .copy(a)
+      .add(b)
+      .multiplyScalar(9 / 16)
+      .addScaledVector(before, -1 / 16)
+      .addScaledVector(after, -1 / 16);
+  }
+  const weights = [0, 0.31, 0.74, 1, 0];
   let trails = new WeakMap();
   let time = 0;
   function update(dt, game, relic) {
@@ -33,13 +45,17 @@ export function makeRibbons(T, batch, light) {
       const sample = swing && relic(a);
       if (sample) {
         const last = items[trail.pos];
-        if (last.tip.distanceToSquared(sample.tip) > 16 || time - last.time > span) {
+        const dist = last.tip.distanceTo(sample.tip);
+        const delta = time - last.time;
+        const reset = dist > 4 || delta > span;
+        if (reset) {
           for (const old of items) old.time = -10;
         }
-        if (time - last.time >= (span / count) * 0.68) {
+        if (reset || delta >= (span / count) * 0.68 || (dist > 0.33 && delta > 0)) {
           trail.pos = (trail.pos + 1) % count;
           const s = items[trail.pos];
           s.time = time;
+          s.energy = reset ? 0 : Math.min(1, Math.max(0, (dist / delta - 1.4) * 0.067));
           s.tip.copy(sample.tip);
           s.base.copy(sample.base);
           trail.hue = sample.color;
@@ -50,17 +66,57 @@ export function makeRibbons(T, batch, light) {
       let n = 1;
       while (n < count && time - items[(trail.pos + count - n) % count].time < span) n++;
       if (n < 2) continue;
-      const start = batch.reserve(n * bands.length);
+      const smooth = !light && n >= 3;
+      const rows = smooth ? 2 * n - 1 : n;
+      const fringe = hero && smooth;
+      const start = batch.reserve(rows * (bands.length + (fringe ? 3 : 0)));
       if (start < 0) return;
       color.set(trail.hue);
-      for (let j = 0; j < n; j++) {
-        const snap = items[(trail.pos + count - j) % count];
-        const alpha = (1 - (time - snap.time) / span) ** 1.65 * (hero ? 0.94 : 0.52);
+      for (let j = 0; j < rows; j++) {
+        const k = smooth ? j >> 1 : j;
+        const index = trail.pos + count - k;
+        const snap = items[index % count];
+        let strength = snap.energy;
+        let stamp = snap.time;
+        if (smooth && j % 2) {
+          const next = items[(index - 1) % count];
+          const before = k ? items[(index + 1) % count] : snap;
+          const after = k + 2 < n ? items[(index - 2) % count] : next;
+          midpoint(tip, before.tip, snap.tip, next.tip, after.tip);
+          midpoint(base, before.base, snap.base, next.base, after.base);
+          stamp = (snap.time + next.time) * 0.5;
+          strength = (snap.energy + next.energy) * 0.5;
+        } else {
+          tip.copy(snap.tip);
+          base.copy(snap.base);
+        }
+        const life = 1 - (time - stamp) / span;
+        const alpha = life ** 1.32 * strength * (hero ? 1 : 0.67);
+        const width = 0.48 + 0.52 * life * strength;
         const row = start + j * bands.length;
         for (let i = 0; i < bands.length; i++) {
-          path.lerpVectors(snap.base, snap.tip, bands[i]);
+          path.lerpVectors(base, tip, 1 + (bands[i] - 1) * width);
           batch.point(row + i, path.x, path.y, path.z, i === 3 ? glow : color, alpha * weights[i]);
-          if (j < n - 1 && i < bands.length - 1) batch.join(row + i, bands.length);
+          if (j < rows - 1 && i < bands.length - 1) batch.join(row + i, bands.length);
+        }
+        if (fringe) {
+          // The second, narrower streak shears away from the hand as
+          // the first one fades. Preserve the negative space in between.
+          const offset = start + rows * bands.length + 3 * j;
+          const spread = (1 - life) * 0.32 + 0.13;
+          for (let i = 0; i < 3; i++) {
+            path.lerpVectors(base, tip, 1 + spread + (i - 1) * 0.047 * width);
+            batch.point(
+              offset + i,
+              path.x,
+              path.y,
+              path.z,
+              i === 1 ? glow : color,
+              i === 1 ? 0.73 * alpha : 0,
+            );
+            if (j < rows - 1 && i < 2) batch.join(offset + i, 3);
+          }
+          if (!j && strength > 0.66) batch.puff(tip.x, tip.y, tip.z, 0.53, 0.41, color, alpha * 0.59);
         }
       }
     }

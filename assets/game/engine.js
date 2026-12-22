@@ -1,3 +1,8 @@
+import { orderButton } from './order-button.js';
+import { leaders, choose, rally, pressure, effect, requestedLeader } from './leaders.js';
+import { makeTurningPoints } from './turning-points.js';
+import { makeGrounds } from './grounds.js';
+import { makeVolleys } from './volleys.js';
 import { lightActors, makeLens } from './optics.js';
 import { grades } from './flair.js';
 import { orderHint, rewards } from './field-orders.js';
@@ -5,11 +10,13 @@ import { makePennant } from './pennant.js';
 import { cast, dispatch, muster } from './cast.js';
 import * as T from './three.js';
 import { Battle, STEP, stages } from './battle.js';
-import { screenToWorld, panPoint, followAngle, cameraArm } from './view.js';
+import { screenToWorld, panPoint } from './view.js';
+import { fieldCamera } from './field-camera.js';
+import { drawChart } from './field-chart.js';
 import { army } from './armies.js';
-import { conversation, dialogue, portrait as face } from './lines.js';
+import { conversation } from './lines.js';
 import { DASH_COOL, ITEMS } from './actions.js';
-import { threatens, encounters } from './encounters.js';
+import { threatens } from './encounters.js';
 import { makeActors } from './actors.js';
 import { makeWorld } from './world.js';
 import { preloadGround } from './terrain.js';
@@ -58,6 +65,7 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
   const world = extra
     ? extra.makeExpedition(T, scene, stage, panorama, lightMode)
     : makeWorld(T, scene, stage.biome, lightMode);
+  const grounds = makeGrounds(T, scene, stage, lightMode);
   const key = scene.getObjectByName('sun') || scene.children.find((n) => n.isDirectionalLight);
   if (key && !lightMode) {
     key.castShadow = true;
@@ -71,28 +79,46 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
   const actors = makeActors(T, scene, stage.biome, stage.id, feedback);
   if (!lightMode) lightActors(T, scene, key, renderer, stage.biome === 'kyoto');
   const lens = high ? makeLens(T, renderer, camera) : null;
-  const fx = makeEffects(T, scene, { lightMode });
+  const fx = makeEffects(T, scene, { lightMode, camera });
+  const volleys = makeVolleys(T, scene, lightMode);
+  const turning = makeTurningPoints(T, scene, stage, lightMode);
   const relics = makeRelics(T, scene, stage);
   const canvas = $('overlay'),
     ctx = canvas.getContext('2d');
   const game = new Battle(index, feedback),
     hero = game.hero;
+  const { enemy: rival, threat } = leaders(stage);
+  const chief = choose(stage, stages, requestedLeader(stage));
   const talk = conversation(stage, record.hero);
+  function fieldOrder(priority = true) {
+    rally(game, chief);
+    talk.add(
+      {
+        who: 'dispatch',
+        name: chief.name + '　' + chief.order,
+        text: '号令発動　' + effect(chief, stage),
+        face: chief.face,
+      },
+      game.time,
+      priority,
+    );
+  }
   const people = cast(stage);
   $('muster').innerHTML = muster(stage);
   const openingName = (people[2] || people[0]).name;
-  let orbit = 0,
-    aligned = false;
+  let orbit = 0;
   let shown,
     slow = 0,
     impact = 0,
     introBoss = 0,
     bossSeen = false,
     noticePriority = 0;
-  $('heroFace').src = face(stage);
+  $('heroFace').src = chief.face;
+  $('rival').src = rival.face;
   $('speech').hidden = $('arrival').hidden = true;
-  set('bossTitle', stage.boss);
-  set('bossQuote', '「' + dialogue(stage, record.hero, 3).text + '」');
+  set('bossTitle', rival.name);
+  set('rivalRank', rival.role + '　／　' + threat);
+  set('bossQuote', '決戦　' + stage.boss + 'を退けろ');
   for (const [id, meta] of Object.entries(ITEMS)) {
     $(id).style.setProperty('--item', meta.color);
     $(id).title = meta.name + '　' + meta.effect;
@@ -113,10 +139,15 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
   let noticeEnd = 0,
     shake = 0,
     red = 0,
-    zoom = 0,
     numbers = [];
-  const point = new T.Vector3(),
-    follow = new T.Vector3(hero.x, 0, hero.z);
+  const point = new T.Vector3();
+  const tracking = fieldCamera(camera, hero, lowMotion);
+  let chartInset;
+  function placeChart() {
+    if ($('hud').hidden) return;
+    const player = $('player').getBoundingClientRect();
+    chartInset = { left: player.left, hpBottom: player.bottom, padTop: $('pad').getBoundingClientRect().top };
+  }
   let budget = high ? 2800000 : lightMode ? 560000 : 1500000;
   let frames = 0,
     measureStart = 0;
@@ -133,6 +164,7 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
     canvas.height = h * scale;
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     portrait = w < h;
+    if (!cinematic) placeChart();
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
   }
@@ -148,18 +180,17 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
   function feedback(e) {
     if (e.type === 'boss') {
       numbers = [];
-      slow = impact = red = shake = zoom = 0;
+      slow = impact = red = shake = 0;
       fx.clear();
+      volleys.clear();
     }
     fx.emit(e);
+    volleys.emit(e);
     if (!e.repeat) sounds.play(e.type, panPoint(e, hero, orbit), hero);
     switch (e.type) {
       case 'aerial':
         notice('空中連携', 0.82, 4);
-        if (!lowMotion) {
-          zoom = 4;
-          slow = 0.15;
-        }
+        if (!lowMotion) slow = 0.15;
         break;
       case 'link':
         notice(
@@ -171,10 +202,21 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
         impact = Math.max(impact, 0.035);
         break;
       case 'skill':
-        if (!e.repeat) {
-          notice(game.skill.name, 0.86, 2);
-          zoom = e.motion === 'rush' ? 5 : 2;
-        }
+        if (!e.repeat) notice(game.skill.name, 0.86, 2);
+        break;
+      case 'turning':
+        notice(e.title, 4.8, 4);
+        talk.add(
+          {
+            who: 'dispatch',
+            name: '戦況記録　史実',
+            text: e.history,
+            effect: '創作任務　' + e.change,
+            face: './assets/game/courier.svg',
+          },
+          game.time,
+          true,
+        );
         break;
       case 'courier':
         talk.add(
@@ -213,7 +255,6 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
         break;
       case 'burst':
         shake = 0.29;
-        zoom = 7;
         break;
       case 'perfect':
         slow = 0.54;
@@ -221,7 +262,6 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
         break;
       case 'counter':
         notice('返しの一閃', 0.75, 4);
-        zoom = 4;
         break;
       case 'break':
         notice('体勢崩し　追撃の好機', 1.1, 4);
@@ -264,11 +304,14 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
         notice('奥義発動可能', 1.4);
         break;
       case 'wave':
+        // Keep the preceding dispatch about the changing battle in the queue.
+        fieldOrder(false);
         talk.add(2, game.time);
         notice(stage.taskText || ['敵の護衛が出現', '光の環を守れ', '三つの封印を解け'][game.task]);
         break;
       case 'boss':
-        talk.add(3, game.time, true);
+        fieldOrder();
+        talk.add(3, game.time);
         notice(stage.boss + '　出現', 1.6, 2);
         if (!lowMotion && !bossSeen) {
           inputs.reset();
@@ -281,8 +324,19 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
         bossSeen = true;
         break;
       case 'rage':
-        talk.add(4, game.time, true);
-        notice('激昂　' + encounters[stage.id][4], 1.55, 2);
+        talk.add(
+          {
+            who: 'dispatch',
+            name: rival.name + '　敵陣の号令',
+            face: rival.face,
+            text: threat + '　' + pressure(game),
+            effect: '精鋭の連撃が変化',
+          },
+          game.time,
+          true,
+        );
+        talk.add(4, game.time);
+        notice(threat, 1.8, 3);
         break;
     }
   }
@@ -309,14 +363,14 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
     $('burst').classList.toggle('linkable', chain && game.power >= 100);
     set('combo', game.combo > 1 ? game.combo + ' HIT' : '');
     if (!game.boss) set('phase', game.phase === 0 ? '戦記　' + openingName : '戦記　' + people[1].name);
-    set('target', game.boss ? stage.boss : game.goal);
+    set('target', game.boss ? rival.name + '　精鋭隊' : game.goal);
     $('bossMeter').hidden = !game.boss;
     $('balance').hidden = !game.boss;
     if (game.boss) {
       bar('bossHp', game.boss.hp / game.boss.maxHp);
       bar('stagger', game.boss.broken ? game.boss.broken / 2.45 : game.boss.stagger / 100);
       $('mission').classList.toggle('exposed', game.boss.broken > 0);
-      set('phase', game.boss.broken ? '体勢崩し' : game.rage ? '激昂' : '創作ボス');
+      set('phase', game.boss.broken ? '体勢崩し' : game.rage ? threat : stage.boss);
     }
     const canDodge = game.cool <= 0 || game.emergency > 0;
     const now = [...game.foes, ...game.hazards].some((f) => f.wind && f.wind < 0.42 && threatens(f, hero));
@@ -353,6 +407,7 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
   }
   function overlay() {
     drawOverlay(ctx, camera, game, w, h);
+    if (chartInset) drawChart(ctx, game, orbit, w, h, chartInset);
     ctx.save();
     ctx.textAlign = 'center';
     ctx.lineWidth = 3;
@@ -398,14 +453,19 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
 
   // The opening is shot in the same scene the player takes control of.
   const shots = [
-    ['序　章', '名もなき者たち', '戦のあと、歴史に刻まれるのは、ほんの一握りの名。', 3.9],
+    [
+      '序章　' + (chief.guest ? '時代を超える客将' : '味方の号令'),
+      chief.name,
+      chief.order + '　局面が変わると' + effect(chief, stage) + '。肖像を押すと一度だけ追加で発動。',
+      3.9,
+    ],
     [
       '対陣　' + stage.place,
-      army(stage).name,
-      army(stage).soldier + 'が迫る。戦場から、名もなき人々の記憶を持ち帰れ。',
+      rival.name,
+      rival.role + '。' + army(stage).name + 'の精鋭が行く手を阻む。',
       4.1,
     ],
-    ['記憶を守る者', record.hero, 'その手に宿る蒼い光で、消えゆく声を未来へつなげ。', 4.2],
+    ['戦場の視点　創作', record.hero, 'その手に宿る蒼い光で、消えゆく声を未来へつなげ。', 4.2],
     [
       (stage.era === 'BC' ? '紀元前' : '') + stage.year + '年　' + stage.place,
       stage.title,
@@ -433,7 +493,8 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
     onIntro();
     $('cinema').hidden = true;
     $('hud').hidden = false;
-    set('heroName', record.hero);
+    set('heroName', chief.name);
+    placeChart();
     talk.add(0, 0);
     talk.add(1, 0);
     notice('連撃を長押し → ' + game.skill.name, 2.4);
@@ -470,12 +531,19 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
       camera.lookAt(0, 1.6, 0);
     }
   }
-  const inputs = controls(signal, () => !cinematic && !introBoss && !paused && !game.result, enter);
+  const playing = () => !cinematic && !introBoss && !paused && !game.result;
+  const inputs = controls(signal, playing, enter);
+  orderButton(signal, chief, playing, () => {
+    fieldOrder(false);
+    notice(chief.order + '　' + effect(chief, stage), 2, 4);
+    sounds.play('charge');
+  });
   function endArrival() {
     introBoss = 0;
     game.boss.entrance = 1;
     $('arrival').hidden = true;
     $('hud').hidden = false;
+    placeChart();
     inputs.reset();
   }
   function skipBoss() {
@@ -496,47 +564,8 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
   if (retry) enter();
   else cut();
 
-  // Frame the character against the horizon on approach. Only pull up when
-  // threatened from behind or flanked. Input follows any rotation used during duels.
-  let pressure = 0;
   function track(dt) {
-    follow.lerp(point.set(hero.x, 0, hero.z), 1 - Math.exp(-dt * 15));
-    const jitter = lowMotion ? 0 : shake;
-    const x = follow.x + Math.sin(elapsed * 94) * jitter,
-      z = follow.z;
-    const danger = game.boss
-      ? !lockOn || Math.hypot(game.boss.x - hero.x, game.boss.z - hero.z) < 4
-      : game.foes.some((f) => f.hp && f.z > hero.z - 1.1 && Math.hypot(hero.x - f.x, hero.z - f.z) < 6.4);
-    const target = lowMotion ? 0.66 : danger ? 1 : game.phase === 2 ? 0.58 : 0.0;
-    pressure += (target - pressure) * (1 - Math.exp(-dt * (target > pressure ? 3.7 : 1.55)));
-    const focus = lockOn && !lowMotion && game.boss?.hp;
-    if (focus) {
-      orbit = followAngle(orbit, hero, game.boss, dt, !aligned);
-      aligned = true;
-    } else if (!game.finishTime) {
-      orbit = 0;
-      aligned = false;
-    }
-    const side = portrait ? Math.min(1, (h / w - 1) * 1.3) : 0;
-    const wanted = 5.12 + pressure * 2.44 + side * 1.74 + (focus ? 0.42 : 0);
-    const back = cameraArm(x, z, orbit, wanted);
-    const ux = Math.sin(orbit),
-      uz = Math.cos(orbit);
-    camera.position.set(
-      x + ux * back,
-      2.87 + (wanted - back) * 0.51 + pressure * 3.72 + side * 1.68 + Math.cos(elapsed * 109) * jitter,
-      z + uz * back,
-    );
-    const ahead = focus
-      ? Math.min(3.45 + 0.27 * (wanted - back), Math.hypot(game.boss.x - hero.x, game.boss.z - hero.z) * 0.38)
-      : 2.55;
-    const lift = lowMotion ? 0 : hero.y * 0.38;
-    camera.lookAt(x - ux * ahead, (focus ? 1.25 : 1.13 - 0.35 * pressure) + lift, z - uz * ahead);
-    camera.fov = Math.min(
-      88,
-      49.5 + pressure * 7.2 + side * 18 + (lowMotion ? 0 : zoom) + (wanted - back) * 4.6,
-    );
-    zoom = Math.max(0, zoom - dt * 19);
+    orbit = tracking(dt, elapsed, game, shake, lockOn);
     shake = Math.max(0, shake - dt * 1.4);
     red = Math.max(0, red - dt);
   }
@@ -594,13 +623,23 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
     }
     camera.updateProjectionMatrix();
     world(elapsed, game);
+    grounds(elapsed, arriving ? game.boss : hero);
     relics(elapsed, cinematic || introBoss ? null : game);
     pennant(cinematic || arriving ? null : game.orders, elapsed);
     actors(arriving ? [game.boss] : game.actors, elapsed);
+    volleys.update(arriving ? null : game, motion);
+    turning.update(arriving ? null : game);
     fx.update(motion, arriving ? null : game, actors.relic);
-    if (lens) lens.draw(scene);
+    const finale = lowMotion || !game.finishTime ? 0 : Math.max(0, 1 - game.finishTime);
+    if (lens) lens.draw(scene, finale);
     else renderer.render(scene, camera);
     ctx.clearRect(0, 0, w, h);
+    if (finale > 0) {
+      const bars = h * 0.054 * Math.min(1, finale * 3);
+      ctx.fillStyle = '#07090d';
+      ctx.fillRect(0, 0, w, bars);
+      ctx.fillRect(0, h - bars, w, bars);
+    }
     if (!cinematic && !arriving && !introBoss && !game.finishTime) overlay();
     if (game.result) {
       inputs.reset();
@@ -633,7 +672,6 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
     },
     setTracking(enabled) {
       lockOn = enabled;
-      aligned = false;
     },
 
     pause(value) {

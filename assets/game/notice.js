@@ -19,7 +19,7 @@ css.textContent = `
 document.head.append(css);
 note.innerHTML = `<header><h2 id="editorial-title">史実と創作</h2><button type="button">閉じる</button></header>
 <h3>この物語で戦う相手</h3>
-<p>本作は戦争や征服、住民の被害に触れます。通常戦には史実に登場する軍の兵士が出てきます。それぞれの戦場を一人の人物の視点から描き、特定の民族、宗教、国の人々全体を敵として扱う意図はありません。最後に現れるボスは人々の記憶から生まれた架空の存在です。ゲームの勝敗や得点は史実の結末や人命の価値とは無関係です。</p>
+<p>本作は戦争や征服、住民の被害に触れます。通常戦には史実に登場する軍の兵士が出てきます。それぞれの戦場を一人の人物の視点から描き、特定の民族、宗教、国の人々全体を敵として扱う意図はありません。陣営を代表する史実の人物には、現地にいなかった君主や政治指導者も含みます。号令や客将の登場、敵軍の精鋭との決戦は架空の演出です。ゲームの勝敗や得点は史実の結末や人命の価値とは無関係です。</p>
 <h3>史料を読むときに</h3>
 <p>戦いの呼び名、原因や評価は、時代や立場、参照する史料で異なります。地図では現在の地名・国境を位置の目安に使い、年や地点には概算を含めています。各出来事の資料もあわせてご覧ください。</p>
 <h3>演出について</h3>
@@ -36,7 +36,9 @@ document.addEventListener('click', (e) => {
   if (!e.target.closest('[data-history-note]')) return;
   const stage = document.querySelector('.reading h2')?.textContent || '';
   const url = new URL(location.href);
-  field.value = ['時空戦記　' + stage, url.href, '該当箇所：', '修正案・別の見方：', '参考資料：'].join('\n');
+  field.value = ['ECHOES OF WAR　' + stage, url.href, '該当箇所：', '修正案・別の見方：', '参考資料：'].join(
+    '\n',
+  );
   status.textContent = '';
   note.querySelector('details').open = false;
   note.showModal();
@@ -55,7 +57,7 @@ const share = note.querySelector('#shareNote');
 share.hidden = !navigator.share;
 share.onclick = async () => {
   try {
-    await navigator.share({ title: '時空戦記への意見', text: field.value });
+    await navigator.share({ title: 'ECHOES OF WARへの意見', text: field.value });
   } catch (e) {
     if (e.name !== 'AbortError') status.textContent = '共有できませんでした。メモをコピーしてください。';
   }

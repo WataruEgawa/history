@@ -1,3 +1,7 @@
+import japan from './data/japan.js';
+import { notes } from './data/chronology/index.js';
+import { campaigns } from './data/campaigns.js';
+import leadIns from './data/lead-ins.js';
 import extra from './data/extra.js';
 import connections from './data/connections.js';
 import asia from './data/asia.js';
@@ -5,11 +9,20 @@ import europe from './data/europe.js';
 import africa from './data/africa.js';
 import pacific from './data/pacific.js';
 
-export const events = [...asia, ...europe, ...africa, ...pacific, ...connections, ...extra].sort(
-  (a, b) => a.year - b.year,
-);
-export const byId = new Map(events.map((item) => [item.id, item]));
 export const themes = ['政治・社会', '戦争・紛争', '文化・宗教', '科学・技術', '交易・交流'];
+export const events = [
+  ...asia,
+  ...europe,
+  ...africa,
+  ...pacific,
+  ...connections,
+  ...extra,
+  ...leadIns,
+  ...campaigns,
+  ...japan,
+  ...notes(themes),
+].sort((a, b) => a.year - b.year);
+export const byId = new Map(events.map((item) => [item.id, item]));
 export const periods = [
   [-3500, -501, '古代文明'],
   [-500, -1, '古代'],
@@ -48,10 +61,20 @@ const europeCodes = codes([...europe, ...extra]);
 const africanCodes = codes(africa);
 const americas = codes(pacific);
 export const regions = ['アジア', 'ヨーロッパ', 'アフリカ', '北・中米', '南米', 'オセアニア'];
+const regionalCodes = [
+  'AF AE AM AZ BD BH BN BT CN CY GE HK ID IL IN IQ IR JO JP KG KH KP KR KW KZ LA LB LK MM MN MO MV MY NP OM PH PK PS QA SA SG SY TH TJ TL TM TR TW UZ VN YE',
+  'AD AL AT AX BA BE BG BY CH CZ DE DK EE ES FI FO FR GB GG GI GR HR HU IE IM IS IT JE LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS RU SE SI SK SM UA VA XK',
+  'AO BF BI BJ BW CD CF CG CI CM CV DJ DZ EG EH ER ET GA GH GM GN GQ GW KE KM LR LS LY MA MG ML MR MU MW MZ NA NE NG RE RW SC SD SH SL SN SO SS ST SZ TD TG TN TZ UG ZA ZM ZW',
+  'AG AI AN AW BB BL BM BQ BS BZ CA CR CU CW DM DO GD GL GP GT HN HT JM KN KY LC MF MQ MS MX NI PA PM PR SV SX TC TT US VC VG VI',
+  'AR BO BR CL CO EC FK GF GY PE PY SR UY VE',
+  'AS AU CK FJ FM GU KI MH MP NC NF NR NU NZ PF PG PW SB TK TO TV VU WF WS',
+].map((codes) => new Set(codes.split(' ')));
 export function region(code) {
+  // Geographic grouping for articles in the timeline and the map.
+  for (const [i, group] of regionalCodes.entries()) if (group.has(code)) return regions[i];
   if (europeCodes.has(code)) return regions[1];
-  if (south.has(code)) return regions[4];
-  if (oceania.has(code)) return regions[5];
+  if (code === 'FK' || south.has(code)) return regions[4];
+  if (code === 'PG' || oceania.has(code)) return regions[5];
   if (americas.has(code)) return regions[3];
   if (africanCodes.has(code) && !west.has(code)) return regions[2];
   return regions[0];
@@ -89,7 +112,7 @@ export function search(query, items = events) {
 }
 
 // Use regional illustrations only where the subject or setting fits.
-// Other entries display a locator map centered on their own coordinates.
+// Other entries use the era plates and a locator in the reader.
 const illustrations = [
   'jp-honnoji',
   'de-luther',
@@ -130,6 +153,7 @@ const illustrations = [
 ];
 const views = new Map(illustrations.flatMap((set, index) => set.split(' ').map((id) => [id, index])));
 export function art(e) {
+  if (e.scene) return './assets/game/' + e.scene + '.webp';
   const index = views.get(e.id);
   return index == null ? '' : './assets/view-' + String(index).padStart(2, '0') + '.webp';
 }
