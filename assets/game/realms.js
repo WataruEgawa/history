@@ -1,7 +1,7 @@
-import { snapshots } from './data/realms.js';
-import { yearLabel } from './atlas.js';
-import { project } from './map.js';
-import { icon } from './icons.js';
+import { snapshots } from '../../data/realms.js';
+import { yearLabel } from '../../atlas.js';
+import { project } from '../../map.js';
+import { icon } from '../../icons.js';
 
 const palette = ['#ae3534', '#197463', '#335b99', '#854299', '#914419', '#202c63'];
 const $ = (id) => document.getElementById(id);

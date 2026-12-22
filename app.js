@@ -1,9 +1,9 @@
-import { initJourneys } from './journeys.js';
+import { initJourneys } from './assets/game/journeys.js';
 import { leaders, choices, requestedLeader, effect } from './assets/game/leaders.js';
 import { stages } from './assets/game/battle.js';
-import { illustration as cover } from './illustrations.js';
+import { illustration as cover } from './assets/game/illustrations.js';
 import { points } from './assets/game/turning-points.js';
-import { importance, starLabel } from './importance.js';
+import { importance, starLabel } from './assets/game/importance.js';
 import { modes } from './data/campaigns.js';
 import {
   events,
@@ -21,7 +21,7 @@ import {
   art,
 } from './atlas.js';
 import { initPeople } from './assets/game/people.js';
-import { createRealms } from './realms.js';
+import { createRealms } from './assets/game/realms.js';
 import { initMap, project } from './map.js';
 import { icon, addIcons } from './icons.js';
 import { routes, routeFor, playable, banner } from './assets/game/routes.js';

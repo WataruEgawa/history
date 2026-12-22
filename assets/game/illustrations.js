@@ -1,4 +1,4 @@
-import { region, art } from './atlas.js';
+import { region, art } from '../../atlas.js';
 
 // Each plate has 3 × 4 cells, ordered by era and setting. These are
 // illustrative scenes, never a depiction of an identified historical figure.
