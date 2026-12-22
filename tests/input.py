@@ -72,6 +72,18 @@ def fingers(page):
     check(page, attack=True)
     send("touchEnd")
     check(page)
+    # A consumable is a one-shot event even while attack and stick remain held.
+    for i, item in enumerate(("mend", "ward", "haste")):
+        tap = point(page, "#" + item, finger=3)
+        send("touchStart", stick)
+        send("touchMove", outside)
+        send("touchStart", outside, button)
+        send("touchStart", outside, button, tap)
+        state = page.evaluate("padInput.read()")
+        assert state.get("item") == item and state["attack"] and state["z"] < -0.99, state
+        assert not page.evaluate("padInput.read().item")
+        send("touchEnd")
+        check(page)
     session.detach()
     for skill in ("dash", "attack", "burst"):
         page.locator("#" + skill).tap()
@@ -190,6 +202,13 @@ def run(browser, phone):
             page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => resolve(true)))")
             fingers(page)
         else:
+            for i, item in enumerate(("mend", "ward", "haste"), start=1):
+                page.keyboard.down(str(i))
+                assert page.evaluate("padInput.read().item") == item
+                assert not page.evaluate("padInput.read().item")
+                page.keyboard.up(str(i))
+                page.locator("#" + item).click()
+                assert page.evaluate("padInput.read().item") == item
             pointer(page)
             interruptions(page)
         assert not errors, errors

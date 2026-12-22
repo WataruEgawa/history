@@ -488,3 +488,356 @@
     transition: none;
   }
 }
+/* Character plate, timed actions, spoken lines and the three-item belt. */
+#player {
+  --face: clamp(42px, 4.6vw, 62px);
+  padding-left: calc(var(--face) + 10px);
+  width: min(26vw, 405px);
+}
+#heroFace,
+#speakerArt {
+  object-fit: cover;
+  object-position: 76% 36%;
+  border: 1px solid #e7be79;
+  box-shadow: 0 3px 10px #0009;
+}
+#heroFace {
+  position: absolute;
+  left: 0;
+  width: var(--face);
+  height: var(--face);
+  border-radius: 50%;
+}
+#balance {
+  width: 82%;
+  height: 4px;
+  margin: 3px auto 0;
+  background: #150f1d;
+  transform: skewX(-21deg);
+}
+#stagger {
+  height: 100%;
+  background: #ffcd65;
+  box-shadow: 0 0 6px #ff8b30b0;
+}
+#mission.exposed #stagger {
+  background: #a8faff;
+}
+#hud #attack.riposte,
+#hud #dash.emergency {
+  border-color: #f7f6be;
+  background: radial-gradient(ellipse at top, #ffffe4, #b95e10 55%, #622e0a);
+  box-shadow:
+    0 0 16px #ffca43,
+    inset 0 0 9px #fff4bc;
+}
+#hud #dash.alert {
+  --edge: #f9f5d6;
+  background: radial-gradient(ellipse at top, #ffcb66, #b21b25 62%, #370d13);
+  box-shadow: 0 0 14px #ff7657;
+}
+#hud #dash.cool::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  background: conic-gradient(white var(--progress), transparent 0);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), black 0);
+}
+#belt {
+  left: var(--left);
+  top: calc(var(--top-edge) + clamp(72px, 6vw, 98px));
+  display: flex;
+  gap: 9px;
+}
+#hud .consumable {
+  min-width: clamp(49px, 4.3vw, 61px);
+  height: clamp(51px, 4.5vw, 63px);
+  position: relative;
+  background: linear-gradient(165deg, #263140d9, #040b19d9);
+  box-shadow:
+    inset 0 0 0 2px #101525,
+    0 2px 7px #01040f66;
+  color: var(--item);
+  border: 1px solid color-mix(in srgb, var(--item), transparent 30%);
+  border-radius: 10px 2px;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  text-shadow: var(--hud-shadow);
+}
+#hud .consumable svg {
+  font-size: 17px;
+  filter: drop-shadow(0 0 3px currentColor);
+}
+#hud .consumable > * {
+  pointer-events: none;
+}
+#hud .consumable b {
+  position: absolute;
+  right: -4px;
+  top: -5px;
+  color: white;
+  background: #131720;
+  font:
+    700 15px/17px Score,
+    sans-serif;
+  min-width: 18px;
+  border: 1px solid #8c7a62;
+  border-radius: 4px;
+}
+#hud .consumable.active {
+  box-shadow:
+    inset 0 0 16px var(--item),
+    0 0 9px #f9eec755;
+  border-color: var(--item);
+}
+#hud .consumable.empty {
+  filter: grayscale(0.8) brightness(0.63);
+}
+#hud .consumable:active {
+  transform: scale(0.95);
+}
+#belt kbd {
+  position: absolute;
+  top: calc(100% + 3px);
+  font-size: 13px;
+}
+#speech {
+  left: 50%;
+  bottom: calc(var(--bottom) + 42px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-right: 20px;
+  width: max-content;
+  max-width: calc(100vw - 2 * (var(--right) + var(--action) * 2));
+  background: linear-gradient(90deg, #080d17ea, #070a14dc 86%, #090e1700);
+  box-shadow: inset 0 -1px 0 #e5b47b75;
+}
+#speakerArt {
+  width: clamp(54px, 5.3vw, 82px);
+  aspect-ratio: 1;
+  align-self: stretch;
+  flex: none;
+}
+#speech b {
+  color: #ffc58a;
+  font: 700 clamp(12px, 1vw, 17px) / 1.4 var(--mincho);
+}
+#speech[data-side='hero'] b {
+  color: #92e4ff;
+}
+#speech p {
+  font-size: clamp(14px, 1.2vw, 21px);
+  line-height: 1.45;
+  letter-spacing: 0.03em;
+}
+@media (pointer: coarse), (hover: none) {
+  #belt kbd {
+    display: none;
+  }
+  #speech {
+    bottom: var(--bottom);
+  }
+}
+@media (max-width: 1050px), (max-height: 560px) {
+  #player {
+    padding-left: 0;
+    width: var(--span);
+  }
+  #heroFace {
+    display: none;
+  }
+  #belt {
+    top: calc(var(--top-edge) + 57px);
+    gap: 6px;
+  }
+  #hud .consumable {
+    min-width: 44px;
+    height: 46px;
+    font-size: 11px;
+  }
+  #hud .consumable svg {
+    font-size: 15px;
+  }
+  #speech {
+    gap: 8px;
+    padding-right: 10px;
+  }
+  #speech p {
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+  #speakerArt {
+    width: 52px;
+  }
+  #notice {
+    max-width: 52%;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  #speech {
+    max-width: calc(100vw - var(--left) - var(--right) - var(--action) * 3.95);
+    bottom: var(--base);
+  }
+  #speech p {
+    font-size: clamp(11px, 1.6vw, 14px);
+  }
+  #hud .keys {
+    display: none;
+  }
+  #notice {
+    top: calc(var(--top-edge) + 68px);
+    max-width: 44%;
+    font-size: 12px;
+  }
+}
+@media (orientation: portrait) and (max-width: 680px) {
+  #hud {
+    --base: max(72px, calc(env(safe-area-inset-bottom) + 60px));
+  }
+  #belt {
+    top: auto;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: max(10px, env(safe-area-inset-bottom));
+    gap: 14px;
+  }
+  #hud .consumable {
+    width: clamp(66px, 21vw, 88px);
+    height: 45px;
+    flex-direction: row;
+    gap: 5px;
+    font-size: 12px;
+  }
+  #hud .keys,
+  #belt kbd {
+    display: none;
+  }
+  #speech {
+    top: calc(max(var(--top), 2.4dvh) + 121px);
+    bottom: auto;
+    left: var(--left);
+    transform: none;
+    width: 94vw;
+    max-width: 94vw;
+  }
+  #speech p {
+    font-size: clamp(12px, 3.4vw, 15px);
+  }
+  #speakerArt {
+    width: 58px;
+    height: 58px;
+  }
+  #notice {
+    top: calc(max(var(--top), 2.4dvh) + 184px);
+    max-width: 96%;
+  }
+  #balance {
+    margin-left: 0;
+  }
+  #hud:not(:has(#speech:not([hidden]))) #notice {
+    top: calc(max(var(--top), 2.4dvh) + 127px);
+  }
+}
+@media (max-width: 350px) and (orientation: portrait) {
+  #hud {
+    --span: 61vw;
+  }
+  #player .name {
+    font-size: 12px;
+  }
+  #speech {
+    top: calc(var(--top) + 109px);
+  }
+  #notice {
+    top: calc(var(--top) + 172px);
+    font-size: 12px;
+  }
+}
+#arrival {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(#0007, transparent 15%, transparent 57%, #080710ec 97%);
+  border-block: 4dvh solid #05050a;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  text-align: center;
+  text-shadow: 0 2px 6px black;
+  font-family: var(--mincho);
+}
+#arrival div {
+  padding: 0 5vw 5dvh;
+  animation: ascend 0.35s ease-out;
+}
+#arrival b {
+  display: block;
+  margin: 0.12em auto;
+  font-size: clamp(28px, 5vmin, 66px);
+  letter-spacing: 0.21em;
+  color: #ffe3aa;
+  line-height: 1.2;
+}
+#arrival small {
+  letter-spacing: 0.14em;
+  color: #e6c28d;
+  font-size: clamp(10px, 1.65vmin, 16px);
+}
+#arrival span {
+  font-size: clamp(12px, 2vmin, 19px);
+}
+@keyframes ascend {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+#speech[data-side='dispatch'] b {
+  color: #ffdf90;
+}
+#speech[data-side='dispatch'] #speakerArt {
+  object-position: center;
+}
+#player .name {
+  gap: 5px;
+}
+#phase {
+  letter-spacing: 0.08em;
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  #phase {
+    font-size: min(1.8vw, 12px);
+  }
+  #speech[data-side='dispatch'] b {
+    font-size: 11px;
+  }
+}
+#reportEffect {
+  display: block;
+  color: #ffdc84;
+  font-size: clamp(11px, 1vw, 15px);
+}
+#reportEffect:empty {
+  display: none;
+}
+#speech[data-side='dispatch'] {
+  padding-block: 3px;
+}
+#speech[data-side='dispatch'] b {
+  line-height: 1.17;
+}
+@media (orientation: portrait) and (max-width: 680px) {
+  #speech[data-side='dispatch'] p {
+    line-height: 1.3;
+  }
+  #speech[data-side='dispatch'] b {
+    font-size: 11px;
+  }
+  #hud:has(#speech[data-side='dispatch']:not([hidden])) #notice {
+    top: calc(max(var(--top), 2.4dvh) + 202px);
+  }
+}

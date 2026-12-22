@@ -1,361 +1,303 @@
-// Original scores. Each bar has 16 subdivisions. Melody tuples are
-// [subdivision, semitones from the tonic, length in subdivisions].
-const scores = {
-  kyoto: {
-    bpm: 138,
-    root: 38,
-    timbre: 'pluck',
-    bass: [0, -2, -5, -2, 0, -5, -2, 0],
-    drums: 'K..t..K.S.t.K.t.',
-    pulse: 'x..x..x.x..x..x.',
-    melody: [
-      [
-        [0, 7, 3],
-        [3, 10, 2],
-        [6, 12, 5],
-        [12, 7, 2],
-        [14, 5, 2],
-      ],
-      [
-        [0, 3, 4],
-        [6, 5, 3],
-        [10, 7, 3],
-        [14, 3, 2],
-      ],
-      [
-        [0, 5, 3],
-        [3, 7, 2],
-        [6, 12, 3],
-        [10, 15, 2],
-        [12, 12, 4],
-      ],
-      [
-        [0, 10, 4],
-        [5, 7, 2],
-        [8, 5, 2],
-        [10, 3, 2],
-        [12, 0, 4],
-      ],
-    ],
-  },
-  marathon: {
-    bpm: 126,
-    root: 40,
-    timbre: 'horn',
-    bass: [0, 1, -2, 0, 0, -4, 1, 0],
-    drums: 'K...S..KK.t.S..t',
-    pulse: 'x.x.x..xx.x.x..x',
-    melody: [
-      [
-        [0, 0, 5],
-        [6, 7, 2],
-        [8, 7, 3],
-        [12, 8, 4],
-      ],
-      [
-        [0, 5, 6],
-        [8, 3, 3],
-        [12, 1, 3],
-      ],
-      [
-        [0, -2, 5],
-        [6, 0, 2],
-        [8, 3, 4],
-        [12, 5, 4],
-      ],
-      [
-        [0, 7, 6],
-        [8, 3, 2],
-        [10, 1, 2],
-        [12, 0, 4],
-      ],
-    ],
-  },
-  tenochtitlan: {
-    bpm: 148,
-    root: 43,
-    timbre: 'pipe',
-    bass: [0, -5, -2, -5, 0, 3, -2, 0],
-    drums: 'K..t..S.K..tS.t.',
-    pulse: 'x..x..x.x..x..x.',
-    melody: [
-      [
-        [0, 7, 3],
-        [3, 5, 2],
-        [6, 7, 4],
-        [11, 10, 2],
-        [14, 7, 2],
-      ],
-      [
-        [0, 5, 3],
-        [3, 3, 3],
-        [8, 0, 4],
-        [14, 3, 2],
-      ],
-      [
-        [0, 5, 2],
-        [3, 10, 2],
-        [6, 12, 4],
-        [11, 10, 2],
-        [14, 5, 2],
-      ],
-      [
-        [0, 7, 5],
-        [6, 5, 2],
-        [8, 3, 2],
-        [11, 0, 4],
-      ],
-    ],
-  },
-};
+import { hz, makeMixer } from './mixer.js';
+import { scoreFor } from './scores.js';
+import { playCue } from './cues.js';
 
-const hz = (midi) => 440 * 2 ** ((midi - 69) / 12);
-const cooldown = { hit: 0.055, strike: 0.065, hurt: 0.12, dash: 0.12, pickup: 0.045 };
-const chimes = {
-  start: [0, 7, 12],
-  pickup: [7, 12],
-  wave: [0, 3, 7, 10],
-  charge: [0, 7, 12, 19],
-  clear: [0, 4, 7, 12, 16, 19, 24],
-  fail: [7, 3, 0, -5],
+const rhythm = { music: true, attack: 0.002 };
+const short = new Set(['silk', 'pluck', 'lute', 'wood', 'bell']);
+const cooldown = {
+  stride: 0.104,
+  assist: 0.156,
+  hit: 0.068,
+  strike: 0.062,
+  hurt: 0.125,
+  dash: 0.14,
+  step: 0.18,
+  mend: 0.15,
+  danger: 0.21,
+  shock: 0.145,
+  vanish: 0.21,
+  spawn: 0.52,
+  slam: 0.12,
+  break: 0.28,
+  perfect: 0.25,
 };
+const intensity = { start: 0, dispatch: 1, wave: 1, boss: 2, rage: 3 };
+
+// Slow breaths, waves and scattered details under the pitched layers.
+// All times are scheduled on the audio clock; no separate ambience timers.
+const beds = {
+  surf: [1480, 330, 0.18],
+  harbour: [410, 1340, 0.16],
+  ridge: [620, 260, 0.128],
+  mist: [345, 780, 0.115],
+  river: [2700, 1680, 0.086],
+  squall: [396, 1900, 0.138],
+  bells: [900, 540, 0.109],
+  lake: [1350, 3100, 0.091],
+  sand: [2450, 620, 0.123],
+  highland: [1280, 2250, 0.092],
+  embers: [790, 180, 0.173],
+  plateau: [460, 1180, 0.147],
+};
+function landscape(mix, score, at, length, bar) {
+  const [from, to, level] = beds[score.air];
+  const pan = bar % 2 === 0 ? -0.42 : 0.42;
+  mix.air(at, from, to, length * 1.54, level, { attack: length * 0.37, hold: 0.28, music: true, pan });
+  const root = hz(score.root + 12);
+  if (score.air === 'embers' || score.air === 'sand') {
+    // A few short crackles in the fire, or grains passing on the wind.
+    for (let i = 0; i < 3; i++) {
+      mix.air(
+        at + length * (0.18 + 0.25 * i + Math.random() * 0.09),
+        3600,
+        900,
+        0.081,
+        0.095 * Math.random() + 0.043,
+        { ...rhythm, pan: pan * (i - 1) },
+      );
+    }
+  } else if (score.air === 'bells' && bar % 4 === 0) {
+    mix.tone('bell', at, root * 2, length * 1.7, 0.065, root * 1.99, {
+      music: true,
+      attack: 0.015,
+      pan: 0.49,
+      send: true,
+    });
+    mix.tone('sine', at, root * 4.81, length, 0.02, root * 4.81, { music: true, pan: 0.49 });
+  } else if (score.air === 'lake' || score.air === 'river') {
+    mix.tone('wood', at + length * 0.68, root * 2.95, 0.143, 0.075, root * 4, {
+      music: true,
+      attack: 0.028,
+      pan,
+    });
+  } else if (score.air === 'highland' || score.air === 'mist') {
+    mix.air(at, root * 2.98, root * 3.02, length * 1.4, 0.115, {
+      music: true,
+      q: 8,
+      attack: length * 0.53,
+      pan: -pan,
+    });
+  } else if (score.air === 'surf' || score.air === 'squall' || score.air === 'harbour') {
+    mix.air(at + length * 0.39, 3900, 1300, length * 0.81, 0.072, {
+      music: true,
+      attack: length * 0.25,
+      hold: 0.1,
+      pan: -pan,
+    });
+  }
+}
+
+function lead(mix, timbre, frequency, at, length, gain, pan) {
+  const plucked = short.has(timbre);
+  const attack = plucked ? 0.003 : 0.046;
+  const start = plucked ? frequency * 1.006 : frequency * 0.985;
+  mix.tone(timbre, at, start, length, gain, frequency, {
+    music: true,
+    attack,
+    pan,
+    hold: plucked ? 0 : 0.43,
+    glide: 0.23,
+    send: true,
+    vibrato: !plucked,
+  });
+  if (plucked) {
+    mix.air(at, 3300, 800, 0.054, gain * 0.49, { ...rhythm, pan });
+    if (timbre === 'silk' || timbre === 'bell')
+      mix.tone('sine', at, frequency * 2.011, length * 0.7, gain * 0.29, frequency * 2.004, {
+        ...rhythm,
+        pan: -pan,
+      });
+  } else {
+    mix.air(at, 890, 360, length * 0.69, gain * 0.53, { music: true, attack: 0.042, pan });
+    mix.tone('sine', at + 0.023, frequency * 1.002, length * 0.94, gain * 0.28, frequency * 1.008, {
+      music: true,
+      pan: -pan,
+      attack: 0.061,
+      hold: 0.35,
+    });
+  }
+}
+
+function beat(mix, score, section, index, at, span) {
+  const steps = score.drums.length;
+  const bar = Math.floor(index / steps);
+  const slot = index % steps;
+  const build = section > 0 || bar % 8 >= 4;
+  const boss = section >= 2;
+  const fury = section === 3;
+  const root = score.root + score.bass[bar % score.bass.length];
+  const pulse = score.drums[slot];
+  const middle = steps / 2;
+  const ending = bar % 4 === 3 && slot >= steps - 3;
+  const lift = fury || ending;
+  const { tone, air } = mix;
+  const stride = hz(score.root);
+  if (!slot) {
+    landscape(mix, score, at, span * steps, bar);
+    // A slowly detuning interval opens around the lead. During the last
+    // phase the lower voice is joined by a second moving bass.
+    for (const voice of [0, 7]) {
+      const f = hz(root + voice + 12);
+      tone('bow', at, f, span * (steps + 4), 0.067, f * (voice ? 1.004 : 0.998), {
+        music: true,
+        attack: span * 2.4,
+        pan: voice ? -0.29 : 0.29,
+        hold: 0.54,
+      });
+    }
+    if (boss)
+      tone('horn', at, hz(root + 7), span * steps, 0.075, hz(root + 7) * 1.007, {
+        music: true,
+        attack: 0.22,
+        hold: 0.48,
+      });
+  }
+  if (pulse === 'D' || pulse === 'K' || (boss && slot === middle - 1)) {
+    const body = pulse === 'D' ? stride * 0.78 : stride * 1.15;
+    tone('sine', at, body * 2.78, 0.47, boss ? 0.395 : 0.326, body, rhythm);
+    tone('wood', at, body * 3.28, 0.24, 0.143, body * 1.53, rhythm);
+    air(at, 2200, 430, 0.07, 0.178, rhythm);
+  } else if (pulse === 's') {
+    tone('triangle', at, stride * 2.68, 0.212, 0.178, stride * 1.71, rhythm);
+    air(at, 3600, 620, 0.215, 0.241, rhythm);
+  } else if (pulse === 't' || pulse === 'd' || ending) {
+    const high = (pulse === 't' && slot % 2 === 0) || ending;
+    const f = high ? stride * 3.3 : stride * 2.15;
+    tone('wood', at, f, 0.24, pulse === 'd' ? 0.142 : 0.109, f * 0.7, rhythm);
+    air(at, 2100, 800, 0.086, 0.086, rhythm);
+  }
+  const beatLength = steps / 4;
+  if (slot % beatLength === 0 || (build && slot % 2 === 0) || lift) {
+    const strong = slot % beatLength === 0;
+    air(at, 6900, 3500, strong ? 0.119 : 0.058, strong ? 0.071 : 0.042, {
+      ...rhythm,
+      pan: slot % 2 ? 0.33 : -0.33,
+    });
+  }
+  if (score.pulse.includes(slot)) {
+    const low = hz(root);
+    tone('strings', at, low, span * 3.84, 0.134, low, { music: true, attack: 0.032 });
+    if (build) {
+      const f = hz(root + [12, 19, 24, 19][Math.floor(slot / beatLength)]);
+      tone('pluck', at, f, span * 2.31, boss ? 0.083 : 0.054, f, { ...rhythm, pan: slot % 2 ? -0.3 : 0.3 });
+    }
+  }
+  const answering = bar % 8 >= 4;
+  // A breathing space after each long phrase belongs to the countermelody.
+  if ((bar === 10 || bar === 11) && !boss) {
+    if (slot === 0 || slot === middle)
+      lead(mix, score.answer, hz(root + (slot ? 19 : 24)), at, span * (middle + 2), 0.087, -0.28);
+    return;
+  }
+  const phrase = score.phrase[bar % score.phrase.length];
+  for (const [position, note, duration] of phrase) {
+    if (slot !== position) continue;
+    // In the second response some notes reach back down towards the drone.
+    // A held note can be answered with the opening interval of this theme.
+    const f = hz(score.root + (bar >= 12 && note >= 7 && position === 0 ? 12 : 24) + note);
+    const voice = answering ? score.answer : score.lead;
+    lead(mix, voice, f, at, span * (duration + 1.52), boss ? 0.118 : 0.139, answering ? -0.19 : 0.19);
+    if (boss) lead(mix, fury ? 'horn' : 'bow', f * 0.5, at + 0.015, span * (duration + 1), 0.095, -0.21);
+    else if (bar >= 4 && duration >= 4 && position + duration <= steps) {
+      const echo = hz(score.root + 12 + score.phrase[0][1][1]);
+      lead(
+        mix,
+        answering ? score.lead : score.answer,
+        echo,
+        at + span * 2,
+        span * 3.7,
+        0.065,
+        answering ? 0.33 : -0.33,
+      );
+    }
+  }
+}
 
 export function makeAudio() {
-  let ctx, output, noise, delay, timer, score, nextTime;
+  let ctx, mix, score, timer;
+  let paused = false,
+    muted = false;
   let step = 0,
-    paused = false,
-    muted = false,
-    boss = false;
-  const waves = {};
-  const active = new Map();
+    section = 0,
+    root = 38;
   const last = new Map();
 
-  // Keep the sound graph completely dormant until a gesture (including iOS).
+  function schedule() {
+    if (!ctx || !score || paused || muted || timer !== undefined) return;
+    const span = 15 / score.bpm;
+    mix.setEcho(span * 3, score.air);
+    let nextTime = ctx.currentTime + 0.015;
+    function tick() {
+      if (!score || muted || paused) return;
+      const now = ctx.currentTime;
+      if (nextTime < now) nextTime = now + 0.008;
+      while (nextTime < now + 0.175) {
+        beat(mix, score, section, step, nextTime, span);
+        step = (step + 1) % (score.drums.length * 16);
+        nextTime += span;
+      }
+    }
+    tick();
+    timer = setInterval(tick, 42);
+  }
+
+  function silence() {
+    clearInterval(timer);
+    timer = undefined;
+    mix?.silence();
+    last.clear();
+  }
+
+  // No audio is created while the title or the atlas opens. A user gesture
+  // explicitly unlocks it, including when entering a stage from the map.
   function unlock() {
     const Audio = globalThis.AudioContext || globalThis.webkitAudioContext;
     if (!Audio) return;
     try {
-      if (!ctx) {
+      if (!ctx || ctx.state === 'closed') {
+        if (ctx) silence();
         ctx = new Audio({ latencyHint: 'interactive' });
-        output = ctx.createGain();
-        output.gain.value = 0.63;
-        const compressor = ctx.createDynamicsCompressor();
-        compressor.threshold.value = -13;
-        compressor.knee.value = 9;
-        compressor.ratio.value = 5;
-        compressor.attack.value = 0.004;
-        compressor.release.value = 0.14;
-        output.connect(compressor).connect(ctx.destination);
-        delay = ctx.createDelay(0.5);
-        const echo = ctx.createGain();
-        echo.gain.value = 0.17;
-        delay.connect(echo).connect(output);
-
-        noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-        const samples = noise.getChannelData(0);
-        for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
-        // Harmonic balance for the three melody voices and the low strings.
-        for (const [name, partials] of Object.entries({
-          pluck: [0, 1, 0.42, 0.23, 0.07, 0.15, 0.03, 0.04],
-          horn: [0, 1, 0.7, 0.32, 0.25, 0.12, 0.06],
-          pipe: [0, 1, 0.08, 0.2, 0.03, 0.04],
-          strings: [0, 1, 0.5, 0.3, 0.22, 0.17, 0.09, 0.06, 0.04],
-        }))
-          waves[name] = ctx.createPeriodicWave(new Float32Array(partials.length), new Float32Array(partials));
+        mix = makeMixer(ctx, muted || paused);
       }
       if (ctx.state !== 'running') ctx.resume().catch(() => {});
       schedule();
     } catch {
-      // Audio can be unavailable in embedded browsers. Gameplay stays usable.
+      clearInterval(timer);
+      timer = undefined;
       ctx?.close?.()?.catch(() => {});
-      ctx = null;
+      ctx = mix = null;
     }
-  }
-
-  function voice(source, node, at, length, level, attack, musicVoice, send) {
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0, at);
-    gain.gain.linearRampToValueAtTime(level, at + attack);
-    // A short body before the tail keeps both drums and lead notes audible
-    // through a busy encounter without pushing their transients into clipping.
-    const body = musicVoice ? 0.28 : 0.37;
-    gain.gain.exponentialRampToValueAtTime(level * 0.35, at + attack + (length - attack) * body);
-    gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
-    node.connect(gain).connect(output);
-    if (send) gain.connect(delay);
-    active.set(source, { gain, musicVoice });
-    source.onended = () => {
-      gain.disconnect();
-      active.delete(source);
-    };
-    if (source.buffer === noise) source.start(at, Math.random() * (1 - length));
-    else source.start(at);
-    source.stop(at + length + 0.005);
-  }
-
-  function tone(type, at, freq, length, level, end = freq, attack = 0.004, musicVoice = false, send = false) {
-    const osc = ctx.createOscillator();
-    if (waves[type]) osc.setPeriodicWave(waves[type]);
-    else osc.type = type;
-    osc.frequency.setValueAtTime(freq, at);
-    if (freq !== end) {
-      const sweep = type === 'sine' && freq > end ? 0.27 : 0.67;
-      osc.frequency.exponentialRampToValueAtTime(end, at + length * sweep);
-    }
-    voice(osc, osc, at, length, level, attack, musicVoice, send);
-  }
-
-  function air(at, freq, end, length, level, attack = 0.004, musicVoice = false) {
-    const src = ctx.createBufferSource();
-    src.buffer = noise;
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.Q.value = 0.85;
-    filter.frequency.setValueAtTime(freq, at);
-    filter.frequency.exponentialRampToValueAtTime(end, at + length * 0.75);
-    src.connect(filter);
-    voice(src, filter, at, length, level, attack, musicVoice, false);
-  }
-
-  function beat(index, at, span) {
-    const bar = Math.floor(index / 16),
-      slot = index % 16;
-    const root = score.root + score.bass[bar % 8];
-    const drum = score.drums[slot];
-    const build = boss || bar % 8 >= 4;
-    if (drum === 'K' || (boss && slot === 10)) {
-      tone('sine', at, 138, 0.32, 0.34, 46, 0.002, true);
-      air(at, 2200, 400, 0.055, 0.17, 0.002, true);
-    } else if (drum === 'S') {
-      tone('triangle', at, 240, 0.21, 0.21, 110, 0.003, true);
-      air(at, 3400, 1100, 0.2, 0.24, 0.003, true);
-    } else if (drum === 't' || (bar % 4 === 3 && slot >= 13)) {
-      tone('strings', at, slot % 2 ? 224 : 172, 0.19, 0.18, 86, 0.002, true);
-    }
-    if (slot % 2 === 0 || build) {
-      air(at, 8000, 4500, slot % 4 === 2 ? 0.115 : 0.057, slot % 2 ? 0.038 : 0.08, 0.002, true);
-    }
-    if (score.pulse[slot] === 'x') {
-      tone('strings', at, hz(root), span * 3.2, 0.18, hz(root), 0.012, true);
-      if (build) {
-        const high = hz(root + [12, 19, 24, 19][Math.floor(slot / 4)]);
-        tone('pluck', at, high, span * 2, 0.083, high, 0.003, true);
-      }
-    }
-    if (slot === 0) {
-      // Open fifths under the lead. Leave space in the middle of each phrase.
-      for (const offset of [12, 19]) {
-        const f = hz(root + offset);
-        tone('strings', at, f, span * 19, 0.071, f * 1.003, span * 2, true);
-      }
-      if (bar % 4 === 0) air(at, 7300, 2900, 0.9, 0.115, 0.01, true);
-    }
-    if (bar % 16 === 10 || bar % 16 === 11) return;
-    for (const [pos, note, beats] of score.melody[bar % 4]) {
-      if (slot !== pos) continue;
-      const f = hz(score.root + 24 + note);
-      const attack = score.timbre === 'pluck' ? 0.003 : 0.033;
-      tone(score.timbre, at, f, span * (beats + 2), 0.142, f, attack, true, true);
-      if (build) tone('triangle', at, f / 2, span * (beats + 1), 0.085, f / 2, attack, true);
-    }
-  }
-
-  // Schedule on the audio clock so dropped animation frames do not change tempo.
-  function schedule() {
-    if (!ctx || !score || muted || paused || timer !== undefined) return;
-    const span = 15 / score.bpm;
-    delay.delayTime.value = span * 3;
-    nextTime = ctx.currentTime + 0.02;
-    const tick = () => {
-      const now = ctx.currentTime;
-      if (nextTime < now) nextTime = now + 0.01;
-      while (nextTime < now + 0.17) {
-        beat(step, nextTime, span);
-        step = (step + 1) % 256;
-        nextTime += span;
-      }
-    };
-    tick();
-    timer = setInterval(tick, 45);
-  }
-
-  function silence(all) {
-    clearInterval(timer);
-    timer = undefined;
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    for (const [source, { gain, musicVoice }] of active) {
-      if (!all && !musicVoice) continue;
-      if (gain.gain.cancelAndHoldAtTime) gain.gain.cancelAndHoldAtTime(now);
-      else gain.gain.cancelScheduledValues(now);
-      gain.gain.setTargetAtTime(0, now, 0.005);
-      source.stop(now + 0.03);
-    }
-    if (all) last.clear();
   }
 
   function stop() {
+    silence();
     score = null;
-    step = 0;
-    boss = false;
-    silence(false);
+    section = step = 0;
   }
-
-  function music(biome) {
+  function music(biome, id) {
     stop();
-    score = Object.hasOwn(scores, biome) ? scores[biome] : scores.kyoto;
+    score = scoreFor(biome, id);
+    root = score.root;
     schedule();
   }
-
-  function play(cue) {
-    if (cue === 'boss') boss = true;
-    if (!ctx || muted || paused) return;
-    const t = ctx.currentTime;
-    if (t - last.get(cue) < (cooldown[cue] ?? 0.08)) return;
-    last.set(cue, t);
-    const root = score?.root ?? 38;
-    const variation = 0.93 + Math.random() * 0.14;
-    if (Object.hasOwn(chimes, cue)) {
-      const gap = cue === 'fail' ? 0.22 : cue === 'clear' ? 0.106 : 0.066;
-      chimes[cue].forEach((note, i) => {
-        const f = hz(root + note + (cue === 'fail' ? 12 : 24));
-        tone(cue === 'fail' ? 'horn' : 'pluck', t + i * gap, f, gap * 6, 0.23, f, 0.008, false, true);
-      });
-      if (cue === 'clear' || cue === 'start') tone('sine', t, 122, 0.62, 0.4, 55);
-    } else if (cue === 'click') {
-      tone('sine', t, 760, 0.095, 0.23, 1080);
-    } else if (cue === 'strike') {
-      air(t, 590, 5700 * variation, 0.17, 0.48, 0.043);
-      tone('triangle', t, 400 * variation, 0.17, 0.22, 80, 0.023);
-    } else if (cue === 'hit') {
-      tone('sine', t, 226 * variation, 0.22, 0.57, 46, 0.002);
-      air(t, 3000 * variation, 520, 0.116, 0.53, 0.002);
-      tone('pluck', t + 0.012, 964 * variation, 0.16, 0.14, 660);
-    } else if (cue === 'dash') {
-      air(t, 3900, 210, 0.32, 0.53, 0.028);
-      tone('sine', t, 106, 0.27, 0.32, 470);
-    } else if (cue === 'hurt') {
-      tone('strings', t, 183, 0.37, 0.41, 48);
-      tone('horn', t, 196, 0.24, 0.27, 54);
-      air(t, 1670, 210, 0.27, 0.41);
-    } else if (cue === 'burst') {
-      air(t, 260, 6700, 0.35, 0.6, 0.09);
-      air(t + 0.09, 4200, 200, 0.86, 0.59);
-      tone('sine', t + 0.075, 180, 0.85, 0.54, 32);
-      for (const note of [0, 7, 12])
-        tone('pipe', t + 0.07, hz(root + note + 12), 0.8, 0.19, hz(root + note + 24));
-    } else if (cue === 'boss') {
-      air(t, 280, 2800, 0.9, 0.36, 0.28);
-      for (const offset of [0, 7, 12]) {
-        const f = hz(root + offset);
-        tone('horn', t, f * 1.24, 1.4, 0.27, f, 0.12);
-      }
-    }
+  function play(cue, detail = {}, listener) {
+    if (Object.hasOwn(intensity, cue)) section = intensity[cue];
+    if (!ctx || !mix || muted || paused) return;
+    const at = ctx.currentTime;
+    // An ally must never consume the player's impact cue.
+    const key = cue === 'hit' && detail.byPlayer === false ? 'assist' : cue;
+    if (at - last.get(key) < (cooldown[key] ?? 0.08)) return;
+    last.set(key, at);
+    // In the fixed chase camera the positive X axis is screen right.
+    // Leave some of a warning on both channels, including at the edge.
+    const dx = detail.x - listener?.x,
+      dz = detail.z - listener?.z;
+    const pan = (0.83 * dx) / Math.hypot(dx, dz, 2.5) || 0;
+    playCue(mix, cue, detail, at, root, pan, score?.air);
   }
-
   function update() {
-    if (ctx) output.gain.setTargetAtTime(muted || paused ? 0 : 0.63, ctx.currentTime, 0.008);
-    if (muted || paused) silence(true);
+    mix?.mute(muted || paused);
+    if (muted || paused) silence();
     else schedule();
   }
   return {
@@ -364,14 +306,16 @@ export function makeAudio() {
     play,
     stop,
     mute(value) {
-      if (muted === !!value) return;
-      muted = !!value;
-      update();
+      if (muted !== !!value) {
+        muted = !!value;
+        update();
+      }
     },
     pause(value) {
-      if (paused === !!value) return;
-      paused = !!value;
-      update();
+      if (paused !== !!value) {
+        paused = !!value;
+        update();
+      }
     },
   };
 }

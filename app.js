@@ -316,7 +316,7 @@ function chapterText(route) {
   const action =
     step === 0
       ? `<button class="enlist" data-chapter="1"><span><small>戦いへ進む</small>${stage.title}</span>${icon('arrow')}</button>`
-      : `<a class="enlist" href="../../?stage=${stage.id}&amp;join=1">${banner}<span><small>${stage.scene ? '時を渡る' : ''}${record.hero}として</small>戦いに参加</span>${icon('arrow')}</a>`;
+      : `<a class="enlist" href="../../?stage=${stage.id}&amp;join=1">${banner}<span><small>${record.hero}として</small>戦いに参加</span>${icon('arrow')}</a>`;
   const steps = ['前史', '戦い', 'その後']
     .map((label, i) => `<button data-chapter="${i}" aria-pressed="${step === i}">${label}</button>`)
     .join('');
@@ -329,7 +329,7 @@ function chapterText(route) {
         : '';
   return `<div class="steps" role="group" aria-label="戦いの経緯">${steps}</div>
     <p>${synopsis}</p>${extra}${action}
-    ${step ? '<small class="fiction">主人公と影の軍勢はゲームの創作です。</small>' : ''}`;
+    ${step ? '<small class="fiction">操作人物・台詞・戦いの展開は創作です。</small>' : ''}`;
 }
 function references(route) {
   const { stage, record, event } = route;

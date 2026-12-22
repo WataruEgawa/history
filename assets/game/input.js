@@ -5,7 +5,14 @@ export function controls(signal, playing, skip) {
   const keys = new Set(),
     presses = new Set(),
     active = new Map();
-  const actions = { KeyJ: 'attack', Space: 'dash', KeyK: 'burst' };
+  const actions = {
+    KeyJ: 'attack',
+    Space: 'dash',
+    KeyK: 'burst',
+    Digit1: 'mend',
+    Digit2: 'ward',
+    Digit3: 'haste',
+  };
   const pad = $('pad'),
     nub = $('nub');
   let stick = null,
@@ -51,6 +58,10 @@ export function controls(signal, playing, skip) {
     if (id !== stick) return;
     const rect = pad.getBoundingClientRect(),
       travel = rect.width * 0.32;
+    if (!travel || !rect.height) {
+      release(id);
+      return;
+    }
     const dx = contact.clientX - rect.left - rect.width * 0.5,
       dz = contact.clientY - rect.top - rect.height * 0.5;
     const distance = Math.hypot(dx, dz);
@@ -86,7 +97,7 @@ export function controls(signal, playing, skip) {
       for (const t of e.changedTouches) {
         const id = 't' + t.identifier;
         if (e.type === 'touchstart') {
-          const button = t.target.closest?.('#pad,.skill');
+          const button = t.target.closest?.('#pad,.skill,.consumable');
           if (button && devices.includes(button.id)) {
             release(id);
             start(id, button.id, t);
@@ -144,6 +155,7 @@ export function controls(signal, playing, skip) {
         attack: presses.has('attack') || keys.has('KeyJ') || [...active.values()].includes('attack'),
         dash: presses.has('dash'),
         burst: presses.has('burst'),
+        item: ['mend', 'ward', 'haste'].find((id) => presses.has(id)),
       };
       presses.clear();
       return input;

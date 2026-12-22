@@ -1,12 +1,19 @@
+import { cast, portraits } from './cast.js';
 import './notice.js';
 import { routes } from './routes.js';
 import { stages } from './battle.js';
-import { records } from './history.js';
+import { army } from './armies.js';
+import { portrait, dialogue } from './lines.js';
+import { ITEMS } from './actions.js';
+import { recordFor } from './history.js';
 import { makeAudio } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
 const sounds = makeAudio();
 const paths = {
+  mend: 'M9 3h6M10 3v5l-5 7a4 4 0 0 0 4 6h6a4 4 0 0 0 4-6l-5-7V3M7 12h10M12 14v5M9.5 16.5h5',
+  ward: 'M12 2 3 6v5q0 7 9 11 9-4 9-11V6L12 2Zm0 4-4 5 4 6 4-6-4-5Z',
+  haste: 'M3 21 16 8M7 17l1-7Q10 3 21 3q0 7-3 10l-4 1 1 1-3 2-5 0Z',
   film: 'M3 5h18v14H3zM10 9l5 3-5 3zM6 5v14M18 5v14',
   map: 'M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2zM9 3v15m6-12v15',
   grid: 'M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z',
@@ -48,7 +55,7 @@ const requested = query.get('stage') || load('stage');
 const arriving = query.get('join') === '1' && stages.some((s) => s.id === query.get('stage'));
 const journal = (stage, tab = '') =>
   './assets/game/atlas.html' + (tab ? '?route=' + tab : '') + '#' + stage.id;
-const illustration = (s) => './assets/game/' + (s.scene || s.biome) + '.webp';
+const illustration = (s) => portrait(s);
 const chapter = (s) => routes.find((r) => r.stage === s);
 const order = routes.map((r) => stages.indexOf(r.stage));
 function browse(direction) {
@@ -61,6 +68,7 @@ let index = Math.max(
   0,
   stages.findIndex((s) => s.id === requested),
 );
+let trackBoss = load('tracking') !== 'off';
 let muted = load('mute') === '1',
   match,
   busy = false;
@@ -166,30 +174,85 @@ function popup(title, html, back) {
   modal.scrollTop = 0;
   $('close').focus({ preventScroll: true });
 }
+function gallery() {
+  const entries = routes.flatMap(({ stage }) => cast(stage).map((person) => ({ person, stage })));
+  popup(
+    '武将と戦士の記録',
+    '<p class="note">この人物が登場する戦場へ進めます。肖像は想像を含みます。</p><div class="gallery">' +
+      entries
+        .map(
+          ({ person, stage }) =>
+            '<button class="fromCast"><img loading="lazy" alt="" src="' +
+            person.face +
+            '"><span><b>' +
+            person.name +
+            '</b><small>' +
+            stage.title +
+            '</small></span></button>',
+        )
+        .join('') +
+      '</div>',
+  );
+  panel.querySelectorAll('.fromCast').forEach(
+    (button, n) =>
+      (button.onclick = () => {
+        const { person, stage } = entries[n];
+        choose(stages.indexOf(stage));
+        const sources = recordFor(stage);
+        popup(
+          person.name,
+          '<section class="portrait selected"><img alt="" src="' +
+            person.face +
+            '"><div><small>' +
+            person.role +
+            '</small><b>' +
+            stage.title +
+            '</b><p>' +
+            person.bio +
+            '</p></div></section>' +
+            '<a href="' +
+            (person.source || sources.sources[0]) +
+            '" target="_blank" rel="noopener noreferrer">' +
+            (person.label || sources.sourceTitles[0]) +
+            ' ↗</a>' +
+            '<p class="note">この戦場では「' +
+            sources.hero +
+            '」を操作します。実在人物は肖像と伝令で登場します。</p><div class="stack"><button id="fromBiography" class="gold">この戦場へ出陣</button><button class="outline" id="returnCast">人物一覧に戻る</button></div>',
+        );
+        $('fromBiography').onclick = () => start();
+        $('returnCast').onclick = gallery;
+      }),
+  );
+}
+const openGallery = '<button id="openCast">' + icon('book') + '人物から戦場を選ぶ</button>';
 const selectStage = () => {
   popup(
     '戦場選択',
-    routes
-      .map((r) => r.stage)
-      .map(
-        (s) =>
-          '<button class="stage-row"><img loading="lazy" src="' +
-          illustration(s) +
-          '" alt=""><span><small>' +
-          s.era +
-          ' ' +
-          s.year +
-          '　' +
-          s.place +
-          '</small><b>' +
-          s.title +
-          '</b><small>' +
-          records[s.biome].hero +
-          (load(s.id) ? '　✓ 踏破' : '') +
-          '</small></span></button>',
-      )
-      .join(''),
+    openGallery +
+      routes
+        .map((r) => r.stage)
+        .map(
+          (s) =>
+            '<button class="stage-row"><img loading="lazy" src="' +
+            illustration(s) +
+            '" alt=""><span><small>' +
+            s.era +
+            ' ' +
+            s.year +
+            '　' +
+            s.place +
+            '</small><b>' +
+            s.title +
+            '</b><small>' +
+            cast(s)
+              .map((p) => p.name)
+              .join('・') +
+            (load(s.id) ? '　✓ 踏破' : '') +
+            '</small></span></button>',
+        )
+        .join(''),
   );
+  $('openCast').onclick = gallery;
   [...panel.querySelectorAll('.stage-row')].forEach(
     (b, n) =>
       (b.onclick = () => {
@@ -203,46 +266,70 @@ $('chapter').onclick = selectStage;
 function how(back) {
   popup(
     '遊び方',
-    '<p>味方とともに影兵を倒し、戦場ごとの任務を果たそう。最後に現れる影の主を倒せば勝利。</p>' +
+    '<p>味方とともに敵陣を突破し、戦場ごとの任務を果たそう。最後に現れる創作ボスを倒せば勝利。</p>' +
+      '<h3>伝令</h3><p>任務が進むと、実在の人物に関する伝令が届く。加速や体力回復、敵の増援など、その場で戦況が変わる。肖像は想像を交えたもので、伝令の内容と効果はゲーム独自の演出。</p>' +
+      '<h3>戦場の目印</h3><p>青い矢印は任務への道しるべ。灯籠はそばで待ち、黒い結晶は環の中で連撃。金の箱は青い光へ届け、門は順にくぐろう。隊長が手を上げたら号令の合図。連撃を当てると中断できる。</p>' +
       '<h3>移動と連撃</h3><p>画面左のパッドか WASD・矢印キーで移動。「連撃」または J を押し続けると、近くの敵に向き直って攻撃。3段目は周囲を一掃する。</p>' +
-      '<h3>回避と奥義</h3><p>赤い円が満ちる前に「回避」かスペースで飛び出そう。直前にかわすと奥義ゲージが増える。青いゲージが満ちたら「奥義」か K で周囲に衝撃波を放とう。</p>' +
-      '<p>緑の光は体力回復。青い光は任務の目印。画面右上の一時停止または Esc で中断できる。</p>' +
-      '<p class="note">本作は歴史を題材にしたフィクションです。主人公、影兵、ボス、特殊な力と戦闘の展開は創作です。</p>',
+      '<h3>回避と見切り</h3><p>「回避」かスペースで連撃を中断して転がる。方向を指定しなければ、空いた方へ離脱。被弾直後は待ち時間中でも「離脱」を使える。</p>' +
+      '<p>赤い予告が金色に変わる瞬間にかわすと「見切り」。すぐに連撃を押すか押し続けて反撃しよう。赤い輪は中心が安全だ。</p>' +
+      '<h3>奥義と体勢崩し</h3><p>青いゲージが満ちたら「奥義」か K で周囲に衝撃波を放つ。ボスの体力の下にある金のゲージは、反撃や奥義で大きくたまる。体勢が崩れたら連撃の好機。</p>' +
+      '<h3>道具</h3>' +
+      Object.entries(ITEMS)
+        .map(
+          ([id, item]) =>
+            '<p class="itemHelp">' +
+            icon(id) +
+            '<b>' +
+            item.key +
+            '　' +
+            item.name +
+            '</b>　' +
+            item.effect +
+            '</p>',
+        )
+        .join('') +
+      '<p>道具の絵をタップするか数字キーで使う。戦場で拾って補充でき、各3個まで持てる。緑の十字はすぐに体力が回復する。青い光は任務の目印。</p>' +
+      '<p>右上の一時停止か Esc で中断し、会話を読み返せる。</p>' +
+      '<p class="note">本作は歴史を題材にしたフィクションです。主人公、個々の兵士の言動、ボス、特殊な力と戦闘の展開は創作です。</p>',
     back,
   );
 }
 $('how').onclick = () => how();
 $('info').onclick = () => {
   const s = stages[index],
-    r = records[s.biome];
+    r = recordFor(s);
   const { event, battle, aftermath } = chapter(s);
-  const origin = stages.find((item) => item.biome === s.biome && !item.scene);
-  const context = s.scene
-    ? '<h3>時を渡る者　' +
-      r.hero +
-      '</h3><p>「' +
-      origin.title +
-      '」の時代から来た架空の主人公です。この地の人物や服装を再現したものではありません。</p><p>' +
-      r.outfit +
-      '</p>'
-    : '<h3>史実の人物　' +
-      r.person +
-      '</h3><p>' +
-      r.bio +
-      '</p><h3>操作人物　' +
-      r.hero +
-      '</h3><p>' +
-      r.outfit +
-      '</p>';
-  const encounters = [
-    '都に舞う火の粉から生まれた鬼。燃える角をかざし、足もとから炎の波を広げる。',
-    '海風が青銅に宿って生まれた巨牛。大地を震わせる衝撃が海岸を走る。',
-    '水面に映る月から現れた黒いジャガー。翡翠の光が強くなるほど、夜獣の動きは速くなる。',
-  ];
-  const sources = [...new Set([event.source, ...r.sources])];
+  const enemy = army(s);
+  const context =
+    portraits(s) +
+    '<div class="profile"><img alt="" src="' +
+    portrait(s) +
+    '"><div><small>操作人物 ／ 創作</small><b>' +
+    r.hero +
+    '</b></div></div><p>' +
+    r.outfit +
+    '</p>' +
+    '<div class="profile villain"><img alt="" src="' +
+    portrait(s, 'soldier') +
+    '"><div><small>対戦部隊 ／ ' +
+    enemy.name +
+    '</small><b>' +
+    enemy.soldier +
+    '</b></div></div><p>' +
+    enemy.uniform +
+    '</p>' +
+    '<div class="profile villain"><img alt="" src="' +
+    portrait(s, 'boss') +
+    '"><div><small>最終ボス ／ 創作</small><b>' +
+    s.boss +
+    '</b><p>「' +
+    dialogue(s, r.hero, 3).text +
+    '」</p></div></div>';
+  const sources = [...new Set([event.source, ...r.sources, enemy.url])];
   popup(
     '人物と史実',
-    '<h3>' +
+    openGallery +
+      '<h3>' +
       s.title +
       '</h3><p>' +
       battle +
@@ -250,19 +337,16 @@ $('info').onclick = () => {
       aftermath +
       '</p>' +
       context +
-      '<h3>創作ボス　' +
-      s.boss +
-      '</h3><p>' +
-      (s.story || encounters[index]) +
-      '</p>' +
-      '<p class="note">主人公と任務は創作です。衣装や建築には演出を含みます。</p><p class="note">出来事の資料・主人公の時代の資料</p>' +
+      '<p class="note">軍の所属や名称を史実から取り、個々の兵士と主人公、台詞、任務、最終ボスは創作しました。衣装や建築には演出を含みます。</p><p class="note">出来事・人物・服装の参考資料</p>' +
       sources
         .map(
           (url, i) =>
             '<a href="' +
             url +
             '" target="_blank" rel="noopener noreferrer">' +
-            (i === 0 ? '出来事' : '人物・衣装 ' + i) +
+            (url === enemy.url
+              ? enemy.reference
+              : r.sourceTitles?.[r.sources.indexOf(url)] || (i === 0 ? '出来事' : '人物・衣装 ' + i)) +
             ' ↗</a>',
         )
         .join('') +
@@ -270,6 +354,7 @@ $('info').onclick = () => {
       journal(s) +
       '">歴史地図で見る</a></div>',
   );
+  $('openCast').onclick = gallery;
 };
 function leave() {
   close();
@@ -280,6 +365,20 @@ function leave() {
   $('play').hidden = true;
   $('title').hidden = false;
   choose(index, false);
+}
+function logbook(log) {
+  return log
+    .map(
+      (line) =>
+        '<div class="entry"><img alt="" src="' +
+        line.face +
+        '"/><div><b>' +
+        line.name +
+        '</b><p>' +
+        line.text +
+        '</p></div></div>',
+    )
+    .join('');
 }
 function pause() {
   if (!match || modal.open) return;
@@ -293,7 +392,9 @@ function pause() {
   };
   popup(
     '一時停止',
-    '<div class="stack"><button class="gold" id="resume">再開</button><button class="outline" id="helpPlay">遊び方</button><button class="outline" id="quality">画質　' +
+    '<div class="stack"><button class="gold" id="resume">再開</button><button class="outline" id="readLog">会話と武将の記録</button><button class="outline" id="helpPlay">遊び方</button><button class="outline" id="tracking">ボス戦の視点　' +
+      (trackBoss ? '追尾' : '固定') +
+      '</button><button class="outline" id="quality">画質　' +
       qualityNames[quality] +
       '（次の出陣から）</button><button class="outline" id="retry">やり直す</button><a class="outline" href="' +
       journal(stages[index]) +
@@ -301,6 +402,12 @@ function pause() {
     resume,
   );
   $('resume').onclick = resume;
+  $('tracking').onclick = () => {
+    trackBoss = !trackBoss;
+    match.setTracking(trackBoss);
+    save('tracking', trackBoss ? 'on' : 'off');
+    $('tracking').textContent = 'ボス戦の視点　' + (trackBoss ? '追尾' : '固定');
+  };
   $('quality').onclick = () => {
     const choices = Object.keys(qualityNames);
     quality = choices[(choices.indexOf(quality) + 1) % choices.length];
@@ -308,6 +415,14 @@ function pause() {
     $('quality').textContent = '画質　' + qualityNames[quality] + '（次の出陣から）';
   };
   $('back').onclick = leave;
+  $('readLog').onclick = () =>
+    popup(
+      '会話の記録',
+      (logbook(match.log) || '<p>まだ会話はありません。</p>') +
+        '<h3>この戦場の人物</h3>' +
+        portraits(stages[index]),
+      pause,
+    );
   $('helpPlay').onclick = () => how(pause);
   $('retry').onclick = () => start(false, true);
 }
@@ -317,6 +432,8 @@ function finish(game) {
   sounds.play(game.result);
   const won = game.result === 'clear',
     s = stages[index];
+  const hero = recordFor(s).hero;
+  const ending = won ? logbook([dialogue(s, hero, 5), dialogue(s, hero, 6)]) : '';
   const record = won && game.score > Number(load(s.id));
   if (record) save(s.id, game.score);
   popup(
@@ -326,7 +443,7 @@ function finish(game) {
       '</div><p>' +
       s.title +
       '　' +
-      (won ? '影の主を退けた。' : '影に飲まれた。赤い円が満ちる直前の回避を狙おう。') +
+      (won ? '最終ボスを退けた。' : '退却した。予告が金色に光ったら回避。体力が減ったら命の雫を使おう。') +
       '</p>' +
       '<div class="stats"><span>撃破<b>' +
       game.kills +
@@ -339,6 +456,16 @@ function finish(game) {
       '<b>' +
       (won ? game.score : '—') +
       '</b></span></div>' +
+      '<p class="technique">見切り ' +
+      game.perfects +
+      '　反撃 ' +
+      game.counters +
+      '　体勢崩し ' +
+      game.breaks +
+      '　道具 ' +
+      game.used +
+      '</p>' +
+      ending +
       '<h3>史実の記録</h3><p>' +
       chapter(s).aftermath +
       '</p><a href="' +
@@ -388,7 +515,16 @@ async function start(replay = false, retry = false, fromMap = false) {
   try {
     const { run } = await import('./engine.js');
     const showIntro = replay || (!retry && !load('intro'));
-    match = await run({ index, sounds, quality, finish, showIntro, retry, onIntro: enterBattle });
+    match = await run({
+      index,
+      lockOn: trackBoss,
+      sounds,
+      quality,
+      finish,
+      showIntro,
+      retry,
+      onIntro: enterBattle,
+    });
     $('loading').hidden = true;
     if (document.hidden) pause();
   } catch (error) {

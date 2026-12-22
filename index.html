@@ -65,11 +65,16 @@
       <canvas id="game" aria-label="戦場"></canvas>
       <canvas id="overlay" aria-hidden="true"></canvas>
       <div id="cinema" hidden>
+        <div id="muster" hidden></div>
         <div id="caption" aria-live="polite"></div>
         <button id="skip" data-i="fast">スキップ</button>
       </div>
+      <div id="arrival" hidden>
+        <div><small>終 幕　／　創作ボス</small><b id="bossTitle"></b><span id="bossQuote"></span></div>
+      </div>
       <div id="hud" hidden>
         <div id="player">
+          <img id="heroFace" alt="" />
           <div class="name"><strong id="heroName"></strong><b id="hpNum"></b></div>
           <div class="meter"><div id="hp"></div></div>
           <div class="meter power"><div id="sp"></div></div>
@@ -78,6 +83,7 @@
           <small id="phase"></small>
           <div id="target"></div>
           <div class="meter" id="bossMeter" hidden><div id="bossHp"></div></div>
+          <div id="balance" hidden><div id="stagger"></div></div>
         </div>
         <div class="tools">
           <button class="round sound" aria-label="サウンド"></button>
@@ -88,14 +94,33 @@
           <div id="combo"></div>
         </div>
         <div id="notice" role="status"></div>
+        <div id="speech" hidden>
+          <img id="speakerArt" alt="" />
+          <div>
+            <b id="speaker"></b>
+            <p id="words"></p>
+            <small id="reportEffect"></small>
+          </div>
+        </div>
+        <div id="belt" aria-label="道具">
+          <button class="consumable" id="mend" aria-label="命の雫で回復" data-i="mend">
+            <span>回復</span><b id="mendCount"></b><kbd>1</kbd>
+          </button>
+          <button class="consumable" id="ward" aria-label="守り石で防御" data-i="ward">
+            <span>防御</span><b id="wardCount"></b><kbd>2</kbd>
+          </button>
+          <button class="consumable" id="haste" aria-label="風の羽で加速" data-i="haste">
+            <span>加速</span><b id="hasteCount"></b><kbd>3</kbd>
+          </button>
+        </div>
         <div id="pad"><div id="nub"></div></div>
         <div class="keys">
           <span><kbd>WASD</kbd> 移動</span><span><kbd>J</kbd> 連撃</span><span><kbd>Space</kbd> 回避</span
           ><span><kbd>K</kbd> 奥義</span>
         </div>
         <div class="skills">
-          <button id="dash" class="skill" data-i="dash"><span>回避</span></button>
-          <button id="attack" class="skill" data-i="attack"><span>連撃</span></button>
+          <button id="dash" class="skill" data-i="dash"><span id="dashText">回避</span></button>
+          <button id="attack" class="skill" data-i="attack"><span id="attackText">連撃</span></button>
           <button id="burst" class="skill" data-i="burst"><span>奥義</span></button>
         </div>
       </div>

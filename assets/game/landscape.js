@@ -10,14 +10,19 @@ export function seededRandom(seed) {
 
 // Assign UVs on the dominant plane. Positions remain continuous across adjoining
 // panels, and repeat wrapping keeps the texel density independent of prop size.
-export function batch(T, scene, luminous, noise, kyoto, wind = null) {
+export function batch(T, scene, luminous, noise, kyoto, wind = null, lightMode = false) {
   const positions = [],
-    colors = [];
+    colors = [],
+    slack = [];
   const color = new T.Color();
-  function face(c, a, b, d, e) {
+  function face(c, a, b, d, e, railHeight) {
     color.set(c);
-    positions.push(...a, ...b, ...d);
-    if (e) positions.push(...a, ...d, ...e);
+    positions.push(a[0], a[1], a[2], b[0], b[1], b[2], d[0], d[1], d[2]);
+    if (e) positions.push(a[0], a[1], a[2], d[0], d[1], d[2], e[0], e[1], e[2]);
+    if (wind)
+      for (const q of e ? [a, b, d, a, d, e] : [a, b, d]) {
+        slack.push(Math.min(1, Math.max(0, (railHeight - q[1]) * 0.41)));
+      }
     for (let i = 0; i < (e ? 6 : 3); i++) colors.push(color.r, color.g, color.b);
   }
   function bake() {
@@ -25,6 +30,7 @@ export function batch(T, scene, luminous, noise, kyoto, wind = null) {
     g.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
     g.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
     g.computeVertexNormals();
+    if (wind) g.setAttribute('slack', new T.Float32BufferAttribute(slack, 1));
     const uv = new Float32Array((positions.length / 3) * 2);
     const normals = g.attributes.normal.array;
     for (let j = 0, i = 0; j < positions.length; j += 3) {
@@ -40,7 +46,7 @@ export function batch(T, scene, luminous, noise, kyoto, wind = null) {
     material.onBeforeCompile = (shader) => {
       if (wind) shader.uniforms.windClock = wind;
       shader.vertexShader =
-        (wind ? 'uniform float windClock;\n' : '') +
+        (wind ? 'uniform float windClock;attribute float slack;\n' : '') +
         'varying vec3 local;\n' +
         shader.vertexShader.replace(
           '#include <begin_vertex>',
@@ -51,9 +57,10 @@ export function batch(T, scene, luminous, noise, kyoto, wind = null) {
           wind
             ? `
          float billow=sin(position.y*4.31+windClock*4.8+position.x*.9);
-         float slack=clamp((5.-position.y)*.42,0.,1.);
-         transformed.z+=slack*(.196*billow+.043*sin(position.x*10.+windClock*1.8));
-         transformed.x+=slack*(.22+.181*sin(position.y*2.6+windClock*3.+position.x));`
+
+         transformed.z+=slack*(.27*billow+.063*sin(position.x*10.+windClock*1.8));
+         transformed.x+=slack*(.31+.19*sin(position.y*2.6+windClock*3.+position.x));
+         transformed.y+=.075*slack*billow;`
             : ''
         }
       `,
@@ -65,19 +72,25 @@ export function batch(T, scene, luminous, noise, kyoto, wind = null) {
           `
         vec4 erosion=texture2D(map,vMapUv*.087);
         vec4 speckle=texture2D(map,vMapUv*vec2(.49,.15));
-        float grain=(erosion.r-.5)*.42+(speckle.a-.5)*.36+(erosion.b-.5)*.27;
+        float pitting=${lightMode ? 'speckle.a' : 'texture2D(map,vMapUv*vec2(1.14,.82)+.03*erosion.ar).a'};
+        float grain=(erosion.r-.5)*.42+(speckle.a-.5)*.36+(erosion.b-.5)*.19+(pitting-.5)*.34;
         float stain=smoothstep(.18,.52,erosion.a+.32*(speckle.r-.5));
         ${
           luminous
             ? 'diffuseColor.rgb *= mix(.55,2.2,erosion.a)+grain;'
             : `float occlusion = mix(.56,1.,smoothstep(-.3,1.7,local.y+.78*(erosion.r-.4)));
-           float bevel=1.-.12*smoothstep(.48,.5,abs(fract(vMapUv.y*2.25)-.5));
+           float flow=abs(fract(vMapUv.y*2.25+speckle.r*.033)-.5);
+           float bevel=1.-.14*smoothstep(.459,.5,flow);
+           float corrosion=1.-smoothstep(.065,.47,erosion.a+.39*speckle.g-.17);
+           diffuseColor.rgb*=mix(vec3(1.),vec3(.67,.62,.53),corrosion);
            diffuseColor.rgb *= occlusion * bevel * max(.22,.67+.26*stain+grain);
            float depth=length(local.xz);
            // Layered scattering over the foothills keeps their lower flanks in mist.
            if(depth>36.){
              float aerial=smoothstep(36.,72.,depth)*exp(-.09*max(0.,local.y));
-             totalEmissiveRadiance += fogColor*.41*aerial;
+             totalEmissiveRadiance += fogColor*.22*aerial;
+             float thicket=smoothstep(.29,.86,.58*erosion.r+.28*speckle.r+.37*pitting);
+             diffuseColor.rgb*=mix(vec3(.49,.56,.52),vec3(1.46,1.38,1.14),thicket);
            }
            ${
              kyoto
@@ -90,19 +103,33 @@ export function batch(T, scene, luminous, noise, kyoto, wind = null) {
         }
       `,
         );
+      if (!luminous && !wind && !lightMode)
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <normal_fragment_maps>',
+          `
+        vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);
+        vec3 rx=cross(dy,normal),ry=cross(normal,dx);
+        float det=dot(dx,rx);
+        float height=(.042*speckle.a+.013*pitting+.026*erosion.r);
+        vec3 slope=(rx*dFdx(height)+ry*dFdy(height))*sign(det);
+        normal=normalize(normal-slope/max(abs(det),.0001));
+      `,
+        );
     };
-    material.customProgramCacheKey = () => 'stone-v2-' + kyoto + '-' + luminous + '-' + Boolean(wind);
+    material.customProgramCacheKey = () =>
+      'stone-v2-' + kyoto + '-' + luminous + '-' + Boolean(wind) + '-' + lightMode;
     const mesh = new T.Mesh(g, material);
     mesh.name = luminous ? 'Interior light' : wind ? 'Pennants' : 'Landscape';
     mesh.receiveShadow = true;
     mesh.castShadow = !luminous && !wind;
     scene.add(mesh);
-    positions.length = colors.length = 0;
+    positions.length = colors.length = slack.length = 0;
   }
   return { face, bake };
 }
 
-export function props(face, flags, foliage, rand, kyoto = false) {
+export function props(face, flags, foliage, rand, id) {
+  const kyoto = id === 'jp-honnoji';
   const select = (list) => list[Math.floor(rand() * list.length)];
   function box(x, y, z, w, h, d, c, draw = face) {
     const x0 = x - w / 2,
@@ -161,22 +188,67 @@ export function props(face, flags, foliage, rand, kyoto = false) {
     const y = h + ground;
     post(x, ground, z, 0.075, 0.065, h + 0.15, 0x50281d, 6);
     box(x + 0.5, y, z, 1.33, 0.095, 0.095, 0x6c3c25);
-    // Narrow horizontal strips keep the lower edge free to move in the wind.
-    const strips = 28;
-    for (let i = 0; i < strips; i++) {
-      const y0 = y - i * 0.1,
-        y1 = y0 - 0.1;
-      const color = i === 2 || i === 25 ? border : cloth;
-      flags.face(color, [x + 0.1, y0, z], [x + 1.03, y0, z], [x + 1.03, y1, z], [x + 0.1, y1, z]);
-      const edge = Math.max(0, 0.214 - Math.abs(((i - 7) % 5) - 2) * 0.094);
-      if (i >= 7 && i < 22 && edge > 0.03)
-        flags.face(
-          border,
-          [x + 0.56 - edge, y0, z + 0.022],
-          [x + 0.56 + edge, y0, z + 0.022],
-          [x + 0.56 + edge, y1 - 0.01, z + 0.022],
-          [x + 0.56 - edge, y1 - 0.01, z + 0.022],
+    // Warp the cloth on the free edge. The rail and tie loops stay still.
+    const fork = ['gr-marathon', 'tr-istanbul', 'gb-hastings', 'in-panipat'].includes(id);
+    const point = (u, v, lift = 0) => [
+      x + 0.074 + 0.508 * (u + 1),
+      y - 0.048 - v * 2.69 + (fork ? Math.max(0, v - 0.74) * (1 - Math.abs(u)) * 0.87 : 0),
+      z + 0.043 * Math.sin(u * 4 - v * 6) * v + lift,
+    ];
+    const clothFace = (c, a, b, d, e) => flags.face(c, a, b, d, e, y - 0.048);
+    for (let i = 0; i < 6; i++) {
+      const lo = i / 3 - 1,
+        hi = lo + 1 / 3;
+      for (let j = 0; j < 17; j++) {
+        const a = j / 17,
+          b = (j + 1) / 17;
+        clothFace(
+          j === 1 || j === 15 ? border : cloth,
+          point(lo, a),
+          point(hi, a),
+          point(hi, b),
+          point(lo, b),
         );
+      }
+      box(x + 0.108 + i * 0.176, y - 0.048, z, 0.048, 0.153, 0.115, 0xb18b57);
+      const corner = point(lo, 1);
+      clothFace(i % 2 ? cloth : border, corner, point(lo + 0.18, 1), [
+        corner[0] + 0.05,
+        corner[1] - 0.19,
+        corner[2],
+      ]);
+    }
+    // Local embroidery. Use the same cloth deformation for the motif as
+    // its backing, lifting it a few millimetres to avoid depth fighting.
+    function ring(u, v, r, sides, rosette) {
+      const pos = (a, d) => point(u + r * d * sin(a), v + r * d * cos(a) * 0.19, 0.019);
+      for (let i = 0; i < sides; i++) {
+        const a = (i * TAU) / sides,
+          b = ((i + 1) * TAU) / sides;
+        clothFace(border, pos(a, 0.84), pos(a, 1), pos(b, 1), pos(b, 0.84));
+        if (rosette) {
+          const mid = (a + b) * 0.5;
+          clothFace(border, pos(a, 0.11), pos(a, 0.54), pos(mid, 0.79), pos(b, 0.54));
+        }
+      }
+    }
+    if (kyoto || id === 'jp-bunei') {
+      ring(0, 0.428, 0.647, 16, false);
+      ring(0, 0.428, 0.508, 5, true);
+      for (const s of directions) ring(0.244 * s, 0.674, 0.18, 8, false);
+    } else if (id === 'mx-fall' || id === 'pe-cajamarca') {
+      for (let j = 0; j < 3; j++) ring(0, 0.279 + 0.173 * j, 0.443, 4, true);
+    } else {
+      ring(0, 0.432, 0.681, id === 'gr-marathon' ? 14 : 8, true);
+      for (let j = 0; j < 6; j++) {
+        const x0 = -0.782 + 0.258 * j;
+        clothFace(
+          border,
+          point(x0, 0.637, 0.014),
+          point(x0 + 0.131, 0.69, 0.014),
+          point(x0 + 0.261, 0.637, 0.014),
+        );
+      }
     }
     post(x, y + 0.12, z, 0.12, 0, 0.27, border);
   }

@@ -1,4 +1,8 @@
-import { courtyard } from './terrain.js';
+import { procession } from './procession.js';
+import { district } from './districts.js';
+import { climate } from './weather.js';
+import { furnish } from './furnishings.js';
+import { courtyard, verge } from './terrain.js';
 import { weatherMap, lagoon, firelight } from './atmosphere.js';
 import { nursery } from './vegetation.js';
 import { props, batch, seededRandom } from './landscape.js';
@@ -81,19 +85,20 @@ const places = {
 const { sin, cos, PI } = Math;
 const directions = [-1, 1];
 
-function panorama(T, scene, id, p, image) {
+function panorama(T, scene, id, p, image, pressure) {
   const map = image?.naturalWidth
     ? new T.Texture(image)
     : new T.TextureLoader().load(new URL('./' + id + '.webp', import.meta.url).href);
   if (image?.naturalWidth) map.needsUpdate = true;
   map.colorSpace = T.SRGBColorSpace;
-  map.wrapS = T.MirroredRepeatWrapping;
+
   const material = new T.ShaderMaterial({
     side: T.BackSide,
     transparent: true,
     depthWrite: false,
     uniforms: {
-      base: { value: p.sea ? -1.03 : 0.015 },
+      pressure,
+      base: { value: p.sea ? -0.66 : 0.015 },
       viewImage: { value: map },
       framing: { value: new T.Vector2(p.center, p.horizon) },
       mist: { value: new T.Color(p.haze) },
@@ -114,18 +119,26 @@ function panorama(T, scene, id, p, image) {
     }`,
     fragmentShader: `
     uniform sampler2D viewImage;
+    uniform float pressure;
     uniform vec2 framing;
     uniform vec3 mist;
     varying vec3 direction;
     void main(){
       vec3 r=normalize(direction);
       float angle=atan(r.x,-r.z);
-      vec2 uv=framing+vec2(.414*angle,(r.y>0.?1.69:.55)*asin(clamp(r.y,-1.,1.)));
+      // Preserve the composition in front and mirror the far landscape
+      // continuously behind the protagonist for the reverse intro shot.
+      float azimuth=angle/3.14159265+.096*sin(angle);
+      vec2 uv=framing+vec2(azimuth,(r.y>0.?1.69:.55)*asin(clamp(r.y,-1.,1.)));
+      uv.x=1.-abs(mod(uv.x,2.)-1.);
       vec3 col=texture2D(viewImage,uv).rgb;
+      float dusk=smoothstep(.57,.77,pressure);
+      col*=1.-.34*pressure;
+      col=mix(col,col*vec3(.28,.31,.52)+vec3(.018,.016,.032),dusk);
       float veil=.25*(1.-smoothstep(-.03,.031,r.y));
       veil+=.95*smoothstep(.86,1.18,uv.y);
-      veil+=smoothstep(2.45,3.05,abs(angle));
-      gl_FragColor=vec4(mix(col,mist*.53,clamp(veil,0.,1.)),smoothstep(-.207,-.009,r.y));
+      veil+=.16*smoothstep(1.7,3.12,abs(angle))+.12*pressure;
+      gl_FragColor=vec4(mix(col,mist*(.53-.34*dusk),clamp(veil,0.,1.)),smoothstep(-.207,-.009,r.y));
       #include <colorspace_fragment>
     }`,
   });
@@ -137,7 +150,7 @@ function panorama(T, scene, id, p, image) {
   scene.add(sky);
 }
 
-export function makeExpedition(T, scene, stage, image) {
+export function makeExpedition(T, scene, stage, image, lightMode = false) {
   const { id } = stage,
     p = places[id];
   const rand = seededRandom(Object.keys(places).indexOf(id) * 3301 + 82571);
@@ -152,12 +165,17 @@ export function makeExpedition(T, scene, stage, image) {
   scene.background = new T.Color(p.haze);
   scene.fog = new T.Fog(p.haze, 16, p.overcast ? 66 : 79);
   scene.add(new T.HemisphereLight(0xdce7fc, p.ground, p.overcast ? 1.68 : 1.24), key, fill);
-  courtyard(T, scene, id);
-  panorama(T, scene, id, p, image);
-  const wind = { value: 0 },
-    fires = [];
-  const solid = batch(T, scene, false, noise, false);
-  const cloth = batch(T, scene, false, noise, false, wind);
+  const { wind, pressure, step } = climate(T, scene, id, key, fill, noise, lightMode);
+  const wake = { value: new T.Vector2() };
+  update.push(
+    step,
+    courtyard(T, scene, id, pressure, lightMode),
+    procession(T, scene, id, wind, pressure, noise, wake),
+  );
+  panorama(T, scene, id, p, image, pressure);
+  const fires = [];
+  const solid = batch(T, scene, false, noise, false, null, lightMode);
+  const cloth = batch(T, scene, false, noise, false, wind, lightMode);
   const { face } = solid;
   const foliage = nursery(
     T,
@@ -165,17 +183,33 @@ export function makeExpedition(T, scene, stage, image) {
     id === 'fr-alesia' ? 'kyoto' : p.overcast ? 'tenochtitlan' : 'marathon',
     rand,
   );
-  const { box, post, rock, pennant, undergrowth, masonry, palm, boat } = props(face, cloth, foliage, rand);
+  const { box, post, rock, pennant, undergrowth, masonry, palm, boat } = props(
+    face,
+    cloth,
+    foliage,
+    rand,
+    id,
+  );
   const rubble = p.overcast
     ? [0x6d6960, 0x686256, 0x594e40, 0x4c4941]
-    : [0x8c684e, 0xa78161, 0x796555, 0x534238];
+    : [0x8c684e, 0x9b785b, 0x796555, 0x70564a];
   const wood = [0x67412c, 0x503123, 0x4d392e, 0x7b502c];
   const ivory = [0xc5a17d, 0xb28f6a, 0xb49573, 0xae8061];
   if (p.sea) {
-    update.push(lagoon(T, scene, id !== 'jp-bunei', { ...p, sun: [p.sun, 0.165, -1] }, noise));
-    post(0, -1.69, 0, 17.54, 16.76, 1.645, p.ground, 112);
+    update.push(
+      lagoon(
+        T,
+        scene,
+        id !== 'jp-bunei',
+        { ...p, sun: [p.sun, 0.165, -1] },
+        noise,
+        pressure,
+        id === 'jp-bunei',
+        wake,
+      ),
+    );
   } else {
-    box(0, -0.87, 0, 112, 1.61, 112, p.ground);
+    box(0, -1.44, 0, 112, 1.61, 112, p.ground);
   }
   // Loose piles of stones, with small fragments between the outer boulders.
   for (let i = 0; i < 143; i++) {
@@ -186,20 +220,20 @@ export function makeExpedition(T, scene, stage, image) {
     const w = 0.13 + rand() ** 2 * (p.sea ? 1.14 : 0.73);
     const y = p.sea ? -0.66 : -0.084;
     rock(x, y, z, w * 1.17, w * (0.49 + rand() * 0.53), w, select(rubble));
-    for (let j = 0; j < 4; j++) {
+    for (let j = 0; j < (lightMode ? 1 : 4); j++) {
       const s = 0.032 + 0.175 * rand();
       rock(x + rand() - 0.5, y + 0.034, z + rand() - 0.5, s, s * 0.74, s * 0.82, select(rubble));
     }
   }
   if (!p.sea) {
-    for (let i = 0; i < 43; i++) {
+    for (let i = 0; i < (lightMode ? 19 : 43); i++) {
       const angle = rand() * PI * 1.29 - 2.04;
       const r = 17.28 + rand() ** 2 * 21;
       undergrowth(r * sin(angle), -0.071, -r * cos(angle), 0.48 + rand() * 1.17);
     }
     // Tall grass leans in the prevailing wind and shares the landscape draw call.
     const straw = p.overcast ? [0x696e32, 0x53522b, 0x847342] : [0x88723e, 0xa18953, 0xc99e60];
-    for (let i = 0; i < 340; i++) {
+    for (let i = 0; i < (lightMode ? 149 : 340); i++) {
       const a = rand() * 2 * PI,
         r = 16.82 + rand() ** 1.9 * 25;
       const x = sin(a) * r,
@@ -220,7 +254,7 @@ export function makeExpedition(T, scene, stage, image) {
     const spread = flat ? 0.68 : 0.52;
     const dx = rand() * 1.2 - 0.6;
     post(x, -0.16, z, h * 0.056, h * 0.027, h * 0.59, 0x4a3323, 7, dx);
-    for (let j = 0; j < 13; j++) {
+    for (let j = 0; j < (lightMode ? 9 : 13); j++) {
       const angle = j * 2.4;
       const length = h * spread * (0.28 + rand() * 0.59);
       const endX = length * sin(angle),
@@ -309,8 +343,38 @@ export function makeExpedition(T, scene, stage, image) {
         post(a, -1.45, b, 0.146, 0.13, 1.96, select(wood));
         for (let k = 0; k < 4; k++) post(a, 0.19 + 0.052 * k, b, 0.166, 0.162, 0.039, 0x986f44);
       }
+    for (const s of directions) {
+      const tx = x + s * (w * 0.5 - 0.18);
+      for (let i = 0; i < 3; i++) {
+        const cord = (u, offset) => [tx, 0.28 - 0.18 * sin(u * PI) + offset, z - 1.58 * (i + u)];
+        for (let j = 0; j < 8; j++) {
+          const u = j / 8,
+            v = u + 0.125;
+          face(0xb18754, cord(u, 0), cord(u, 0.044), cord(v, 0.044), cord(v, 0));
+        }
+      }
+      box(tx, -0.31, z - 2.28, 0.19, 0.23, 5.3, 0x543623);
+    }
   }
   function pavilion(x, z, r, h, color) {
+    const hue = 0.5 + 0.5 * sin(x * 1.25);
+    const accent = hue > 0.6 ? 0x88432c : hue > 0.32 ? 0x6a6758 : 0xae894d;
+    const tint = hue > 0.53 ? color : hue > 0.22 ? 0xc3a57a : 0x94765d;
+    // Deep open entrance, supporting lines and pegs around each tent.
+    face(
+      0x372318,
+      [x - r * 0.36, -0.13, z + r * 0.91],
+      [x + r * 0.36, -0.13, z + r * 0.91],
+      [x, h - 0.08, z],
+    );
+    for (let i = 0; i < 7; i++) {
+      const u = (i * PI * 2) / 7 + 0.38;
+      const point = (amount, offset) => [x + sin(u) * r * amount + offset, -0.13, z + cos(u) * r * amount];
+      const [a, b, c] = point(1.33, 0);
+      post(a, b - 0.31, c, 0.064, 0.048, 0.55, 0x6b4226, 4);
+      const start = [x + sin(u) * r * 0.47, h * 0.41, z + cos(u) * r * 0.47];
+      face(0x563c29, start, [start[0] + 0.034, start[1], start[2]], point(1.33, 0.035), point(1.33, 0));
+    }
     post(x, -0.13, z, 0.086, 0.054, h + 0.54, 0x4d3524);
     const clothPoint = (u, v) => [
       x + sin(u) * r * (1 - v),
@@ -323,8 +387,8 @@ export function makeExpedition(T, scene, stage, image) {
       if (!i || i === 17) continue;
       for (let k = 0; k < 5; k++) {
         const v = k * 0.2;
-        const tint = k === 0 ? 0x875232 : i % 3 === 0 ? 0xab8461 : color;
-        face(tint, clothPoint(a, v), clothPoint(b, v), clothPoint(b, v + 0.2), clothPoint(a, v + 0.2));
+        const strip = k === 0 ? accent : i % 5 === 0 ? color : tint;
+        face(strip, clothPoint(a, v), clothPoint(b, v), clothPoint(b, v + 0.2), clothPoint(a, v + 0.2));
       }
     }
   }
@@ -488,12 +552,14 @@ export function makeExpedition(T, scene, stage, image) {
       pennant(-11.52, -15.03, 4.72, -0.08, 0x375034, 0xcf9956);
       break;
   }
-  if (fires.length) update.push(firelight(T, scene, fires, rand, noise));
+  district(id, face, null, fires);
+  furnish(id, face, null, fires);
+  if (fires.length) update.push(firelight(T, scene, fires, rand, noise, pressure, lightMode));
+  verge(id, foliage, face, lightMode);
   solid.bake();
   cloth.bake();
   update.push(foliage.bake());
-  return (t) => {
-    wind.value = t;
-    for (const tick of update) tick(t);
+  return (t, game) => {
+    for (const tick of update) tick(t, game);
   };
 }

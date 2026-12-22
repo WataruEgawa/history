@@ -1,4 +1,8 @@
-import { sculpt, silk, skin, lacquer, leather, gold, jewel, flame } from './actor-forms.js';
+import { handOf, sandal, elbowFolds, bootSeams } from './actor-anatomy.js';
+import { regalia, wraiths } from './actor-wraiths.js';
+import { faceOf, beard } from './actor-portrait.js';
+import { localDress, dress, robe } from './actor-attire.js';
+import { sculpt, silk, skin, lacquer, leather, gold, jewel, flame, braid, scales } from './actor-forms.js';
 
 const { sin, cos, PI, abs } = Math;
 const sides = [-1, 1];
@@ -8,99 +12,13 @@ const ink = 0x141421,
   brown = 0x4d2920,
   bone = 0xeed9af;
 
-// The face is built around a cheek-to-chin profile. All dimensions are
-// relative to the chin, with +Z facing forward.
-function portrait(shape, greek, eagle, ally, face, trim, cloth) {
+function portrait(shape, greek, eagle, ally, face, trim, cloth, id) {
   const { loft, cord, oval } = shape;
   const h = 'head',
-    n = ally ? 10 : 20,
-    shade = eagle ? 0x864129 : 0xb06645;
-  loft(
-    h,
-    face,
-    skin,
-    [
-      [-0.004, 0.033, 0.054, 0.052, 0, 0.6],
-      [0.01, 0.066, 0.087, 0.029, 0, 0.96],
-      [0.048, 0.095, 0.106, 0.012],
-      [0.081, 0.104, 0.118, 0.003],
-      [0.118, 0.116, 0.124, 0.004],
-      [0.141, 0.12, 0.12, 0.008],
-      [0.157, 0.12, 0.114, 0.005, 0, 0.76],
-      [0.176, 0.119, 0.128, 0.004],
-      [0.211, 0.123, 0.132, 0],
-      [0.252, 0.112, 0.119, -0.009],
-      [0.298, 0.075, 0.084, -0.014],
-      [0.315, 0.002, 0.002, -0.014],
-    ],
-    n,
-  );
-  loft(
-    h,
-    face,
-    skin,
-    [
-      [0.085, 0.012, 0.007, 0.121, 0, 0.52],
-      [0.093, 0.021, 0.022, 0.134, 0, 0.67],
-      [0.102, 0.016, 0.029, 0.133],
-      [0.122, 0.013, 0.018, 0.128],
-      [0.175, 0.007, 0.005, 0.129],
-    ],
-    ally ? 5 : 9,
-  );
-  cord(
-    h,
-    0x672f28,
-    skin,
-    [
-      [-0.037, 0.058, 0.114, 0.001],
-      [0, 0.057, 0.124, 0.0038],
-      [0.037, 0.058, 0.114, 0.001],
-    ],
-    4,
-  );
-  for (const s of sides) {
-    const arc = (a, b, c, d, e) => [a * s, b, c, d, e];
-    oval(h, shade, skin, s * 0.119, 0.109, -0.008, 0.019, 0.038, 0.022, 7);
-    const eye = [
-      arc(0.02, 0.137, 0.13, 0.001),
-      arc(0.05, 0.14, 0.12, 0.007, 0.009),
-      arc(0.083, 0.147, 0.093, 0.001),
-    ];
-    cord(h, 0xe4c2a3, skin, eye, 5);
-    oval(h, 0x281d1b, skin, s * 0.048, 0.141, 0.125, 0.008, 0.008, 0.004, 6);
-    cord(
-      h,
-      0x2c1816,
-      skin,
-      [arc(0.017, 0.143, 0.13, 0.001), arc(0.047, 0.148, 0.121, 0.003), arc(0.087, 0.15, 0.092, 0.001)],
-      4,
-    );
-    cord(
-      h,
-      raven,
-      silk,
-      [
-        arc(0.014, 0.159, 0.129, 0.003),
-        arc(0.044, 0.167, 0.126, 0.009, 0.006),
-        arc(0.075, 0.175, 0.103, 0.007),
-        arc(0.098, 0.168, 0.077, 0.001),
-      ],
-      5,
-    );
-    if (!ally) {
-      oval(h, 0xffe8b3, jewel, s * 0.045, 0.144, 0.129, 0.0018, 0.0018, 0.0014, 5);
-      cord(
-        h,
-        shade,
-        skin,
-        [arc(0.019, 0.132, 0.129, 0.0001), arc(0.058, 0.131, 0.114, 0.002), arc(0.08, 0.137, 0.097, 0.0001)],
-        4,
-      );
-      cord(h, 0xbc7156, skin, [arc(0.008, 0.063, 0.122, 0.003), arc(0.032, 0.059, 0.116, 0.001)], 5);
-    }
-  }
+    n = ally ? 10 : 20;
+  faceOf(shape, id, ally, face, raven);
   if (greek) {
+    beard(shape, 0x4d3026, 0.045, ally);
     // Bronze cap, cheek guards and a swept horsehair crest.
     loft(
       h,
@@ -280,10 +198,9 @@ function portrait(shape, greek, eagle, ally, face, trim, cloth) {
     const a = i * 0.31,
       x = sin(a),
       z = -cos(a);
-    cord(
+    shape.lock(
       h,
       i % 3 === 0 ? 0x322730 : raven,
-      silk,
       [
         [0.112 * x, 0.065, 0.1 * z - 0.028, 0.019],
         [0.12 * x, 0.178, 0.117 * z - 0.032, 0.042],
@@ -295,22 +212,38 @@ function portrait(shape, greek, eagle, ally, face, trim, cloth) {
   }
   for (const s of sides) {
     for (let i = 0; i < 4; i++) {
-      const x = s * (0.085 - 0.02 * i);
-      cord(
+      const x = s * (0.103 - 0.019 * i);
+      shape.lock(
         h,
         i % 2 ? 0x362631 : raven,
-        silk,
         [
           [s * 0.038, 0.323, -0.054, 0.036],
-          [x, 0.292, 0.078, 0.039],
+          [x, 0.279, 0.072, 0.039],
           [x - 0.023, 0.226, 0.119, 0.031],
-          [s * 0.106, 0.155 - i * 0.013, 0.072, 0.014],
-          [s * (0.131 + i * 0.006), 0.081 - i * 0.012, 0.085, 0.0001],
+          [s * 0.104, 0.173 - i * 0.01, 0.072, 0.009],
+          [s * (0.119 + i * 0.004), 0.111 - i * 0.013, 0.069, 0.0001],
         ],
         5,
       );
     }
   }
+  if (!ally)
+    for (const side of sides)
+      for (let i = 0; i < 4; i++) {
+        const x = side * (0.056 + i * 0.014);
+        shape.lock(
+          h,
+          i % 2 ? raven : 0x493432,
+          [
+            [x * 0.34, 0.316, 0.046, 0.007],
+            [x * 0.83, 0.274, 0.108, 0.01],
+            [x, 0.223, 0.136, 0.006],
+            [side * (0.07 + i * 0.011), 0.173 - 0.012 * i, 0.115 - 0.009 * i, 0.003],
+            [side * (0.081 + i * 0.011), 0.151 - 0.019 * i, 0.104 - 0.008 * i, 0.0002],
+          ],
+          4,
+        );
+      }
   oval(h, raven, silk, 0, 0.363, -0.112, 0.066, 0.066, 0.084, 10);
   cord(
     h,
@@ -323,10 +256,9 @@ function portrait(shape, greek, eagle, ally, face, trim, cloth) {
     9,
   );
   for (let i = -2; i <= 2; i++) {
-    cord(
+    shape.lock(
       'queue',
       i % 2 ? raven : 0x352532,
-      silk,
       [
         [i * 0.011, 0, 0, 0.017],
         [i * 0.018, 0.027, -0.089, 0.029],
@@ -339,14 +271,13 @@ function portrait(shape, greek, eagle, ally, face, trim, cloth) {
   }
 }
 
-function phantom(shape, boss, heavy, greek, eagle, steel, trim, fire) {
+function phantom(shape, greek, eagle, trim, fire, id) {
   const { loft, oval, cord } = shape,
     h = 'head',
-    n = boss ? 18 : 7;
-  const bull = boss && greek,
-    cat = boss && eagle;
-  const face = bull ? 0x9b5226 : cat ? 0x192734 : steel;
-  const core = bull ? 0x69dfff : cat ? 0x6fffe5 : 0xff6929;
+    n = 18;
+  const bull = greek,
+    cat = eagle;
+  const face = wraiths[id][2];
   loft(
     h,
     face,
@@ -361,19 +292,6 @@ function phantom(shape, boss, heavy, greek, eagle, steel, trim, fire) {
     ],
     n,
   );
-  if (!boss)
-    loft(
-      h,
-      0x221f2c,
-      leather,
-      [
-        [-0.015, 0.197, 0.156, -0.117],
-        [0.17, 0.183, 0.146, -0.11],
-        [0.297, 0.148, 0.164, -0.036],
-        [0.408, 0.01, 0.01, -0.064],
-      ],
-      8,
-    );
   for (const s of sides) {
     const a = (x) => s * x;
     cord(h, shadow, leather, [
@@ -397,30 +315,31 @@ function phantom(shape, boss, heavy, greek, eagle, steel, trim, fire) {
       [a(0.16), 0.102, 0.065, 0.003],
     ]);
     if (bull) {
-      cord(
-        h,
-        trim,
-        gold,
-        [
-          [a(0.112), 0.212, 0, 0.069],
-          [a(0.214), 0.211, 0.04, 0.051],
-          [a(0.342), 0.232, 0.08, 0.041],
-          [a(0.417), 0.321, 0.117, 0.027],
-          [a(0.438), 0.473, 0.147, 0.002],
-        ],
-        10,
-      );
+      if (id === 'gr-marathon')
+        cord(
+          h,
+          trim,
+          gold,
+          [
+            [a(0.112), 0.212, 0, 0.069],
+            [a(0.214), 0.211, 0.04, 0.051],
+            [a(0.342), 0.232, 0.08, 0.041],
+            [a(0.417), 0.321, 0.117, 0.027],
+            [a(0.438), 0.473, 0.147, 0.002],
+          ],
+          10,
+        );
       oval(h, ink, leather, a(0.047), 0.055, 0.22, 0.019, 0.015, 0.009, 8);
-    } else if (cat) {
+    } else if (cat && id !== 'gb-hastings' && id !== 'tr-istanbul') {
       oval(h, face, leather, a(0.15), 0.271, -0.033, 0.085, 0.077, 0.033, 10);
       oval(h, trim, gold, a(0.15), 0.271, 0.003, 0.059, 0.053, 0.009, 10);
       oval(h, face, leather, a(0.15), 0.271, 0.01, 0.041, 0.035, 0.009, 10);
       for (let i = 0; i < 4; i++)
         oval(h, ink, leather, a(0.115), 0.215 + i * 0.019, 0.075 - i * 0.017, 0.021, 0.015, 0.011, 6);
-    } else if (heavy) {
+    } else if (id === 'jp-honnoji') {
       cord(
         h,
-        boss ? 0xcb5423 : trim,
+        0xcb5423,
         gold,
         [
           [a(0.105), 0.223, -0.01, 0.06],
@@ -431,53 +350,37 @@ function phantom(shape, boss, heavy, greek, eagle, steel, trim, fire) {
         8,
       );
     }
-    if (boss) {
+    cord(
+      h,
+      bone,
+      gold,
+      [
+        [a(0.061), 0.094, 0.161, 0.03],
+        [a(0.07), 0.05, 0.188, 0.02],
+        [a(0.063), -0.023, 0.186, 0.002],
+      ],
+      8,
+    );
+    for (let i = 0; i < 6; i++) {
+      const b = i * 0.44;
       cord(
         h,
-        bone,
-        gold,
+        i % 2 ? trim : face,
+        lacquer,
         [
-          [a(0.061), 0.094, 0.161, 0.03],
-          [a(0.07), 0.05, 0.188, 0.02],
-          [a(0.063), -0.023, 0.186, 0.002],
+          [a(0.12), 0.14, 0.016 - i * 0.03, 0.03],
+          [a(0.19), 0.101, 0.017 - i * 0.053, 0.061],
+          [a(0.22 + sin(b) * 0.07), -0.103 + i * 0.021, -0.038 - i * 0.065, 0.001],
         ],
-        8,
+        6,
       );
-      for (let i = 0; i < 6; i++) {
-        const b = i * 0.44;
-        cord(
-          h,
-          i % 2 ? trim : face,
-          lacquer,
-          [
-            [a(0.12), 0.14, 0.016 - i * 0.03, 0.03],
-            [a(0.19), 0.101, 0.017 - i * 0.053, 0.061],
-            [a(0.22 + sin(b) * 0.07), -0.103 + i * 0.021, -0.038 - i * 0.065, 0.001],
-          ],
-          6,
-        );
-      }
     }
   }
   if (cat || bull) {
     oval(h, face, lacquer, 0, 0.083, 0.142, 0.103, 0.074, 0.084, 13, 6);
     oval(h, ink, lacquer, 0, 0.097, 0.221, 0.042, 0.026, 0.017, 8);
   }
-  if (boss) {
-    // Suspended broken sun disc behind the crown.
-    for (let i = 0; i < 12; i++) {
-      const a = (2 * PI * i) / 12;
-      const bead = (r, k, d) => [r * sin(a + k), r * cos(a + k), 0, d];
-      cord(
-        'halo',
-        trim,
-        gold,
-        [bead(0.52, -0.224, 0.012), bead(0.52, 0, 0.023), bead(0.52, 0.224, 0.012)],
-        6,
-      );
-      cord('halo', core, flame, [bead(0.53, 0, 0.012), bead(i % 2 ? 0.64 : 0.75, 0, 0.001)]);
-    }
-  }
+  regalia(shape, id);
 }
 
 function tails(shape, greek, eagle, cloth, trim, ally) {
@@ -548,87 +451,182 @@ function tails(shape, greek, eagle, cloth, trim, ally) {
   }
 }
 
-export function outfit(scene, kind, biome) {
+// The shoulder panels are stitched together at the ridge, with a loose
+// outside edge. Their two layers share a seam above the white undersleeve.
+function shoulderPanels(shape, s, ink, trim) {
+  const { sheet, cord, oval } = shape,
+    body = 'chest';
+  for (const k of sides) {
+    const rows = [
+      [
+        [0.063, 0.157, 0.158],
+        [0.172, 0.156, 0.114],
+        [0.207, 0.156, 0.071],
+      ],
+      [
+        [0.092, 0.296, 0.156],
+        [0.165, 0.308, 0.134],
+        [0.209, 0.321, 0.081],
+      ],
+      [
+        [0.137, 0.476, 0.19],
+        [0.202, 0.469, 0.161],
+        [0.25, 0.479, 0.086],
+      ],
+      [
+        [0.146, 0.599, 0.175],
+        [0.246, 0.597, 0.148],
+        [0.324, 0.602, 0.096],
+      ],
+      [
+        [0.127, 0.669, 0.103],
+        [0.262, 0.668, 0.102],
+        [0.394, 0.667, 0.069],
+      ],
+      [
+        [0.163, 0.71, 0],
+        [0.296, 0.696, 0],
+        [0.424, 0.717, 0],
+      ],
+    ].map((row) => row.map(([x, y, z]) => [x * s, y, z * k]));
+    sheet(body, ink, silk, rows);
+    for (const j of [0, 2])
+      cord(
+        body,
+        j === 0 ? trim : ink,
+        braid,
+        rows.map((row) => [...row[j], j === 0 ? 0.008 : 0.012]),
+        5,
+      );
+    // A simple invented five-petal badge, distinct from the commander.
+    const z = 0.173 * k;
+    oval(body, 0xe0d8c2, silk, 0.209 * s, 0.543, z, 0.037, 0.037, 0.009, 10);
+    for (let i = 0; i < 5; i++) {
+      const a = i * PI * 0.4;
+      oval(
+        body,
+        ink,
+        silk,
+        0.209 * s + 0.018 * sin(a),
+        0.543 + 0.019 * cos(a),
+        z + 0.008 * k,
+        0.01,
+        0.011,
+        0.004,
+        5,
+        3,
+      );
+    }
+  }
+}
+
+function chlamys(shape, cloth, trim, coat) {
+  const { cord, oval } = shape,
+    body = 'chest';
+  for (let i = 0; i < 3; i++) {
+    const k = i * 0.041;
+    cord(
+      body,
+      cloth,
+      silk,
+      [
+        [-0.24, 0.614, -0.072, 0.073],
+        [-0.273, 0.625, 0.064, 0.064],
+        [-0.173, 0.57 - k, 0.154, 0.055],
+        [0.018, 0.545 - k, 0.203, 0.051],
+        [0.158, 0.581 - k * 0.54, 0.165, 0.049],
+        [0.21, 0.628, 0.102, 0.044],
+        [0.23, 0.628, -0.102, 0.067],
+      ],
+      8,
+    );
+  }
+  for (let i = 0; i < 5; i++) {
+    const y = 0.272 + i * 0.046;
+    cord(
+      body,
+      coat,
+      silk,
+      [
+        [-0.161, y, 0.123, 0.008],
+        [0, y - 0.024, 0.168 + 0.008 * i, 0.016],
+        [0.133, y + 0.016, 0.142, 0.006],
+      ],
+      5,
+    );
+  }
+  oval(body, trim, gold, 0.197, 0.571, 0.194, 0.071, 0.071, 0.024, 14);
+  oval(body, 0x875b26, gold, 0.197, 0.571, 0.215, 0.053, 0.053, 0.011, 12);
+  oval(body, trim, gold, 0.197, 0.571, 0.221, 0.033, 0.033, 0.013, 11);
+}
+
+function wingFeathers(shape, arm, s, coat, trim, cloth) {
+  const { cord, loft } = shape;
+  loft(
+    arm,
+    coat,
+    scales,
+    [
+      [-0.28, 0.116, 0.123],
+      [-0.206, 0.129, 0.145],
+      [-0.107, 0.136, 0.142],
+      [0.023, 0.135, 0.137],
+      [0.099, 0.062, 0.077],
+      [0.108, 0.007, 0.008],
+    ],
+    14,
+    0.023,
+  );
+  for (let row = 0; row < 2; row++)
+    for (let j = -4; j <= 4; j++) {
+      const a = j * 0.417 + 0.15 * row;
+      const x = s * cos(a),
+        z = sin(a);
+      const d = -0.147 + 0.143 * row;
+      const tint = row === 0 ? (j % 3 === 0 ? cloth : coat) : j % 3 === 0 ? coat : trim;
+      cord(
+        arm,
+        tint,
+        silk,
+        [
+          [x * 0.09, 0.085 + d, z * 0.12, 0.037],
+          [x * 0.146, -0.008 + d, z * 0.139, 0.037, 0.041],
+          [x * 0.166, -0.088 + d, z * 0.155, 0.019, 0.046],
+          [x * 0.172, d - 0.169 + 0.016 * cos(j), z * 0.164, 0.001],
+        ],
+        6,
+      );
+    }
+}
+
+export function outfit(scene, kind, biome, id) {
+  if ((kind === 'hero' || kind === 'ally') && localDress[id]) return dress(scene, kind, id);
   const hero = kind === 'hero',
     ally = kind === 'ally',
     friend = hero || ally;
-  const boss = kind === 'boss',
-    heavy = boss || kind === 'brute',
-    shade = kind === 'shade';
+  const boss = kind === 'boss';
   const greek = biome === 'marathon',
     eagle = biome === 'tenochtitlan',
     japanese = !greek && !eagle;
-  const n = shade ? 8 : ally ? 10 : 16,
+  const n = ally ? 10 : 16,
     shape = sculpt(n);
   const { loft, oval, cord } = shape;
   const body = 'chest';
-  const trim = friend
-    ? ally
-      ? 0xc49a58
-      : 0xe7af56
-    : boss
-      ? eagle
-        ? 0xf5be57
-        : 0xec9f46
-      : heavy
-        ? 0xbc7153
-        : 0x806759;
   const face = eagle ? 0x995b39 : greek ? 0xc2895f : 0xd39d77;
-  const cloth = friend
-    ? ally
-      ? 0x1c5559
-      : eagle
-        ? 0x10756e
-        : 0x99151e
-    : boss
-      ? eagle
-        ? 0x0b887f
-        : greek
-          ? 0x263f50
-          : 0x971521
-      : 0x481b29;
-  const suit = friend
-    ? ally
-      ? 0x3a786d
-      : greek
-        ? 0xe0cca2
-        : eagle
-          ? 0xc57624
-          : 0xeadabc
-    : boss
-      ? eagle
-        ? 0x18474a
-        : greek
-          ? 0x8c4827
-          : 0x771c1a
-      : 0x322434;
-  const steel = friend
-    ? eagle
-      ? 0x6d3924
-      : greek
-        ? 0x936124
-        : 0x1b273f
-    : boss
-      ? greek
-        ? 0x6a3a20
-        : 0x25202b
-      : 0x211f2b;
-  const light = friend
-    ? ally
-      ? 0x11ac92
-      : 0x24cde5
-    : boss
-      ? greek
-        ? 0x28baff
-        : eagle
-          ? 0x31ffce
-          : 0xff440d
-      : 0xff3608;
-  const width = heavy ? 1.32 : 1;
+  const [trim, cloth, suit, steel, light] = boss
+    ? wraiths[id]
+    : [
+        ally ? 0xc49a58 : 0xe7af56,
+        ally ? 0x1c5559 : eagle ? 0x10756e : 0x99151e,
+        ally ? 0x3a786d : greek ? 0xe0cca2 : eagle ? 0xc57624 : 0xeadabc,
+        eagle ? 0x6d3924 : greek ? 0x936124 : 0x1b273f,
+        ally ? 0x11ac92 : 0x24cde5,
+      ];
+  const width = boss ? 1.32 : 0.961;
   if (friend) {
-    portrait(shape, greek, eagle, ally, face, trim, cloth);
+    portrait(shape, greek, eagle, ally, face, trim, cloth, id);
     tails(shape, greek, eagle, cloth, trim, ally);
-  } else phantom(shape, boss, heavy, greek, eagle, steel, trim, light);
+  } else phantom(shape, greek, eagle, trim, light, id);
 
   // The center of the pelvis is the origin of the upper body.
   loft(
@@ -645,7 +643,7 @@ export function outfit(scene, kind, biome) {
   loft(
     body,
     friend ? suit : steel,
-    friend ? silk : lacquer,
+    friend ? (eagle ? scales : silk) : lacquer,
     [
       [-0.146, 0.057, 0.091, 0, 0, 0.41],
       [-0.075, 0.221, 0.161, 0, 0, 0.61],
@@ -695,76 +693,73 @@ export function outfit(scene, kind, biome) {
     n,
     0.03,
   );
-  loft(
-    body,
-    cloth,
-    silk,
-    [
-      [0.639, 0.2, 0.141],
-      [0.693, 0.205, 0.176],
-      [0.744, 0.178, 0.161],
-      [0.798, 0.127, 0.116],
-      [0.823, 0.093, 0.091],
-    ],
-    n * 2,
-    0.032,
-  );
+  if (!friend || !greek) {
+    loft(
+      body,
+      cloth,
+      silk,
+      [
+        [0.639, 0.2, 0.141],
+        [0.693, 0.205, 0.176],
+        [0.744, 0.178, 0.161],
+        [0.798, 0.127, 0.116],
+        [0.823, 0.093, 0.091],
+      ],
+      n * 2,
+      0.032,
+    );
+  }
   if (friend) {
-    for (let i = 0; i < 3; i++) {
-      const y = 0.695 + i * 0.038,
-        r = 0.186 - i * 0.014;
-      loft(
-        body,
-        cloth,
-        silk,
-        [
-          [y, r, 0.143],
-          [y + 0.019, r + 0.006, 0.159],
-          [y + 0.046, r - 0.011, 0.137],
-        ],
-        n * 2,
-        0.042,
-      );
-    }
-    for (const s of sides) {
-      cord(
-        body,
-        steel,
-        leather,
-        [
-          [0.144 * s, 0.697, 0.021, 0.047],
-          [0.158 * s, 0.607, 0.133, 0.038],
-          [0.079 * s, 0.523, 0.173, 0.029],
-          [-0.12 * s, 0.24, 0.129, 0.021],
-        ],
-        6,
-      );
-      cord(
-        body,
-        trim,
-        gold,
-        [
-          [0.144 * s, 0.713, 0.021, 0.01],
-          [0.175 * s, 0.617, 0.154, 0.013],
-          [0.089 * s, 0.523, 0.202, 0.01],
-          [-0.104 * s, 0.24, 0.149, 0.009],
-        ],
-        5,
-      );
-      if (japanese) {
-        cord(body, steel, leather, [
-          [0.183 * s, 0.67, -0.029, 0.046],
-          [0.15 * s, 0.562, -0.141, 0.027],
-          [-0.169 * s, 0.234, -0.121, 0.022],
-        ]);
-        cord(body, trim, gold, [
-          [0.18 * s, 0.681, -0.029, 0.01],
-          [0.139 * s, 0.562, -0.169, 0.007],
-          [-0.162 * s, 0.234, -0.14, 0.005],
-        ]);
+    if (greek) chlamys(shape, cloth, trim, suit);
+    if (japanese) {
+      for (let i = 0; i < 3; i++) {
+        const y = 0.688 + i * 0.033,
+          r = 0.181 - 0.014 * i;
+        loft(
+          body,
+          cloth,
+          silk,
+          [
+            [y, r, 0.143],
+            [y + 0.019, r + 0.006, 0.159],
+            [y + 0.046, r - 0.011, 0.137],
+          ],
+          n * 2,
+          0.042,
+        );
+      }
+      for (const s of sides) {
+        shoulderPanels(shape, s, steel, trim);
+        cord(
+          body,
+          steel,
+          braid,
+          [
+            [s * 0.126, 0.672, 0.112, 0.017],
+            [s * 0.093, 0.567, 0.191, 0.022],
+            [-s * 0.029, 0.42, 0.196, 0.019],
+            [-s * 0.145, 0.243, 0.137, 0.017],
+          ],
+          7,
+        );
       }
     }
     if (eagle) {
+      for (let j = -7; j <= 7; j++) {
+        const a = j * 0.179;
+        oval(
+          body,
+          0x1c8a7c,
+          jewel,
+          0.271 * sin(a),
+          0.429 + 0.118 * (1 - cos(a)),
+          0.218 * cos(a),
+          0.026,
+          0.034,
+          0.023,
+          7,
+        );
+      }
       for (let i = 0; i < 18; i++) {
         const a = (i * 2 * PI) / 18;
         cord(
@@ -781,7 +776,7 @@ export function outfit(scene, kind, biome) {
       }
     }
   } else {
-    for (let i = 0; i < (shade ? 2 : 5); i++) {
+    for (let i = 0; i < 5; i++) {
       const rise = i * 0.074,
         y = 0.282 + rise;
       const rx = 0.239 + rise * 0.26;
@@ -809,35 +804,44 @@ export function outfit(scene, kind, biome) {
     }
   }
   // Pleated overskirt hides the seam between belt and thigh panels.
-  const tabard = friend && !japanese ? suit : steel;
-  loft(
-    'waist',
-    tabard,
-    silk,
-    [
-      [-0.234, 0.362, 0.252, 0, 0, 0.69],
-      [-0.195, 0.356, 0.246],
-      [-0.117, 0.367, 0.24],
-      [0.018, 0.329, 0.205],
-      [0.075, 0.224, 0.148],
-    ],
-    shade ? 12 : 32,
-    0.032,
-    8,
-  );
-  loft(
-    'waist',
-    trim,
-    gold,
-    [
-      [-0.218, 0.369, 0.257],
-      [-0.203, 0.366, 0.259],
-    ],
-    shade ? 12 : 32,
-    0.026,
-    8,
-  );
-  if (!shade) {
+  const hemDepth = greek ? 0.431 : eagle ? 0.286 : 0.237;
+  if (friend) {
+    robe(
+      shape,
+      { hem: hemDepth, motif: eagle ? scales : silk, coat: japanese ? steel : suit, sash: cloth, trim },
+      n,
+    );
+  } else {
+    const tabard = steel;
+    loft(
+      'waist',
+      tabard,
+      silk,
+      [
+        [-0.234, 0.362, 0.252, 0, 0, 0.69],
+        [-0.195, 0.356, 0.246],
+        [-0.117, 0.367, 0.24],
+        [0.018, 0.329, 0.205],
+        [0.075, 0.224, 0.148],
+      ],
+      32,
+      0.032,
+      8,
+    );
+    loft(
+      'waist',
+      trim,
+      gold,
+      [
+        [-0.218, 0.369, 0.257],
+        [-0.203, 0.366, 0.259],
+      ],
+      32,
+      0.026,
+      8,
+    );
+  }
+  if (!friend || !greek) {
     for (const side of sides) {
       cord(
         'waist',
@@ -855,16 +859,16 @@ export function outfit(scene, kind, biome) {
     }
   }
   for (const s of sides) {
-    if (friend && greek && s < 0) continue;
+    if (friend) continue;
     oval(body, trim, gold, 0, 0.538, 0.194 * s, 0.071, 0.071, 0.021, n);
     oval(body, steel, lacquer, 0, 0.538, 0.211 * s, 0.053, 0.053, 0.014, n);
-    oval(body, friend ? trim : light, friend ? gold : flame, 0, 0.538, 0.223 * s, 0.024, 0.038, 0.008, n);
+    oval(body, light, flame, 0, 0.538, 0.223 * s, 0.024, 0.038, 0.008, n);
   }
-  if (boss && eagle) {
+  if (boss && eagle && id !== 'tr-istanbul') {
     for (let i = 0; i < 9; i++) {
       cord(
         'tail' + i,
-        i % 2 ? 0xb46a32 : ink,
+        i % 2 ? trim : steel,
         lacquer,
         [
           [0, 0, 0, 0.046],
@@ -899,8 +903,9 @@ export function outfit(scene, kind, biome) {
       ],
       n,
     );
-    if (!greek || !friend) {
-      const layers = shade ? 1 : 3;
+    if (friend && eagle) wingFeathers(shape, arm, s, suit, trim, cloth);
+    else if (boss) {
+      const layers = 3;
       for (let i = 0; i < layers; i++) {
         const y = -0.225 + i * 0.082,
           r = 0.158 - 0.003 * i;
@@ -927,10 +932,37 @@ export function outfit(scene, kind, biome) {
           ],
           n,
         );
-        if (!shade)
-          for (let k = -1; k < 2; k++)
-            oval(arm, trim, gold, (r - 0.013 * k * k) * s, y + 0.041, 0.067 * k, 0.012, 0.012, 0.011, 5, 3);
+        for (let k = -1; k < 2; k++)
+          oval(arm, trim, gold, (r - 0.013 * k * k) * s, y + 0.041, 0.067 * k, 0.012, 0.012, 0.011, 5, 3);
       }
+    } else if (japanese) {
+      loft(
+        arm,
+        suit,
+        silk,
+        [
+          [-0.348, 0.12, 0.131],
+          [-0.32, 0.136, 0.132],
+          [-0.242, 0.131, 0.136],
+          [-0.171, 0.143, 0.148],
+          [-0.047, 0.141, 0.142],
+          [0.033, 0.119, 0.121],
+          [0.097, 0.071, 0.062],
+          [0.102, 0.01, 0.016],
+        ],
+        n * 2,
+        0.051,
+      );
+      loft(
+        arm,
+        steel,
+        braid,
+        [
+          [-0.342, 0.128, 0.144],
+          [-0.324, 0.139, 0.141],
+        ],
+        n,
+      );
     } else {
       loft(
         arm,
@@ -955,9 +987,9 @@ export function outfit(scene, kind, biome) {
         ],
         n,
       );
-      oval(arm, trim, gold, -0.062 * s, 0.049, 0.1, 0.064, 0.062, 0.029, 11);
     }
     if (friend && japanese) {
+      elbowFolds(shape, s, suit);
       for (let i = 0; i < 3; i++) {
         const y = -0.33 + i * 0.036;
         loft(
@@ -973,20 +1005,6 @@ export function outfit(scene, kind, biome) {
           0.047,
         );
       }
-    }
-    if (heavy) {
-      for (let j = -1; j < 2; j++)
-        cord(
-          arm,
-          steel,
-          lacquer,
-          [
-            [0, -0.089, 0.069 * j, 0.089],
-            [0.161 * s, 0.057, 0.11 * j, 0.058],
-            [0.241 * s, 0.207, 0.143 * j, 0.002],
-          ],
-          6,
-        );
     }
     loft(
       hand,
@@ -1037,12 +1055,13 @@ export function outfit(scene, kind, biome) {
       ],
       n,
     );
-    oval(hand, friend ? brown : steel, leather, 0, -0.409, 0.006, 0.073, 0.104, 0.081, n);
-    if (!shade) {
-      for (let k = 0; k < 4; k++) {
-        oval(hand, friend ? face : trim, skin, 0.022 * s, -0.463, 0.06 - 0.039 * k, 0.044, 0.046, 0.024, 6);
-      }
-      oval(hand, friend ? face : trim, skin, -0.044 * s, -0.404, 0.069, 0.037, 0.052, 0.026, 7);
+    if (friend) {
+      handOf(shape, s, face, ally ? 1 : 2);
+    } else {
+      oval(hand, steel, leather, 0, -0.409, 0.006, 0.073, 0.104, 0.081, n);
+      for (let k = 0; k < 4; k++)
+        oval(hand, trim, gold, 0.022 * s, -0.463, 0.06 - 0.039 * k, 0.044, 0.046, 0.024, 6);
+      oval(hand, trim, gold, -0.044 * s, -0.404, 0.069, 0.037, 0.052, 0.026, 7);
       oval(hand, light, flame, 0.068 * s, -0.402, 0.01, 0.012, 0.051, 0.041, 7);
     }
 
@@ -1064,33 +1083,76 @@ export function outfit(scene, kind, biome) {
       n,
       0.024,
     );
-    const hem = japanese ? -0.524 : -0.344;
-    loft(
-      thigh,
-      suit,
-      silk,
-      [
-        [hem, 0.176, 0.196, 0, 0, 0.73],
-        [hem + 0.052, 0.18, 0.197],
-        [hem * 0.52, 0.175, 0.183],
-        [0.031, 0.148, 0.146],
-        [0.067, 0.092, 0.137],
-      ],
-      n * 2,
-      0.054,
-    );
-    loft(
-      thigh,
-      trim,
-      gold,
-      [
-        [hem + 0.026, 0.184, 0.204],
-        [hem + 0.048, 0.187, 0.206],
-      ],
-      n * 2,
-      0.044,
-    );
-    if (friend || boss) {
+    if (friend && japanese) {
+      loft(
+        thigh,
+        steel,
+        silk,
+        [
+          [-0.594, 0.137, 0.158],
+          [-0.531, 0.175, 0.188],
+          [-0.397, 0.181, 0.187],
+          [-0.209, 0.184, 0.195],
+          [-0.107, 0.175, 0.176],
+          [0.017, 0.149, 0.158],
+        ],
+        n * 2,
+        0.074,
+        7,
+      );
+      loft(
+        calf,
+        steel,
+        silk,
+        [
+          [-0.325, 0.108, 0.118],
+          [-0.251, 0.136, 0.146],
+          [-0.099, 0.163, 0.172],
+          [0.033, 0.153, 0.152],
+          [0.089, 0.13, 0.137],
+        ],
+        n * 2,
+        0.072,
+        7,
+      );
+      for (const j of [0, 1])
+        loft(
+          calf,
+          j ? trim : brown,
+          braid,
+          [
+            [-0.355 + j * 0.032, 0.117, 0.128],
+            [-0.331 + j * 0.032, 0.121, 0.136],
+          ],
+          n,
+        );
+    } else if (!greek || boss) {
+      const hem = boss ? -0.468 : -0.318;
+      loft(
+        thigh,
+        suit,
+        friend ? scales : silk,
+        [
+          [hem, 0.176, 0.196, 0, 0, 0.73],
+          [hem + 0.052, 0.18, 0.197],
+          [hem * 0.52, 0.175, 0.183],
+          [0.031, 0.148, 0.146],
+          [0.067, 0.092, 0.137],
+        ],
+        n * 2,
+        0.054,
+      );
+      loft(
+        thigh,
+        trim,
+        gold,
+        [
+          [hem + 0.026, 0.184, 0.204],
+          [hem + 0.048, 0.187, 0.206],
+        ],
+        n * 2,
+        0.044,
+      );
       for (let k = -2; k < 3; k++) {
         const a = k * 0.64;
         const x = s * cos(a),
@@ -1151,7 +1213,7 @@ export function outfit(scene, kind, biome) {
         n,
       );
     }
-    if (!shade) {
+    if (boss || greek) {
       oval(calf, steel, lacquer, 0, -0.003, 0.082, 0.108, 0.122, 0.065, n);
       cord(calf, trim, gold, [
         [0, -0.415, 0.089, 0.007],
@@ -1159,19 +1221,20 @@ export function outfit(scene, kind, biome) {
         [0, 0.029, 0.151, 0.012],
       ]);
     }
-    loft(
-      foot,
-      friend ? brown : ink,
-      leather,
-      [
-        [-0.113, 0.085, 0.163, 0.063],
-        [-0.069, 0.099, 0.177, 0.071],
-        [-0.028, 0.09, 0.167, 0.068],
-        [0.039, 0.082, 0.107, 0.021],
-        [0.066, 0.074, 0.076],
-      ],
-      n,
-    );
+    if (!bare)
+      loft(
+        foot,
+        friend ? 0x28202b : ink,
+        leather,
+        [
+          [-0.113, 0.085, 0.163, 0.063],
+          [-0.069, 0.099, 0.177, 0.071],
+          [-0.028, 0.09, 0.167, 0.068],
+          [0.039, 0.082, 0.107, 0.021],
+          [0.066, 0.074, 0.076],
+        ],
+        n,
+      );
     loft(
       foot,
       shadow,
@@ -1182,8 +1245,20 @@ export function outfit(scene, kind, biome) {
       ],
       n,
     );
+    if (bare) sandal(shape, foot, face, !ally);
+    else if (friend) bootSeams(shape, foot, calf, 0x98714a);
   }
-  const size = { hero: 1, ally: 0.945, shade: 0.87, brute: 1.135, boss: 1.48 }[kind];
-  const limit = { hero: 1, ally: 2, shade: 20, brute: 2, boss: 1 }[kind];
-  return { ...shape.build(scene, kind, limit), kind, size, width, friend, heavy, greek, eagle };
+  const size = { hero: 1, ally: 0.945, boss: 1.48 }[kind];
+  return {
+    ...shape.build(scene, kind, ally ? 2 : 1),
+    kind,
+    size,
+    width,
+    friend,
+    heavy: boss,
+    greek,
+    eagle,
+    shoulder: boss ? 0.324 : 0.296,
+    hem: friend ? hemDepth : 0,
+  };
 }

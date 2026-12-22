@@ -1,3 +1,5 @@
+import { REFLEX, ITEMS } from './actions.js';
+import { threatens } from './encounters.js';
 import { Vector3 } from './three.js';
 
 const point = new Vector3();
@@ -6,13 +8,25 @@ const circle = Array.from({ length: 56 }, (_, i) => {
   const a = (2 * PI * i) / 56;
   return [sin(a), -cos(a)];
 });
-const height = { shade: 2.32, ally: 2.77, brute: 3.05, boss: 4.52 };
+const height = { soldier: 2.32, ally: 2.77, guard: 3.05, boss: 4.52 };
 
 // Positions are in CSS pixels. The engine owns clearing and pixel density.
 export function drawOverlay(ctx, camera, game, w, h) {
   const { hero, time } = game;
   const scale = min(1.28, max(0.8, min(w, h) / 650));
   const pulse = 0.5 + 0.5 * sin(time * 4.6);
+  // Clip ground paths at the vertical plane through the camera, regardless
+  // of the current boss tracking angle. Otherwise points behind the player
+  // can fold warning polygons right across the display.
+  const { elements: m } = camera.matrixWorld;
+  const mag = hypot(m[8], m[10]) || 1,
+    ux = m[8] / mag,
+    uz = m[10] / mag;
+  const behind = (x, z) => (x - camera.position.x) * ux + (z - camera.position.z) * uz;
+  function floorPoint(x, z) {
+    const past = max(0, behind(x, z));
+    return project(x - past * ux, 0.04, z - past * uz);
+  }
   function project(x, y, z) {
     point.set(x, y, z).project(camera);
     point.x = ((1 + point.x) * w) / 2;
@@ -40,9 +54,7 @@ export function drawOverlay(ctx, camera, game, w, h) {
     const end = Math.floor(circle.length * fraction);
     for (let i = 0; i <= end; i++) {
       const [dx, dz] = circle[i % circle.length];
-      // The chase camera looks down and toward -Z. Keep the part beyond
-      // the camera below the canvas instead of projecting it upside down.
-      const p = project(o.x + dx * radius, 0.04, min(o.z + dz * radius, camera.position.z));
+      const p = floorPoint(o.x + dx * radius, o.z + dz * radius);
       ctx.lineTo(p.x, p.y);
     }
     if (fraction === 1) ctx.closePath();
@@ -51,38 +63,79 @@ export function drawOverlay(ctx, camera, game, w, h) {
   // The overlay has no depth buffer. Reserve the faces while ground marks
   // are drawn, leaving the feet visible so players can judge the boundary.
   function leaveFaceClear(a) {
-    if (!a.hp || a.dead || a.z > camera.position.z) return;
-    const size = a.kind === 'boss' ? 1.46 : a.kind === 'brute' ? 1.13 : a.kind === 'shade' ? 0.88 : 1;
+    if (!a.hp || a.dead || behind(a.x, a.z) > 0) return;
+    const size = a.kind === 'boss' ? 1.46 : a.kind === 'guard' ? 1.13 : a.kind === 'soldier' ? 0.88 : 1;
     const offset = size * ((a.move || 0) * 0.22 + (a.dash ? 0.28 : 0));
     const ax = a.x + sin(a.yaw || 0) * offset;
     const az = a.z + cos(a.yaw || 0) * offset;
     const ay = (a.y || 0) + size * (2.04 - (a.dash ? 0.32 : 0));
     const { x, y } = project(ax, ay, az);
-    const radius = project(ax + 0.235 * size, ay, az).x - x;
+    const radius = project(ax + 0.235 * size * uz, ay, az - 0.235 * size * ux).x - x;
     if (radius < 1 || x < -radius || x > w + radius || y < -radius || y > h + radius) return;
     ctx.moveTo(x + radius, y);
     ctx.arc(x, y, radius, 0, 2 * PI);
   }
 
-  function warning(f) {
-    if (f.z - f.zone > camera.position.z) return;
-    const charged = 1 - f.wind / f.duration;
-    const urgent = f.wind < 0.24;
-    const heavy = f.kind !== 'shade';
-    groundPath(f, f.zone);
-    fill(heavy ? '#ff132829' : '#f2002420');
-    stroke('#7c002694', heavy ? 5 : 3.6);
-    stroke(urgent ? '#ffb273' : '#ff4253', heavy ? 2.9 : 1.95);
-    if (charged > 0.03) {
-      groundPath(f, f.zone * charged);
-      fill(urgent ? '#ff261e35' : '#ff301c1b');
-      stroke(urgent ? '#ffe2b0' : '#ff8661b8', 1.3);
+  function shape(o, t) {
+    if (!o.shape || o.shape === 'disc') return groundPath(o, o.zone * t);
+    const dx = sin(o.yaw),
+      dz = cos(o.yaw);
+    function at(x, z) {
+      const p = floorPoint(o.x + x, o.z + z);
+      ctx.lineTo(p.x, p.y);
     }
+    ctx.beginPath();
+    const d = o.zone * t;
+    if (o.shape === 'sector') {
+      at(0, 0);
+      for (let k = -20; k <= 20; k++) {
+        const a = o.yaw + (o.arc * k) / 20;
+        at(sin(a) * d, cos(a) * d);
+      }
+      ctx.closePath();
+    } else if (o.shape === 'line') {
+      const x = dz * o.halfWidth,
+        z = -dx * o.halfWidth;
+      at(-x, -z);
+      at(x, z);
+      at(dx * d + x, dz * d + z);
+      at(dx * d - x, dz * d - z);
+      ctx.closePath();
+    } else {
+      // Opposite winding keeps the inner safe disc transparent at every step.
+      const r = o.inner + (o.zone - o.inner) * t;
+      for (const [x, z] of circle) at(x * r, z * r);
+      ctx.closePath();
+      const p = floorPoint(o.x, o.z - o.inner);
+      ctx.moveTo(p.x, p.y);
+      for (let i = circle.length - 1; i >= 0; i--) at(circle[i][0] * o.inner, circle[i][1] * o.inner);
+      ctx.closePath();
+    }
+  }
+  function warning(f) {
+    if (f.ordering || behind(f.x, f.z) > f.zone) return;
+    const charged = 1 - f.wind / f.duration;
+    const urgent = f.wind <= REFLEX;
+    const heavy = f.kind !== 'soldier';
+    const near = threatens(f, hero);
+    const gold = near && urgent;
+    ctx.save();
+    if (!near && !heavy) ctx.globalAlpha = 0.56;
+    shape(f, 1);
+    fill(heavy ? '#ff132830' : '#f2002420');
+    stroke('#7c002694', heavy ? 5 : 3.6);
+    stroke(gold ? '#ffdf71' : '#ff4253', heavy ? 2.9 : 1.95);
+    if (charged > 0.03) {
+      shape(f, charged);
+      fill(gold ? '#ff991143' : '#ff301c1b');
+      stroke(gold ? '#ffecb0' : '#ff8661b8', gold ? 2.1 : 1.3);
+    }
+    ctx.restore();
   }
 
   function rune(r) {
-    if (r.z - r.r > camera.position.z) return;
-    const hold = game.index === 1;
+    if (behind(r.x, r.z) > r.r) return;
+    const hold = game.phase === 1 && game.task === 1;
     const inside = hypot(hero.x - r.x, hero.z - r.z) <= r.r;
     groundPath(r, r.r);
     fill('#009fff20');
@@ -93,16 +146,21 @@ export function drawOverlay(ctx, camera, game, w, h) {
     ctx.lineDashOffset = -time * 9;
     stroke('#c8fcffcd', 1.4);
     ctx.setLineDash([]);
+    if (r.role === 'seal' || r.role === 'beacon') {
+      groundPath(r, r.r * 0.94, min(1, r.charge));
+      stroke('#ffdc7d', 4.6);
+    }
     if (hold && game.progress > 0) {
       groundPath(r, r.r * 0.94, min(1, game.progress / 12));
       stroke('#ffe38d', 3);
     }
-    if (r.z > camera.position.z) return;
+    if (behind(r.x, r.z) > 0) return;
     const { x, y } = project(r.x, 0.06, r.z);
     const { x: tx, y: ty } = project(r.x, hold ? 2.3 : 3.25, r.z);
     const radius = max(7, (y - ty) * 0.18);
     ctx.save();
     ctx.globalAlpha = inside ? 0.24 : 0.94;
+    ctx.globalAlpha *= 0.48;
     const column = ctx.createLinearGradient(tx, ty, x, y);
     column.addColorStop(0, '#008aff00');
     column.addColorStop(0.72, '#00bfff73');
@@ -124,6 +182,7 @@ export function drawOverlay(ctx, camera, game, w, h) {
     ]);
     fill(column);
     if (!inside) {
+      ctx.globalAlpha = 0.94;
       ctx.translate(tx, ty + 4 * pulse);
       ctx.scale(scale, scale);
       polygon([
@@ -146,18 +205,19 @@ export function drawOverlay(ctx, camera, game, w, h) {
   }
 
   function heal(item) {
-    const { x, y, z } = project(item.x, 0.82 + 0.12 * pulse, item.z);
+    const { x, y, z } = project(item.x, 1.42 + 0.12 * pulse, item.z);
     if (z > 1 || x < -40 || x > w + 40 || y < -40 || y > h + 40) return;
     ctx.save();
     ctx.globalAlpha = min(1, item.ttl);
+    const tint = ITEMS[item.item]?.color || '#77ffb7';
     groundPath(item, 0.56 + 0.1 * pulse);
-    fill('#2dff9560');
-    stroke('#88ffc0', 1.4);
+    fill(tint + '53');
+    stroke(tint, 1.4);
     ctx.translate(x, y);
     ctx.scale(scale, scale);
     const halo = ctx.createRadialGradient(0, 0, 3, 0, 0, 23 + pulse * 5);
-    halo.addColorStop(0, '#3dff98dc');
-    halo.addColorStop(1, '#00e86600');
+    halo.addColorStop(0, tint + 'cf');
+    halo.addColorStop(1, tint + '00');
     ctx.fillStyle = halo;
     ctx.fillRect(-28, -28, 56, 56);
     polygon([
@@ -166,6 +226,16 @@ export function drawOverlay(ctx, camera, game, w, h) {
       [0, 13],
       [-12, 0],
     ]);
+    if (item.item) {
+      fill('#0b1424');
+      stroke(tint, 1.8);
+      ctx.fillStyle = tint;
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.fillText({ mend: '命', ward: '守', haste: '速' }[item.item], 0, 4.5);
+      ctx.restore();
+      return;
+    }
     fill('#007955');
     stroke('#9bffb0', 1.5);
     ctx.fillStyle = '#ebfff3';
@@ -177,8 +247,8 @@ export function drawOverlay(ctx, camera, game, w, h) {
   function health(a) {
     if (!a.hp || a.dead) return;
     const ally = a.kind === 'ally',
-      guard = a.kind === 'brute';
-    if (!ally && !guard && a.hp >= a.maxHp) return;
+      guard = a.kind === 'guard';
+    if (!ally && !guard && a.hp >= a.maxHp && a.role !== 'officer') return;
     const { x, y, z } = project(a.x, height[a.kind] + (a.y || 0), a.z);
     if (z > 1 || x < -36 || x > w + 36 || y < 0 || y > h) return;
     const width = (guard ? 44 : a.kind === 'boss' ? 60 : 32) * scale;
@@ -189,6 +259,16 @@ export function drawOverlay(ctx, camera, game, w, h) {
     ctx.fillRect(left - 1.5, top - 1.5, width + 3, 3 * scale + 3);
     ctx.fillStyle = color;
     ctx.fillRect(left, top, (width * a.hp) / a.maxHp, 3 * scale);
+    if (a.role === 'officer') {
+      ctx.fillStyle = a.ordering ? '#ffcf6d' : '#ffe3a3';
+      ctx.font = '700 ' + Math.round(13 * scale) + 'px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#1d1410';
+      const text = a.ordering ? '号令' : '隊長';
+      ctx.strokeText(text, x, top - 6);
+      ctx.fillText(text, x, top - 6);
+    }
     if (guard) {
       polygon([
         [x - 5, top - 10],
@@ -245,7 +325,7 @@ export function drawOverlay(ctx, camera, game, w, h) {
 
   ctx.save();
   ctx.lineJoin = 'round';
-  if (game.runes.length || game.foes.some((f) => f.hp && f.wind > 0)) {
+  if (game.hazards.length || game.runes.length || game.foes.some((f) => f.hp && f.wind > 0)) {
     ctx.save();
     ctx.beginPath();
     ctx.rect(0, 0, w, h);
@@ -254,6 +334,7 @@ export function drawOverlay(ctx, camera, game, w, h) {
     for (const f of game.foes) leaveFaceClear(f);
     ctx.clip('evenodd');
     for (const r of game.runes) rune(r);
+    for (const echo of game.hazards) warning(echo);
     for (const f of game.foes) if (f.hp && f.wind > 0) warning(f);
     ctx.restore();
   }
@@ -262,7 +343,7 @@ export function drawOverlay(ctx, camera, game, w, h) {
   for (const f of game.foes) health(f);
   for (const r of game.runes) guide(r, '#00baff');
   for (const f of game.foes) {
-    if (f.hp && f.kind === 'brute') guide(f, '#ffb93f');
+    if (f.hp && f.kind === 'guard') guide(f, '#ffb93f');
     if (f.hp && f.kind === 'boss') guide(f, '#ff3838');
   }
   ctx.restore();
