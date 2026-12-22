@@ -206,9 +206,9 @@ $('era').onclick = () => {
   };
 };
 function cover(item, compact = false) {
-  const src = art(item);
+  const src = art(item)?.replace('./assets/', '../');
   if (src) return '<img alt="" src="' + src + '" loading="lazy">';
-  if (compact) return '<span class="cover-alt"><img alt="" src="./assets/rose.svg"></span>';
+  if (compact) return '<span class="cover-alt"><img alt="" src="../rose.svg"></span>';
   const [x, y] = project(item.lon, item.lat);
   return (
     '<svg class="locator" aria-hidden="true" viewBox="' +
@@ -297,6 +297,14 @@ function renderDetail() {
     '<button id="compare" class="primary">' +
     icon('compare') +
     '同時代と比較</button></div></div>';
+  if (['jp-honnoji', 'gr-marathon', 'mx-fall'].includes(e.id)) {
+    const join = document.createElement('a');
+    join.href = '../../?stage=' + e.id;
+    join.className = 'primary';
+    join.style.cssText = 'width:100%;margin-top:12px;justify-content:center;background:#843825';
+    join.textContent = 'この時代の戦場へ';
+    document.querySelector('.reading').append(join);
+  }
   updateSave();
   $('save').onclick = () => {
     if (saved.has(e.id)) saved.delete(e.id);

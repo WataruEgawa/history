@@ -31,7 +31,7 @@ with sync_playwright() as p:
                 '!dialog.open || document.getElementById("content").scrollWidth<=document.getElementById("content").clientWidth+1'
             ), w
 
-        a.goto(os.environ.get("ATLAS_URL", "http://127.0.0.1:8000/"))
+        a.goto(os.environ.get("ATLAS_URL", "http://127.0.0.1:8000/").rstrip("/") + "/assets/game/atlas.html")
         fits()
         assert a.locator(".reading h2").inner_text() == "本能寺の変"
         press("#save")

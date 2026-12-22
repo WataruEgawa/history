@@ -1,0 +1,490 @@
+/* Each control owns its pointer so a held direction and an action can coexist. */
+#play,
+#play canvas,
+#hud button,
+#pad {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+#overlay,
+#hud {
+  pointer-events: none;
+}
+#hud button,
+#pad {
+  pointer-events: auto;
+}
+#hud {
+  --top-edge: max(env(safe-area-inset-top), min(3.5dvh, 30px));
+  --span: min(23vw, 320px);
+  --stick: clamp(108px, 17vmin, 160px);
+  --action: clamp(76px, 11.8vmin, 106px);
+  --base: max(var(--bottom), 5dvh);
+  --hud-shadow: 0 2px 2px #000, 0 0 8px #02050deb;
+  font-weight: 700;
+  text-shadow: var(--hud-shadow);
+  background:
+    linear-gradient(#060916a8, transparent min(25%, 166px)), linear-gradient(0deg, #03091366, transparent 24%);
+}
+#hud > *,
+#hud .skill {
+  position: absolute;
+}
+#hud .tools {
+  top: var(--top-edge);
+  gap: 9px;
+}
+#hud .round {
+  width: 44px;
+  min-height: 44px;
+  backdrop-filter: none;
+}
+#player {
+  top: var(--top-edge);
+  left: var(--left);
+  width: var(--span);
+}
+#player .name {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  justify-content: space-between;
+  white-space: nowrap;
+  font: 700 clamp(14px, 1.36vw, 21px) / 1.3 var(--mincho);
+}
+#hpNum {
+  font:
+    700 1.12em/1 Score,
+    sans-serif;
+  color: var(--sand);
+}
+#hud .meter {
+  height: 13px;
+  background: linear-gradient(90deg, #f8dfb0, #b7864e);
+  padding: 1px;
+  margin-top: 6px;
+  transform: skewX(-21deg);
+  box-shadow: 0 2px 6px #0a0610a1;
+}
+#hud .meter::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  background: #150f1d;
+}
+#hud .meter > div {
+  position: relative;
+  height: 100%;
+  background: linear-gradient(#ffae73, #ff5039 41%, #c52330 98%);
+}
+#hud .meter > div::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(20% - 1px), #2b0c2933 calc(20% - 1px) 20%);
+}
+#hud .meter.power {
+  width: 82%;
+  height: 8px;
+  background: #84cced;
+  margin-top: 4px;
+}
+#hud #sp {
+  background: linear-gradient(#bfffff, #13b8ff 45%, #3988ef);
+}
+#mission {
+  top: var(--top-edge);
+  left: 50%;
+  width: min(43vw, 476px);
+  transform: translateX(-50%);
+  text-align: center;
+  padding: 0 1.2em 0.73em;
+  background: linear-gradient(90deg, transparent, #0b0f21a8 20% 80%, transparent);
+  font-size: clamp(14px, 1.23vw, 20px);
+}
+#mission::after {
+  position: absolute;
+  content: '';
+  inset: auto 0 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #f8c779, transparent);
+}
+#phase {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85em;
+  font: 700 0.85em/1.5 var(--mincho);
+  letter-spacing: 0.22em;
+  color: var(--sand);
+}
+#phase::before,
+#phase::after {
+  content: '';
+  width: 0.46em;
+  height: 0.46em;
+  background: var(--gold);
+  transform: rotate(45deg);
+  box-shadow: 0 0 6px #ef8d54;
+}
+#target {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+#hud #bossMeter {
+  width: 82%;
+  margin: 0.42em auto 0;
+  height: 10px;
+}
+#hud #bossHp {
+  background: linear-gradient(#ffc0ca, #e62955 44%, #8c1053);
+}
+#counter {
+  top: calc(var(--top-edge) + 58px);
+  right: var(--right);
+  text-align: right;
+  font: 700 clamp(13px, 1.2vw, 20px) / 1.2 var(--mincho);
+  color: var(--sand);
+}
+#kills,
+#combo {
+  font:
+    italic 700 clamp(32px, 4.3vw, 70px) / 1 Score,
+    sans-serif;
+  color: #fff9e9;
+  margin-right: 0.13em;
+}
+#combo {
+  margin-top: 0.16em;
+  font-size: clamp(24px, 3vw, 52px);
+  color: #ffe68e;
+  text-shadow:
+    0 2px #8d3417,
+    0 0 8px #be381a,
+    var(--hud-shadow);
+}
+#notice {
+  top: max(calc(var(--top-edge) + 10vh), calc(var(--top-edge) + 96px));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 68%;
+  padding: 0.49em 2.2em;
+  background: linear-gradient(90deg, transparent, #0b1122d9 16% 84%, transparent);
+  text-align: center;
+  font: 700 clamp(16px, 1.8vw, 28px) / 1.5 var(--mincho);
+  letter-spacing: 0.065em;
+  color: #fff3c5;
+}
+#notice:empty,
+#notice.hidden {
+  display: none;
+}
+
+/* Thumb controls stay outside the player's forward view. */
+#pad,
+#hud .skill {
+  border-radius: 50%;
+  border: 1px solid #f9d398b8;
+  box-shadow:
+    0 3px 12px #060c1c52,
+    inset 0 1px 3px #ffe5ac33;
+}
+#pad {
+  bottom: var(--base);
+  left: var(--left);
+  width: var(--stick);
+  height: var(--stick);
+  cursor: grab;
+  background: radial-gradient(
+    circle,
+    #0b15258c 0 45%,
+    #f9d39857 46%,
+    #07122259 47% 63%,
+    #ffe7ad70 64%,
+    #0c18266e 65%
+  );
+}
+#pad:active {
+  cursor: grabbing;
+}
+#pad::before {
+  content: '';
+  position: absolute;
+  inset: 6%;
+  background: #fff1c6b8;
+  clip-path: polygon(
+    50% 0,
+    56% 8%,
+    44% 8%,
+    50% 0,
+    50% 100%,
+    44% 92%,
+    56% 92%,
+    50% 100%,
+    50% 50%,
+    0 50%,
+    8% 44%,
+    8% 56%,
+    0 50%,
+    100% 50%,
+    92% 56%,
+    92% 44%,
+    100% 50%,
+    50% 50%
+  );
+}
+#nub {
+  pointer-events: none;
+  position: absolute;
+  inset: 29%;
+  border: 2px solid #ffe6b9;
+  border-radius: 50%;
+  background: linear-gradient(#fff0c59e, #78513d9c);
+  box-shadow:
+    0 4px 12px #09061373,
+    inset 0 2px 5px #fff5c69e;
+}
+#hud .skills {
+  right: var(--right);
+  bottom: var(--base);
+  height: calc(var(--action) * 1.8);
+  width: calc(var(--action) * 1.86);
+}
+#hud .skill {
+  --edge: #ffdf9a;
+  --ink: #ffdc95;
+  width: calc(var(--action) * 0.73);
+  height: calc(var(--action) * 0.73);
+  right: 0;
+  bottom: 0;
+  flex-direction: column;
+  gap: 0.16em;
+  font-size: clamp(12px, calc(var(--action) * 0.165), 16px);
+  font-weight: 700;
+  text-shadow: var(--hud-shadow);
+  border-color: var(--edge);
+  background: radial-gradient(at 44% 15%, #324262dc, #071224de 69%);
+  transition:
+    transform 80ms,
+    filter 100ms;
+}
+#hud .skill::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+  opacity: 0.55;
+}
+#hud .skill svg {
+  color: var(--ink);
+  font-size: 1.18em;
+}
+#hud .skill span {
+  line-height: 1.15;
+  letter-spacing: 0.06em;
+}
+#hud .skill > * {
+  pointer-events: none;
+}
+#hud #attack {
+  width: var(--action);
+  height: var(--action);
+  background: radial-gradient(at 43% 15%, #cc7934ee, #71221ceb 64%, #330e1bdf);
+  box-shadow:
+    0 0 12px #dd762d5e,
+    inset 0 0 12px #fbb65366;
+  font-size: calc(var(--action) * 0.2);
+}
+#hud #dash {
+  left: 0;
+  bottom: 3%;
+}
+#hud #burst {
+  top: 0;
+  right: 8%;
+  --ink: #9cecff;
+  --edge: #90ddff;
+}
+#hud .skill.cool {
+  filter: grayscale(0.85) brightness(0.68);
+}
+#hud #burst.ready {
+  --ink: white;
+  background: radial-gradient(at 46% 25%, #45cffa, #0663cb 54%, #132152);
+  box-shadow:
+    0 0 15px 4px #25d8ffb0,
+    inset 0 0 9px #b2ffffe0;
+}
+#hud .skill:active {
+  transform: scale(0.92);
+  filter: brightness(1.48);
+}
+#hud .keys {
+  bottom: var(--bottom);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 1.2em;
+  font-size: clamp(11px, 1.08vw, 15px);
+  white-space: nowrap;
+}
+#hud kbd {
+  border-radius: 4px;
+  border: 1px solid #ffe4ac88;
+  border-bottom-width: 2px;
+  padding: 0.14em 0.49em;
+  background: #080e1ebf;
+  color: var(--sand);
+  font:
+    700 1.05em Score,
+    sans-serif;
+}
+
+@media (pointer: coarse), (hover: none) {
+  #hud .keys {
+    display: none;
+  }
+}
+@media (max-width: 900px), (max-height: 560px) {
+  #hud {
+    --top-edge: max(9px, env(safe-area-inset-top));
+    --base: max(14px, env(safe-area-inset-bottom), 4.5dvh);
+    --stick: clamp(94px, 28vmin, 134px);
+    --action: clamp(66px, 19vmin, 85px);
+  }
+  #hud .tools {
+    gap: 5px;
+  }
+  #hud .round {
+    width: 40px;
+    min-height: 40px;
+  }
+  #player .name {
+    font-size: clamp(11px, 1.65vw, 14px);
+  }
+  #hud .meter {
+    height: 10px;
+    margin-top: 4px;
+  }
+  #hud .meter.power {
+    height: 6px;
+    margin-top: 3px;
+  }
+  #mission {
+    font-size: clamp(11px, 1.82vw, 14px);
+    padding: 0 0.65em 0.32em;
+  }
+  #phase {
+    font-size: 11px;
+  }
+  #hud #bossMeter {
+    height: 7px;
+  }
+  #counter {
+    top: calc(var(--top-edge) + 46px);
+    font-size: 11px;
+  }
+  #kills {
+    font-size: 32px;
+  }
+  #combo {
+    font-size: 24px;
+  }
+  #notice {
+    top: calc(var(--top-edge) + 66px);
+    font-size: 14px;
+    padding: 0.36em 1.25em;
+  }
+  #hud .keys {
+    gap: 0.72em;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  #hud {
+    --span: clamp(145px, 24vw, 235px);
+  }
+  #mission {
+    left: calc(var(--left) + var(--span) + 10px);
+    right: calc(var(--right) + 95px);
+    width: min(45vw, 100% - var(--left) - var(--right) - var(--span) - 105px);
+    margin-inline: auto;
+    transform: none;
+    font-size: clamp(11px, 1.67vw, 14px);
+  }
+  #hud .skill {
+    font-size: 11px;
+  }
+  #hud .skill svg {
+    font-size: 1.1em;
+  }
+  #notice {
+    font-size: 13px;
+  }
+}
+@media (orientation: portrait) and (max-width: 680px) {
+  #hud {
+    --span: min(58vw, 295px);
+    --action: clamp(64px, 20vw, 88px);
+    --base: max(7dvh, env(safe-area-inset-bottom));
+  }
+  #hud .tools,
+  #player {
+    top: max(var(--top), 2.4dvh);
+  }
+  #player .name {
+    font-size: clamp(13px, 3.5vw, 16px);
+  }
+  #mission {
+    top: calc(max(var(--top), 2.4dvh) + 55px);
+    left: var(--left);
+    width: min(71vw, 384px);
+    transform: none;
+    padding-left: 0;
+    text-align: left;
+    font-size: clamp(11px, 3.12vw, 15px);
+    background: linear-gradient(90deg, #050b181f, #0b0f2180 74%, transparent);
+  }
+  #mission::after {
+    background: linear-gradient(90deg, #efc07c, transparent);
+  }
+  #phase {
+    justify-content: flex-start;
+    font-size: 1em;
+  }
+  #phase::before {
+    margin-left: 0.15em;
+  }
+  #hud #bossMeter {
+    margin-left: 1px;
+  }
+  #counter {
+    top: calc(max(var(--top), 2.4dvh) + 50px);
+  }
+  #combo {
+    font-size: clamp(19px, 5vw, 24px);
+  }
+  #notice {
+    top: calc(max(var(--top), 2.4dvh) + 124px);
+    max-width: 94%;
+    font-size: 14px;
+  }
+}
+@media (max-height: 420px) and (orientation: landscape) {
+  #hud {
+    --base: max(12px, env(safe-area-inset-bottom));
+  }
+  #notice {
+    top: calc(var(--top-edge) + 61px);
+  }
+  #hud .keys {
+    bottom: 2px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #hud .skill {
+    transition: none;
+  }
+}
