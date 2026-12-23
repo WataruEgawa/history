@@ -467,10 +467,10 @@ function footwear(shape, p, n, s, id, veteran) {
     }
   } else if (kind === 'splint') {
     // Iron splints tied over navy cloth, with straw sandals under the tabi.
-    for (const x of veteran ? [-0.052, -0.018, 0.018, 0.052] : [-0.04, 0, 0.04])
+    for (const x of veteran ? [-0.052, -0.018, 0.018, 0.052] : [-0.032, 0.032])
       cord(shin, second, lamella, [[x * 0.8, -0.5, 0.08, 0.011], [x, -0.32, 0.102 - Math.abs(x) * 0.5, 0.013], [x * 1.1, -0.17, 0.109 - Math.abs(x) * 0.6, 0.011]], 4); // prettier-ignore
-    for (const y of [-0.45, -0.23]) loft(shin, p.trim, braid, [[y - 0.01, 0.098, 0.1, 0.0], [y + 0.01, 0.1, 0.104, 0.0]], n); // prettier-ignore
-    for (const q of [-1, 1])
+    for (const y of veteran ? [-0.45, -0.23] : []) loft(shin, p.trim, braid, [[y - 0.01, 0.098, 0.1, 0.0], [y + 0.01, 0.1, 0.104, 0.0]], n); // prettier-ignore
+    for (const q of veteran ? [-1, 1] : [])
       cord(foot, sole, braid, [[q * 0.088, -0.09, 0.05, 0.012], [q * 0.05, 0.005, 0.1, 0.012], [0, -0.03, 0.17, 0.012]], 4); // prettier-ignore
   } else {
     // Canvas gaiters buttoned on the outer side and strapped under the shoe.
