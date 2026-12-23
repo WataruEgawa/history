@@ -1,3 +1,4 @@
+import { inherit } from './variants.js';
 import { batch, seededRandom } from './landscape.js';
 import { local, block, turn } from './furnishings.js';
 import { groundAt } from './terrain.js';
@@ -132,6 +133,7 @@ const routes = {
     cap: 0xe4d5ab,
   },
 };
+inherit(routes, 'marchers');
 const { sin, cos, PI } = Math;
 const sides = [-1, 1];
 

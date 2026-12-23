@@ -1,5 +1,6 @@
 // Metres in the horizontal plane. North is -z. The same footprint drives
 // steering and scenery, without making the simulation depend on Three.js.
+import { inherit } from './variants.js';
 const obstacles = {
   'jp-honnoji': [
     [-7.4, 6.7, 1.21, 'cart'],
@@ -99,6 +100,7 @@ const obstacles = {
     [0, 3.8, 0.98, 'rubble'],
   ],
 };
+inherit(obstacles, 'obstacles');
 
 export function layoutFor(stageId) {
   const layout = (obstacles[stageId] || []).map(([x, z, r]) => ({ x, z, r }));
@@ -382,6 +384,7 @@ const plans = {
     [-11.8, -4.2],
   ],
 };
+inherit(plans, 'plans');
 
 const boundaries = new Map();
 export function boundaryFor(stageId) {

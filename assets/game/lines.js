@@ -1,3 +1,4 @@
+import { inherit } from './variants.js';
 import { army } from './armies.js';
 // Original dialogue between fictional witnesses and the opposing captains. These are never presented as quotations from a historical figure.
 const scripts = {
@@ -86,6 +87,7 @@ const scripts = {
     '空になった水壺を抱えて、最後の一節を歌った。谷を渡って、知らない声が次の節を返した。',
   ],
 };
+inherit(scripts, 'scripts');
 const sides = ['soldier', 'hero', 'hero', 'boss', 'boss', 'boss', 'hero', 'soldier'];
 export function portrait(stage, who = 'hero') {
   const file = who === 'hero' ? stage.id : who === 'soldier' ? 'troop-' + stage.id : 'boss-' + stage.id;

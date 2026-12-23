@@ -32,11 +32,11 @@ def verify(browser, w, h):
         page.goto(URL)
         press("#people")
         tiles = page.locator(".fromCast")
-        expect(tiles).to_have_count(118)
+        expect(tiles).to_have_count(141)
         assert tiles.locator("img").evaluate_all("""async imgs => {
                 for (const img of imgs) img.loading = 'eager';
                 await Promise.all(imgs.map(img => img.decode()));
-                return new Set(imgs.map(img => img.src)).size === 118;
+                return new Set(imgs.map(img => img.src)).size === 141;
             }""")
         check_layout()
         search = page.get_by_role("searchbox", name="人物を検索")

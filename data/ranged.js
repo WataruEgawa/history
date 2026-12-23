@@ -1,5 +1,7 @@
 // 地図上の地点は戦場のおよその位置。語り手と各任務は創作。
+import { ranged as china } from './china.js';
 export default [
+  ...china,
   {
     id: 'gr-thermopylae',
     year: -480,

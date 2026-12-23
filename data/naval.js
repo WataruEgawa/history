@@ -1,6 +1,8 @@
 // Map coordinates mark the area of each engagement. The witness and course
 // are fictional. Each course knot gives the centre and half width of the lane.
+import { naval as china } from './china.js';
 export default [
+  ...china,
   {
     id: 'gr-salamis',
     year: -480,

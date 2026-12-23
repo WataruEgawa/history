@@ -1,4 +1,5 @@
-import { troops } from './actor-soldiers.js';
+import { troops, champion } from './actor-soldiers.js';
+import { variants } from './variants.js';
 import { outfit } from './actor-costume.js';
 import { relics } from './actor-props.js';
 import { choreography } from './actor-motion.js';
@@ -16,7 +17,9 @@ const sides = [-1, 1];
 const originals = { kyoto: 'jp-honnoji', marathon: 'gr-marathon', tenochtitlan: 'mx-fall' };
 export function makeActors(T, scene, biome = 'kyoto', id = originals[biome], onFootfall) {
   const models = new Map();
-  for (const k of ['hero', 'ally']) models.set(k, outfit(scene, k, biome, id));
+  const cast = variants[id];
+  for (const k of ['hero', 'ally'])
+    models.set(k, cast ? champion(scene, k, id, cast[k]) : outfit(scene, k, biome, id));
   for (const k of ['soldier', 'guard', 'officer', 'runner', 'boss']) models.set(k, troops(scene, k, id));
   const props = relics(T, scene, models, id);
   const body = choreography(T, id);

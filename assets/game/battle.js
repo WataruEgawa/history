@@ -3,6 +3,7 @@ import { createOrders, tickOrders } from './field-orders.js';
 import { createFlair, updateFlair, decayFlair } from './flair.js';
 import { report } from './orders.js';
 import { expeditions } from './expeditions.js';
+import { variantStages } from './variants.js';
 import { missionFor, objectiveText, advanceMission } from './missions.js';
 import { layoutFor } from './layout.js';
 import { action, collect, skillFor, land } from './actions.js';
@@ -51,6 +52,7 @@ export const stages = [
     mission: '湖畔のスペイン隊を退けろ',
   },
   ...expeditions,
+  ...variantStages,
 ];
 const { min, max, PI } = Math;
 export const STEP = 1 / 60;

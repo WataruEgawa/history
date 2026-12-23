@@ -64,7 +64,7 @@ test('the two reading courses are chronological and include playable stops', () 
   }
 });
 test('every action chapter has named opposing figures and a close lead-in or dedicated prologue', () => {
-  assert.equal(routes.length, 60);
+  assert.equal(routes.length, 72);
   for (const { stage, opening, event, prologue } of routes) {
     assert.ok(event && playable(event));
     if (opening) assert.ok(event.year >= byId.get(opening).year && event.year - byId.get(opening).year <= 7);
@@ -152,7 +152,7 @@ test('historic portraits stay attached to the same sitter across stages, guest o
       gallery.set(name, face);
     }
   }
-  assert.equal(gallery.size, 118);
+  assert.equal(gallery.size, 141);
   assert.equal(new Set(gallery.values()).size, gallery.size);
   for (const { stage } of routes) {
     for (const { name, face } of choices(stage, stages)) assert.equal(face, gallery.get(name), name);

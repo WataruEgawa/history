@@ -1,3 +1,4 @@
+import { inherit } from './variants.js';
 import { report } from './orders.js';
 import { range } from './navigation.js';
 
@@ -131,6 +132,7 @@ const routes = {
     '水をくむ音が聞こえる',
   ],
 };
+inherit(routes, 'routes');
 export function missionFor(stage) {
   const [role, title, path, complete] = routes[stage.id];
   return { role, title, path, complete, at: 0, started: false, finished: false };

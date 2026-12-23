@@ -1,3 +1,4 @@
+import { inherit } from './variants.js';
 import { margin as boundaryMargin } from './grounds-floor.js';
 import { range } from './navigation.js';
 
@@ -77,6 +78,7 @@ const requests = {
     '水が行き渡ったよ。みんなの歌が聞こえるかい？',
   ],
 };
+inherit(requests, 'requests');
 export const rewards = {
   rescue: '味方全員の体力を40回復',
   carry: '奥義ゲージ＋50',

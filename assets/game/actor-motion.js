@@ -1,3 +1,4 @@
+import { inherit } from './variants.js';
 import { reactionPose } from './actor-action.js';
 
 // Pose keys in the fighter's heading frame. The first two triples are hand
@@ -134,6 +135,7 @@ const stances = {
   'pe-cajamarca': [0.015, 0.187, 0.281, -0.224, 0.045],
   'et-adwa': [0.089, -0.053, -0.286, 0.232, 0.126],
 };
+inherit(stances, 'stances');
 const { min, max, sin, cos, sqrt } = Math;
 const mix = (a, b, k) => a + (b - a) * k;
 const clamp = (v) => min(1, max(0, v));

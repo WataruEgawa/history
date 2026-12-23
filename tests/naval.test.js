@@ -20,7 +20,7 @@ function steer(v, stage) {
 }
 
 test('every naval course loops at its endpoints and has its own historical account and scripted change', () => {
-  assert.equal(voyages.length, 18);
+  assert.equal(voyages.length, 20);
   for (const key of ['id', 'text', 'pivot', 'course']) {
     assert.equal(new Set(voyages.map((row) => JSON.stringify(row[key]))).size, voyages.length);
   }

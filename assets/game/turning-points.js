@@ -1,5 +1,6 @@
 // The historical notes refer to the battle as a whole. When they appear,
 // the immediate effects and the visual motifs all belong to the fictional route.
+import { inherit, baseOf } from './variants.js';
 export const points = {
   'jp-honnoji': {
     title: '史実　本能寺に火の手',
@@ -100,6 +101,7 @@ export const points = {
     color: 0x67ffa6,
   },
 };
+inherit(points, 'points');
 
 const { max, min, sin, cos, PI } = Math;
 
@@ -120,7 +122,7 @@ function arrive(game, first) {
   state.z = game.hero.z;
   const next = game.phase ? [] : game.runes;
   state.targets = next.map(({ x, z }) => ({ x, z }));
-  switch (game.stage.id) {
+  switch (baseOf(game.stage.id)) {
     case 'jp-honnoji':
     case 'fr-alesia':
       if (first) for (const r of next) r.charge = max(0.5, r.charge);
@@ -169,11 +171,12 @@ export function updateTurningPoint(game, dt) {
     const { title, source, history, change } = points[id];
     game.fx('turning', game.hero, { title, source, history, change });
   }
-  if (id === 'jp-bunei' && state.age < 2) game.cool = 0;
+  const kind = baseOf(id);
+  if (kind === 'jp-bunei' && state.age < 2) game.cool = 0;
   if (!game.phase && !m.finished && m.at % 2) {
     // Carry buffs only supplement the existing timers. Never cut an item short.
-    if (id === 'gb-hastings') game.ward = max(game.ward, 2 * dt);
-    if (id === 'tr-istanbul') game.haste = max(game.haste, 2 * dt);
+    if (kind === 'gb-hastings') game.ward = max(game.ward, 2 * dt);
+    if (kind === 'tr-istanbul') game.haste = max(game.haste, 2 * dt);
   }
 }
 

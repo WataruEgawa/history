@@ -1,3 +1,5 @@
+import { portraits as sitters } from './portraits.js';
+import { inherit } from './variants.js';
 import { lifespan } from '../../data/lifespans.js';
 import { recordFor } from './history.js';
 import { guestFor, akechi } from './figures.js';
@@ -58,6 +60,7 @@ const notes = {
     'メネリクの呼びかけに、各地の仲間が応えた！',
   ],
 };
+inherit(notes, 'notes');
 export function cast(stage) {
   const r = recordFor(stage);
   const [role, first, second] = notes[stage.id];
@@ -68,7 +71,12 @@ export function cast(stage) {
   ];
   if (stage.id === 'jp-honnoji')
     list.push({ ...akechi, face: 'akechi', message: '明智光秀の軍勢が寺に迫る！' });
-  return list.map((row) => ({ ...row, face: './assets/game/faces/' + row.face + '.webp' }));
+  return list.map((row) => ({
+    ...row,
+    face: row.portrait
+      ? './assets/game/leaders/' + sitters[row.name] + '.webp'
+      : './assets/game/faces/' + row.face + '.webp',
+  }));
 }
 export function muster(stage) {
   return cast(stage)

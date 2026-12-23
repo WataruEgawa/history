@@ -1,3 +1,4 @@
+import { inherit } from './variants.js';
 import { layoutFor, furnishingsFor } from './layout.js';
 import { seededRandom } from './landscape.js';
 
@@ -177,6 +178,7 @@ const surfaces = {
     ],
   },
 };
+inherit(surfaces, 'surfaces');
 
 const extent = 48;
 const { sin, cos, abs, PI } = Math;

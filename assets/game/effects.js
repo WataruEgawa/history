@@ -1,3 +1,4 @@
+import { inherit } from './variants.js';
 import { makeRibbons } from './ribbons.js';
 import { makeImpact, particleMask } from './effects-impact.js';
 const { sin, cos, PI, min, max } = Math;
@@ -47,6 +48,7 @@ const ground = {
   'pe-cajamarca': [0xb2a18c, 0xe0cebb, 0.98, -0.36],
   'et-adwa': [0xa36243, 0xffc985, 0.85, 0.66],
 };
+inherit(ground, 'ground');
 
 // Two reusable vertex streams: a normal-blended silhouette for dark effects
 // and an additive layer for energy. Both depth-test against the characters.

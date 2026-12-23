@@ -1,5 +1,6 @@
 // The commander is an invented member of the chapter's opposing contingent.
 // Colour, cape cut and small rank details are visual cues for this game.
+import { inherit } from './variants.js';
 import { mantle } from './actor-mantles.js';
 import {
   braid,
@@ -30,6 +31,7 @@ const faces = {
   'pe-cajamarca': [1.08, 1.038, 0.163, 0.033, 0.005],
   'et-adwa': [1.09, 1.03, 0.169, 0.036, 0.008],
 };
+inherit(faces, 'faces');
 const cloth = {
   // Outer garment, sleeve, shoulder wrap, helmet, trim, drape segment length, beard.
   'jp-honnoji': [0x292733, 0x741822, 0xad1f24, 0x24202b, 0xe7b366, 0.149, 0],
@@ -45,6 +47,7 @@ const cloth = {
   'pe-cajamarca': [0x4c525f, 0x944526, 0x3d2634, 0x676475, 0xd7a860, 0.179, 0.105],
   'et-adwa': [0xbea377, 0xc8aa78, 0x253248, 0xe4cdb1, 0xb9844a, 0, 0],
 };
+inherit(cloth, 'cloth');
 export function captainColors(id, army) {
   const [coat, sleeves, collar, cap, trim, capeLength, beard] = cloth[id];
   const p = {

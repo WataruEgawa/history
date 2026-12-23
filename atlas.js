@@ -1,6 +1,7 @@
 import japan from './data/japan.js';
 import { notes } from './data/chronology/index.js';
 import { campaigns } from './data/campaigns.js';
+import { variantEvents } from './assets/game/variants.js';
 import leadIns from './data/lead-ins.js';
 import extra from './data/extra.js';
 import connections from './data/connections.js';
@@ -19,6 +20,7 @@ export const events = [
   ...extra,
   ...leadIns,
   ...campaigns,
+  ...variantEvents,
   ...japan,
   ...notes(themes),
 ].sort((a, b) => a.year - b.year);

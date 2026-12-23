@@ -1,6 +1,7 @@
 // These are visual interpretations of one contingent in each campaign.
 // The rank accents are gameplay cues, not proposed historical uniforms.
 // The player-facing notes distinguish the sources and the invented details.
+import { inherit } from './variants.js';
 import { silk, lacquer, lamella, leather, gold, braid, brocade, scales, mail, quilt } from './actor-forms.js';
 
 const goldThread = 0xcda567;
@@ -199,6 +200,7 @@ export const armies = {
     cuffs: true,
   },
 };
+inherit(armies, 'armies');
 
 function turban(shape, p, n, tall) {
   const { loft, cord } = shape;

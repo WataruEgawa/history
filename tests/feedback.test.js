@@ -5,6 +5,7 @@ import { stages } from '../assets/game/battle.js';
 import { makeRelics } from '../assets/game/relics.js';
 import { makeEffects } from '../assets/game/effects.js';
 import { makeAudio } from '../assets/game/audio.js';
+import { variants } from '../assets/game/variants.js';
 import { scores, scoreFor } from '../assets/game/scores.js';
 
 function sceneEffects(lightMode = false) {
@@ -36,10 +37,12 @@ function validFrame(scene) {
 }
 
 test('each playable scene has a distinct score with valid bar lengths', () => {
-  const all = Object.values(scores);
-  assert.equal(all.length, stages.length);
+  // Variants borrow the music of the chapter they are built on.
+  const originals = stages.filter((s) => !variants[s.id]);
+  const all = originals.map((s) => scores[s.id]);
+  assert.equal(Object.keys(scores).length, stages.length);
   for (const key of ['phrase', 'air', 'drums']) {
-    assert.equal(new Set(all.map((score) => JSON.stringify(score[key]))).size, stages.length);
+    assert.equal(new Set(all.map((score) => JSON.stringify(score[key]))).size, originals.length);
   }
   for (const { biome, id } of stages) {
     const score = scoreFor(biome, id);

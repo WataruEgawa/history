@@ -26,7 +26,7 @@ function controls(game) {
 }
 
 test('all historical arenas point to distinct atlas events with matching years', () => {
-  assert.equal(stages.length, 12);
+  assert.equal(stages.length, 17);
   assert.equal(new Set(stages.map((s) => s.id)).size, stages.length);
   for (const stage of stages) {
     assert.equal(byId.get(stage.id)?.year, Number(stage.year) * (stage.era === 'BC' ? -1 : 1));

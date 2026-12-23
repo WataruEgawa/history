@@ -1,3 +1,4 @@
+import { inherit } from './variants.js';
 import { procession } from './procession.js';
 import { district } from './districts.js';
 import { climate } from './weather.js';
@@ -82,6 +83,7 @@ const places = {
   },
   'et-adwa': { center: 0.449, horizon: 0.166, light: 0xffcf95, sun: -0.59, haze: 0xad8870, ground: 0x947140 },
 };
+inherit(places, 'places');
 const { sin, cos, PI } = Math;
 const directions = [-1, 1];
 
@@ -550,6 +552,47 @@ export function makeExpedition(T, scene, stage, image, lightMode = false) {
       }
       tree(13.2, -27.64, 4.46, true);
       pennant(-11.52, -15.03, 4.72, -0.08, 0x375034, 0xcf9956);
+      break;
+    default:
+      // A field camp of the Chinese chapters: tents, banners, a stockade and
+      // two timber watchtowers framing the road.
+      for (const s of directions) {
+        for (let j = 0; j < 5; j++)
+          pavilion(s * (9.2 + j * 5.1), -24.5 - rand() * 4, 2.3, 2.9 + rand(), 0xb9a27a);
+        for (let j = 0; j < 13; j++) {
+          const h = 1.9 + rand() * 0.5;
+          post(s * (6.4 + j * 0.74), -0.15, -19.2 + 0.05 * j * j * 0.4, 0.15, 0.11, h, select(wood), 5);
+        }
+        box(s * 10.8, 1.15, -19, 9.4, 0.14, 0.12, 0x4d3524);
+        const x = s * 16.4,
+          z = -15.6;
+        for (const a of directions)
+          for (const b of directions) post(x + a * 1.05, -0.15, z + b * 1.05, 0.15, 0.12, 6.4, 0x553723, 6);
+        for (const h of [2.1, 4.2]) {
+          box(x, h, z + 1.05, 2.4, 0.13, 0.12, 0x6b452b);
+          box(x, h, z - 1.05, 2.4, 0.13, 0.12, 0x6b452b);
+          box(x + s * 1.05, h, z, 0.12, 0.13, 2.4, 0x6b452b);
+        }
+        box(x, 5.1, z, 3, 0.2, 3, 0x70492d);
+        for (const a of directions) {
+          box(x, 5.65, z + a * 1.45, 3, 0.9, 0.09, 0x5d3c26);
+          box(x + a * 1.45, 5.65, z, 0.09, 0.9, 3, 0x5d3c26);
+        }
+        for (let k = 0; k < 4; k++) {
+          const u = (k * PI) / 2 + PI / 4,
+            v = u + PI / 2;
+          face(
+            0x4a4238,
+            [x + 2.6 * sin(u), 6.5, z + 2.6 * cos(u)],
+            [x + 2.6 * sin(v), 6.5, z + 2.6 * cos(v)],
+            [x, 7.9, z],
+          );
+        }
+        pennant(s * 7.1, -16.6, 5.6, 0, 0x9b2a1f, 0xe6c26a);
+        pennant(s * 12.6, -17.4, 6.4, 0.05, 0x2f4668, 0xd9c48a);
+      }
+      tree(-20, -21, 6.4);
+      tree(21, -24, 7.2);
       break;
   }
   district(id, face, null, fires);
