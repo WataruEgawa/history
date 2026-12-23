@@ -2860,3 +2860,30 @@ nav button,
     max-width: 162px;
   }
 }
+
+/* The regional picker spans the row under the two through-histories. */
+#journeys .by-area {
+  grid-column: 1 / -1;
+  min-height: 58px;
+}
+.area-courses > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(150px, 47%), 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.area-courses button {
+  display: grid;
+  align-content: center;
+  justify-content: start;
+  justify-items: start;
+  text-align: left;
+  gap: 2px;
+  padding: 10px 12px;
+  border: var(--gilt);
+  border-radius: 4px;
+  background: var(--steel);
+}
+.area-courses small {
+  color: #e6c98b;
+}

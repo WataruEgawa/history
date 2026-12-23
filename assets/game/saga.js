@@ -180,6 +180,7 @@ export async function launch(stage) {
       pointerX: x,
       pointerY: y,
       aiming: hover || drag !== null,
+      relative: !hover && drag !== null,
     });
     dx = dy = 0;
     const label = order.apply(view);
@@ -214,8 +215,16 @@ export async function launch(stage) {
     if (view.reticle) {
       reticle.style.left = 100 * view.reticle[0] + '%';
       reticle.style.top = 100 * view.reticle[1] + '%';
+      if (view.heat !== undefined) $('attack').style.setProperty('--heat', view.heat);
+      if (view.draw !== undefined) {
+        reticle.classList.add('drawn');
+        reticle.classList.toggle('ready', view.draw > 0.96);
+        reticle.style.setProperty('--draw', view.draw);
+      }
     }
     if (view.sound) audio.play(view.sound);
+    $('bossMeter').hidden = !view.foe;
+    if (view.foe) $('bossHp').style.width = 100 * clamp(view.foe[1]) + '%';
     // The last quarter plays like a boss fight. It never drops back mid-battle.
     const progress = view.progress / Math.max(1, view.goal);
     tension = Math.max(tension, progress >= 0.75 ? 3 : progress >= 0.45 ? 2 : progress >= 0.2 ? 1 : 0);
@@ -280,6 +289,7 @@ export async function launch(stage) {
       `<div class="stack"><button id="resume" class="gold">ゲームに戻る</button>
    <button id="settings" class="outline">設定</button>
    <button id="retry" class="outline">もう一度挑む</button>
+   <button id="list" class="outline">戦場一覧に戻る</button>
    <button id="back" class="outline">地図に戻る</button></div>
    <h3>${stage.title}</h3><p>${help.guide}</p><p>肖像をタップ、またはQキーで一度だけ敵の加速を止めて4秒間スローにできます。</p><p class="note">${context}</p><p class="note">${stage.text}</p>`,
       resume,
@@ -290,18 +300,24 @@ export async function launch(stage) {
       preferencesPanel(panel, pause, (p) => audio.mute(!p.sound));
       $('tracking').closest('label').hidden = true;
     };
-    for (const id of ['back', 'retry'])
+    for (const id of ['back', 'retry', 'list'])
       $(id).onclick = () => {
         const retry = id === 'retry';
         popup(
-          retry ? '最初からやり直しますか？' : '地図に戻りますか？',
+          retry
+            ? '最初からやり直しますか？'
+            : id === 'list'
+              ? '戦場一覧に戻りますか？'
+              : '地図に戻りますか？',
           '<p>今回の任務の進行は失われます。</p><div class="stack"><button id="cancelExit" class="outline">キャンセル</button><button id="confirmExit" class="gold">' +
-            (retry ? '再挑戦' : '地図に戻る') +
+            (retry ? '再挑戦' : id === 'list' ? '戦場一覧に戻る' : '地図に戻る') +
             '</button></div>',
           pause,
         );
         $('cancelExit').onclick = pause;
-        $('confirmExit').onclick = retry ? begin : () => location.replace(returnTo);
+        $('confirmExit').onclick = retry
+          ? begin
+          : () => location.replace(id === 'list' ? './assets/game/atlas.html?battles=1' : returnTo);
       };
   }
   function finish(view) {

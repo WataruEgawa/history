@@ -14,13 +14,13 @@ const amber = 0xff8d32,
   aqua = 0x32deff,
   pearl = 0xfff3ce;
 
-export function controls() {
+export function controls(stage = { year: 1940 }) {
   return {
-    attack: '攻撃',
+    attack: stage.year < 1950 ? '機銃' : '機関砲',
     skill: '援護',
     dash: '横転',
     guide:
-      'スティックかWASDで移動。攻撃は長押し、敵機をタップで選択。赤い弾は横転で回避。援護で敵の編隊を崩し、緑の補給マークで回復。最後の隊長機を退けよう。',
+      'スティックかWASDで操縦し、照準を敵機の先に出る輪へ重ねて撃つ。画面のドラッグで照準を微調整。撃ち続けると銃身が過熱する。曳光弾は横転でかわす。援護で味方機を呼び、整備を伝える緑の信号弾に近づくと回復。',
   };
 }
 
@@ -71,7 +71,8 @@ export function create({ T, scene, camera, stage, quality, reducedMotion }) {
     skill: 1,
     dash: 1,
   };
-  const reticle = [0.5, 0.5];
+  const sight = [0.5, 0.45],
+    lay = [0, 0];
   const hero = ship.position;
   let previousAspect = -1;
   let vx = 0,
@@ -94,7 +95,10 @@ export function create({ T, scene, camera, stage, quality, reducedMotion }) {
     burst = 0,
     streak = 0,
     chain = 0,
-    lastShot = 1;
+    lastShot = 1,
+    heat = 0,
+    rounds = 0,
+    jammed = false;
   let wasDash = false,
     wasSkill = false;
   let captionTime = 0;
@@ -120,6 +124,7 @@ export function create({ T, scene, camera, stage, quality, reducedMotion }) {
       a.hp = a.maxHp = a.boss ? 76 : 10 + index * 2 + (a.slot % 3);
       a.pending = 0;
       a.turnStart = Infinity;
+      a.past = undefined;
       a.flash = 0;
       a.fire = a.boss ? 1.61 : 1.74 + 0.49 * a.slot + random() * 0.28;
       a.phase = stage.seed * 0.41 + 0.21 * a.slot;
@@ -246,6 +251,7 @@ export function create({ T, scene, camera, stage, quality, reducedMotion }) {
   }
   function vanish(a) {
     a.hp = 0;
+    if (a.boss) result.foe = null;
     a.model.visible = false;
     fx.spray(a.p, a.boss ? 122 : 42, amber, a.boss ? 36 : 16);
     fx.spray(a.p, a.boss ? 87 : 21, pearl, a.boss ? 20 : 9);
@@ -288,8 +294,22 @@ export function create({ T, scene, camera, stage, quality, reducedMotion }) {
     let chosen = null,
       nearest = Infinity;
     const compact = clamp((1.25 - camera.aspect) / 0.46);
-    const px = input.aiming ? (input.pointerX ?? 0.5) : 0.5,
-      py = input.aiming ? (input.pointerY ?? 0.45) : 0.43;
+    // The guns point along the nose. Banking the aircraft carries the sight
+    // across the sky; a finger or mouse can lay it off the centre line.
+    if (input.aiming && !input.relative) {
+      sight[0] = clamp(input.pointerX ?? 0.5);
+      sight[1] = clamp(input.pointerY ?? 0.45);
+    } else {
+      if (input.relative) {
+        lay[0] = clamp(lay[0] + (input.dx || 0) * 1.3, -0.42, 0.42);
+        lay[1] = clamp(lay[1] + (input.dy || 0) * 1.3, -0.36, 0.36);
+      } else for (const k of [0, 1]) lay[k] *= exp(-dt * 0.9);
+      project.set(hero.x * 1.18 + vx * 7, hero.y + 1.4 + vy * 6, -46).project(camera);
+      sight[0] = clamp(0.5 + project.x * 0.5 + lay[0], 0.03, 0.97);
+      sight[1] = clamp(0.5 - project.y * 0.5 + lay[1], 0.12, 0.88);
+    }
+    const px = sight[0],
+      py = sight[1];
     for (const a of actors) {
       if (!a.hp) continue;
       const { p, model, phase, lane, boss } = a;
@@ -329,54 +349,81 @@ export function create({ T, scene, camera, stage, quality, reducedMotion }) {
       a.flash = max(0, a.flash - dt);
       a.fire -= dt;
       if (a.fire <= 0) volley(a);
-      // Small warning lights above the fuselage leave the wings readable.
+      // Muzzle flashes at the nose give away the next burst; a damaged
+      // engine trails sparks. The captain's strength is shown in the HUD.
       const charge = clamp(1 - a.fire / 0.86);
       const size = model.scale.x;
-      if (charge) {
-        fx.glow(p.x, p.y + 2.7 * size, p.z, 2.6 * size, amber, charge, 2);
-      }
-      if (a.flash) fx.glow(p.x, p.y, p.z + size * 3.5, 5 * size, pearl, a.flash * 5);
-      if (boss)
-        for (let j = 0; j < Math.ceil((a.hp / a.maxHp) * 13); j++) {
+      if (charge && sin(time * 46) > 0)
+        fx.glow(p.x, p.y, p.z + size * 3.7, 1.7 * size * (0.5 + charge), 0xffc27a, charge);
+      if (a.flash) fx.glow(p.x, p.y, p.z + size * 3.5, 2.6 * size, 0xffb060, a.flash * 5);
+      if (a.hp <= a.maxHp * 0.5)
+        for (let j = 1; j < 6; j++)
           fx.glow(
-            p.x + (j - 6) * 1.04,
-            p.y + 4.9 - 0.021 * (j - 6) ** 2,
-            p.z,
-            1.68,
-            j < 4 ? crimson : amber,
-            1,
-            1,
+            p.x + sin(time * 9 + j) * 0.3,
+            p.y + j * 0.22,
+            p.z - j * 1.5,
+            0.9 + j * 0.2,
+            0xff8a3c,
+            0.4 - j * 0.06,
           );
-        }
+      if (boss) result.foe = ['隊長機', a.hp / a.maxHp];
       if (burst && !a.pulsed && p.z > -(1.02 - burst) * 99 - 5) {
         a.pulsed = true;
         strike(a, boss ? 14 : 6);
         if (!a.hp) continue;
       }
-      const pt = a.screen.copy(p).project(camera);
+      // Aim off for the time the rounds need to cross the gap.
+      a.lead ??= new T.Vector3();
+      a.past ??= p.clone();
+      const flight = dt > 0 ? min(3, p.distanceTo(hero) / 114 / dt) : 0;
+      a.lead.copy(p).sub(a.past).clampLength(0, 1.4).multiplyScalar(flight).add(p);
+      a.past.copy(p);
+      const pt = a.screen.copy(a.lead).project(camera);
       const sx = 0.5 * pt.x + 0.5,
         sy = 0.5 - 0.5 * pt.y;
       const outside = sx < 0.03 || sx > 0.97 || sy < 0.095 || sy > 0.9;
-      const score =
-        ((px - sx) * camera.aspect) ** 2 + (py - sy) ** 2 + (outside ? 2 : 0) + (a.hp <= a.pending ? 4 : 0);
+      const score = ((px - sx) * camera.aspect) ** 2 + (py - sy) ** 2 + (outside ? 2 : 0);
       if (score < nearest) {
         chosen = a;
         nearest = score;
       }
     }
-    result.reticle = null;
+    const reach = min(1, 0.62 + 0.38 * camera.aspect) * (chosen?.boss ? 0.115 : 0.085);
+    const on = !!chosen && Math.sqrt(nearest) < reach;
+    result.reticle = sight;
+    result.draw = on ? 1 : 0.35;
+    result.lead = null;
     if (chosen) {
-      project.copy(chosen.screen);
-      reticle[0] = clamp(0.5 + project.x * 0.5, 0.035, 0.965);
-      reticle[1] = clamp(0.5 - project.y * 0.5, 0.13, 0.87);
-      result.reticle = reticle;
+      const { lead, screen } = chosen;
+      result.lead = [0.5 + screen.x * 0.5, 0.5 - screen.y * 0.5];
+      fx.glow(lead.x, lead.y, lead.z, 4.2, on ? 0xffc64a : 0xf6f3e6, on ? 0.95 : 0.6, 2);
     }
-    if (input.attack && fireCd <= 0 && chosen) {
-      fireCd = 0.146;
+    // Long bursts overheat the guns, so short ones on the mark win the day.
+    const firing = input.attack && !jammed;
+    heat = clamp(heat + dt * (firing ? 0.38 : -0.75));
+    if (heat === 1 && !jammed) {
+      jammed = true;
+      caption('銃身が過熱　指を離して冷ませ', 1.5);
+    } else if (jammed && heat < 0.3) jammed = false;
+    result.heat = jammed ? 1 : heat;
+    if (firing && fireCd <= 0) {
+      fireCd = 0.112;
       lastShot *= -1;
       joint.set(lastShot * 1.64, 0.23, -1.03).applyMatrix4(ship.matrixWorld);
-      const shot = release('light', joint.x, joint.y, joint.z, chosen);
-      if (shot) shot.v.copy(chosen.p).sub(shot.p).normalize().multiplyScalar(114);
+      const shot = release('light', joint.x, joint.y, joint.z, on ? chosen : null);
+      if (shot) {
+        if (on) shot.v.copy(chosen.p);
+        else
+          shot.v
+            .set(px * 2 - 1, 1 - py * 2, 0.5)
+            .unproject(camera)
+            .sub(camera.position)
+            .normalize()
+            .multiplyScalar(70)
+            .add(camera.position);
+        shot.v.sub(shot.p).normalize().multiplyScalar(114);
+        if (!result.sound && (rounds = (rounds + 1) % 3) === 0) result.sound = 'burstfire';
+      }
     }
   }
   function traces(dt) {
@@ -386,20 +433,21 @@ export function create({ T, scene, camera, stage, quality, reducedMotion }) {
       let gone = false;
       if (s.kind === 'light') {
         const a = s.target;
-        if (a.hp > 0) {
+        if (!a) {
+          if (p.z < -110) gone = true;
+        } else if (a.hp > 0) {
           diff.copy(a.p).sub(p);
           const d = diff.length();
           if (d < max(2.1, dt * 114 + 1)) {
-            strike(a, 1);
+            strike(a, 2);
             gone = true;
           } else s.v.copy(diff).multiplyScalar(114 / d);
         } else gone = true;
         p.addScaledVector(s.v, dt);
-        fx.glow(p.x, p.y, p.z, 1.3, amber, 0.81);
-        fx.glow(p.x, p.y, p.z, 0.97, pearl, 1, 1);
-        for (let j = 1; j < 6; j++) {
-          diff.copy(p).addScaledVector(s.v, -0.007 * j);
-          fx.glow(diff.x, diff.y, diff.z, 0.65 - j * 0.095, pearl, 0.78 - j * 0.103);
+        // Tracers: a thin burning line rather than a ball of light.
+        for (let j = 0; j < 7; j++) {
+          diff.copy(p).addScaledVector(s.v, -0.0042 * j);
+          fx.glow(diff.x, diff.y, diff.z, 0.4 - j * 0.03, j ? 0xffb85c : pearl, 0.9 - j * 0.1);
         }
       } else {
         const collectible = s.kind === 'supply';
@@ -407,13 +455,14 @@ export function create({ T, scene, camera, stage, quality, reducedMotion }) {
         const close = p.distanceToSquared(hero);
         const color = collectible ? 0x54ffb2 : crimson;
         const r = collectible ? 4.37 : 1.8;
-        fx.glow(p.x, p.y, p.z, r * 1.95, color, 0.62);
-        fx.glow(p.x, p.y, p.z, r, color, 1, collectible ? 2 : 0);
-        fx.glow(p.x, p.y, p.z, r * 0.42, pearl, 0.97, 1);
-        for (let j = 1; j < 6; j++) {
-          diff.copy(p).addScaledVector(s.v, -0.025 * j);
-          fx.glow(diff.x, diff.y, diff.z, r * 0.48, color, 0.64 - j * 0.084);
-        }
+        if (collectible) {
+          fx.glow(p.x, p.y, p.z, r * 1.1, color, 0.8);
+          fx.glow(p.x, p.y, p.z, r * 0.42, pearl, 0.97, 1);
+        } else
+          for (let j = 0; j < 12; j++) {
+            diff.copy(p).addScaledVector(s.v, -0.0075 * j);
+            fx.glow(diff.x, diff.y, diff.z, 1.05 - j * 0.055, j < 2 ? pearl : 0xff7d2e, 0.98 - j * 0.07);
+          }
         if (collectible && close < 50) {
           result.health = min(1, result.health + 0.13);
           result.score += 90;

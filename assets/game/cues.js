@@ -93,6 +93,44 @@ export function playCue(mix, cue, event, t, root, pan = 0, terrain = 'embers') {
       air(t + 0.035, grit * 0.73, 1610, length * 0.81, 0.076, { ...side, attack: 0.018 });
       break;
     }
+    case 'arrows':
+      // Bowstrings released together, then the hiss of the shafts.
+      for (let i = 0; i < 4; i++)
+        tone('pluck', t + i * 0.017, 150 + i * 14, 0.11, 0.13, 92, { ...transient, pan: i * 0.2 - 0.3 });
+      air(t + 0.03, 3900, 1500, 0.32, 0.15, { attack: 0.05 });
+      break;
+    case 'bowshot':
+      tone('pluck', t, 168, 0.16, 0.34, 88, transient);
+      air(t, 2400, 700, 0.06, 0.26, transient);
+      air(t + 0.03, 4600, 1300, 0.26, 0.2, { attack: 0.03 });
+      break;
+    case 'gunshot':
+      air(t, 2100, 190, 0.34, 0.62, transient);
+      tone('sine', t, 180, 0.24, 0.42, 44, transient);
+      air(t + 0.09, 900, 240, 0.85, 0.15, { attack: 0.06 });
+      break;
+    case 'burstfire':
+      for (let i = 0; i < 3; i++) {
+        air(t + i * 0.062, 1700, 320, 0.055, 0.2, transient);
+        tone('sine', t + i * 0.062, 150, 0.05, 0.13, 70, transient);
+      }
+      break;
+    case 'cannon':
+      air(t, 760, 90, 0.5, 0.52, transient);
+      tone('sine', t, 118, 0.55, 0.5, 31, transient);
+      air(t + 0.12, 420, 130, 1.1, 0.16, { attack: 0.09 });
+      break;
+    case 'draw':
+      // The creak of a bow under load.
+      for (let i = 0; i < 5; i++)
+        tone('wood', t + i * 0.1, 210 + i * 31, 0.06, 0.05, 190 + i * 31, transient);
+      break;
+    case 'reload':
+      air(t, 3300, 2100, 0.04, 0.2, transient);
+      tone('wood', t, 640, 0.05, 0.1, 380, transient);
+      air(t + 0.13, 2700, 1500, 0.05, 0.24, transient);
+      tone('wood', t + 0.13, 470, 0.06, 0.12, 300, transient);
+      break;
     case 'click':
       tone('wood', t, 765, 0.126, 0.137, 930);
       air(t, 1200, 440, 0.045, 0.129, transient);

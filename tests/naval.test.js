@@ -13,7 +13,7 @@ function steer(v, stage) {
   const dx = next ? next.x - lane(stage, next.s).x - (v.x - lane(stage, v.s).x) : 0;
   return {
     x: Math.max(-1, Math.min(1, (dx - 0.097 * v.vx) * 0.32)),
-    attack: true,
+    attack: !v.sight?.ready,
     skill: v.time % 9 < 0.15,
     dash: v.time % 6 < 0.1,
   };

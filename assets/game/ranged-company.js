@@ -71,7 +71,7 @@ export function company(options) {
   function emit(kind, x, y) {
     const hot = kind === 'crit' || kind === 'break',
       cold = kind === 'dodge' || scoped;
-    const hue = kind === 'hurt' ? 0xff352e : hot ? 0xffed9e : cold ? 0xe1eafa : 0xffbf55;
+    const hue = kind === 'hurt' ? 0xc8321f : hot ? 0xe9d3a2 : cold ? 0xd8d8d0 : 0xb89a6a;
     if (kind === 'miss' || kind === 'hit' || kind === 'crit') {
       const arc = traces[trail++ % traces.length];
       arc.x = x;
@@ -117,40 +117,58 @@ export function company(options) {
       }
       if (f.warn > 0) {
         const width = w * (0.36 + 0.64 * (1 - f.dive));
-        for (const s of [-1, 1])
-          beam(s * width * 0.5, -0.02, 0, 0, 0, s * 0.73, 0.021, 0.007, 0.001, color);
+        for (const s of [-1, 1]) beam(s * width * 0.5, -0.02, 0, 0, 0, s * 0.73, 0.021, 0.007, 0.001, color);
       }
     }
-    const handX = 0.5 + (scoped ? 0.13 : -0.22) * min(1, 1 / aspect);
-    const handY = 0.86;
     for (const f of traces) {
-      if (f.age >= 0.21) continue;
-      const k = f.age / 0.21;
+      const life = scoped ? 0.5 : 0.2;
+      if (f.age >= life) continue;
+      const k = f.age / life;
       screen(0, 0, 0.57, 1);
-      let x = (handX * viewW) / unit,
-        y = (-handY * viewH) / unit;
-      const progress = 0.72 + 0.28 * clamp(k * 4);
-      for (let j = 1; j <= 12; j++) {
-        const u = (j / 12) * progress;
-        const nx = ((handX + (f.x - handX) * u) * viewW) / unit;
-        const ny = (-(handY + (f.y - handY) * u) * viewH) / unit + (scoped ? 0 : 0.079 * sin(u * PI));
-        if (u >= k)
-          beam(
-            (x + nx) * 0.5,
-            (y + ny) * 0.5,
+      const tx = (f.x * viewW) / unit,
+        ty = (-f.y * viewH) / unit;
+      if (scoped) {
+        // Flash and drifting powder smoke at the muzzle, just below the sight.
+        if (f.age < 0.07) shine(tx, ty - 0.05, 0.001, 0, 0, f.x * 9, 0.26, 0.2, 1, 0xffb45e);
+        for (let j = 0; j < 7; j++) {
+          const a = j * 2.4,
+            r = 0.02 + k * 0.13;
+          shine(
+            tx + cos(a) * r,
+            ty - 0.06 + sin(a) * r * 0.7 + k * 0.07,
             0,
             0,
             0,
-            atan2(ny - y, nx - x),
-            hypot(nx - x, ny - y) * 1.06,
-            (0.001 + 0.0045 * u) * (1 - k),
-            0.0015,
-            f.color,
+            a,
+            0.13 + k * 0.15,
+            0.13 + k * 0.15,
+            1,
+            0x57534c,
           );
-        x = nx;
-        y = ny;
+        }
+      } else {
+        // The arrow itself, shrinking with distance along a shallow arc.
+        const sx = tx * 0.55 + (0.5 * viewW * 0.45) / unit,
+          sy = ty - 0.2;
+        const at = (u) => [sx + (tx - sx) * u, sy + (ty - sy) * u + 0.05 * sin(u * PI)];
+        const [x, y] = at(k),
+          [px, py] = at(max(0, k - 0.12));
+        const turn = atan2(y - py || 1, x - px),
+          size = 1 - 0.8 * k;
+        beam(x, y, 0, 0, 0, turn, 0.15 * size, 0.0055 * size, 0.001, 0x7a5330);
+        beam(
+          x - cos(turn) * 0.07 * size,
+          y - sin(turn) * 0.07 * size,
+          0.001,
+          0,
+          0,
+          turn,
+          0.04 * size,
+          0.015 * size,
+          0.001,
+          0xefe9da,
+        );
       }
-      shine(x, y, 0.001, 0, 0, 0, 0.14 * (1 - k), 0.14 * (1 - k), 1, f.color);
       f.age += dt;
     }
     screen(0, 0, 0.46, 1);

@@ -5,13 +5,13 @@ import { rangedRun } from './ranged-play.js';
 export function controls(stage) {
   const scope = stage.mode === 'scope';
   const skill = scope ? '集中' : '一斉射';
-  const attack = scope ? '狙撃' : '弓撃';
-  const special = scope ? '時間が緩み威力が上がる' : '味方の弓兵が加勢する';
+  const attack = scope ? '射撃' : '弓';
+  const special = scope ? '狙いが安定し威力が増す' : '味方の弓兵が加勢';
   return {
     attack,
     skill,
     dash: '回避',
-    guide: `画面かスティックで敵兵にカーソルを合わせ、${attack}を長押し。赤い印で回避、${skill}で${special}。手を離すと照準を補助。`,
+    guide: `スティックか画面のドラッグで狙う。${attack}を押して${scope ? '構え' : '引き絞り'}、離して${scope ? '撃つ' : '放つ'}。頭や胸の中央が急所。赤い印で回避、${skill}で${special}。`,
   };
 }
 
@@ -46,7 +46,7 @@ function field(T, camera, scope) {
         float edge=smoothstep(.35,1.47,length(screen));
         float rim=smoothstep(.855,1.36,length(screen));
         float pulse=clamp(.57*alarm+1.42*wound,0.,1.);
-        float flare=focus*scope;
+        float flare=0.;
         float lens=smoothstep(.314,.37,r)*flare;
         float ring=(1.-smoothstep(.0008,.003,abs(r-.323)))*flare;
         float tick=step(.735,cos(atan(delta.y,delta.x)*48.))*smoothstep(.284,.302,r)
@@ -70,7 +70,14 @@ export function create(options) {
   const placeCamera = landscape(options);
   const troop = company(options);
   let focus = 0;
-  const run = rangedRun(stage, troop.emit, (state, dt) => placeCamera(camera, state, dt, focus));
+  const run = rangedRun(stage, troop.emit, (state, dt) => {
+    const before = Math.tan((camera.fov * Math.PI) / 360);
+    placeCamera(camera, state, dt, Math.max(focus, state.draw * (state.scoped ? 0.85 : 0.45)));
+    // Zoom about the sight, so the mark stays under it while drawing.
+    const zoom = before / Math.tan((camera.fov * Math.PI) / 360);
+    const at = state.view.reticle;
+    for (const i of [0, 1]) at[i] = Math.min(0.975, Math.max(0.025, 0.5 + (at[i] - 0.5) * zoom));
+  });
   const glass = field(T, camera, run.scoped);
   function update(dt, input) {
     run.aspect = camera.aspect;

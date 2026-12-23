@@ -5,6 +5,7 @@ import { playCue } from './cues.js';
 const rhythm = { music: true, attack: 0.002 };
 const short = new Set(['silk', 'pluck', 'lute', 'wood', 'bell']);
 const cooldown = {
+  burstfire: 0.18,
   stride: 0.104,
   assist: 0.156,
   hit: 0.068,
