@@ -212,6 +212,7 @@ export function controls(signal, playing, skip) {
       // The first simulation tick also covers the transition out of a cutscene.
       if (!play.classList.contains('battle-input')) syncGestures();
       const input = {
+        pad: stick !== null,
         x: x + down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft'),
         z: z + down('KeyS', 'ArrowDown') - down('KeyW', 'ArrowUp'),
         attack: presses.has('attack') || keys.has('KeyJ') || [...active.values()].includes('attack'),

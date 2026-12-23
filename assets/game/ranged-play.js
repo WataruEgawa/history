@@ -5,10 +5,10 @@ const clamp = (v, lo = 0, hi = 1) => min(hi, max(lo, v));
 const mix = (a, b, v) => a + (b - a) * v;
 const smooth = (x) => x * x * (3 - 2 * x);
 const events = {
-  flank: ['左右から来る兵を退けよ', 8],
-  storm: ['突進する部隊を食い止めよ', 9],
+  flank: ['左右から来る兵を退けよ', 6],
+  storm: ['突進する部隊を食い止めよ', 6],
   beacon: ['敵の精鋭三人を退けよ', 3],
-  escort: ['緑の旗を持つ伝令を守れ', 7],
+  escort: ['緑の旗を持つ伝令を守れ', 5],
 };
 
 export function seedFor(id) {
@@ -21,9 +21,14 @@ export function rangedRun(stage, emit = () => {}, project) {
   const scoped = stage.mode === 'scope';
   const [mission, quota] = events[stage.ordeal];
   const seed = seedFor(stage.id);
-  const opening = 10 + (seed % 4);
+  const opening = 6 + (seed % 3);
   const bossWave = opening + quota;
-  const goal = bossWave + 6;
+  const goal = bossWave + 4;
+  // Aiming, holding and dodging keep both thumbs busy, so no more than two
+  // soldiers press at once, and their attacks leave time to answer.
+  const ease = scoped
+    ? { rate: 1.38, wound: 0.6, crowd: 2, gap: 1.35 }
+    : { rate: 1.32, wound: 0.62, crowd: 2, gap: 1.25 };
   const targets = [];
   const reticle = [0.5, 0.45];
   const view = {
@@ -69,6 +74,8 @@ export function rangedRun(stage, emit = () => {}, project) {
   let skillDown = false,
     dashDown = false,
     offStick = 2,
+    pulls = false,
+    grips = false,
     combo = 0,
     comboTime = 0;
   let memo = 0;
@@ -90,12 +97,13 @@ export function rangedRun(stage, emit = () => {}, project) {
     const boss = n === goal - 1,
       seal = lead === 'beacon';
     const swift = lead === 'storm' || (!boss && !seal && n % 3 === 2);
-    const hp = boss ? (scoped ? 19 : 27) : seal ? (scoped ? 6 : 8) : scoped ? 3 : swift ? 2 : 4;
+    const hp = boss ? (scoped ? 19 : 22) : seal ? (scoped ? 6 : 8) : scoped ? 3 : swift ? 2 : 3;
     const lane = (((seed + n * 3) % 5) - 2) * 0.135;
     const side = j % 2 ? -1 : 1;
     const x = boss ? 0.5 : seal ? 0.5 + (j - 1) * 0.25 : lead === 'flank' ? 0.5 + side * 0.32 : 0.5 + lane;
     const y = boss ? 0.58 : 0.45 + ((seed + n) % 4) * 0.035;
     const rate = boss ? 3.61 : seal ? 5.2 + j * 0.84 : lead === 'storm' ? 3.7 : swift ? 4.15 : 5.1;
+    const pace = rate * ease.rate;
     targets.push({
       id: n,
       role: boss ? 'captain' : seal ? 'guard' : scoped ? 'infantry' : swift ? 'runner' : 'archer',
@@ -117,7 +125,7 @@ export function rangedRun(stage, emit = () => {}, project) {
       warn: 0,
       dive: 0,
       flash: 0,
-      rate,
+      rate: pace,
       seed: (n + 1) * 1.777 + (seed % 93),
       facing: 0,
       offsetX: 0,
@@ -125,7 +133,8 @@ export function rangedRun(stage, emit = () => {}, project) {
     });
     next =
       phaseTime +
-      (lead === 'storm' ? 0.98 : lead === 'flank' ? (j % 2 ? 1.81 : 0.52) : lead === 'beacon' ? 1.2 : 1.48);
+      ease.gap *
+        (lead === 'storm' ? 0.98 : lead === 'flank' ? (j % 2 ? 1.81 : 0.52) : lead === 'beacon' ? 1.2 : 1.48);
   }
   // Different terrain changes the lines of approach. Scripted midpoints
   // interrupt the opening pattern, including an escort with a moving goal.
@@ -156,7 +165,7 @@ export function rangedRun(stage, emit = () => {}, project) {
       view.score += 90;
       f.feedback = 'dodge';
     } else if (state.wound <= 0) {
-      view.health = max(0, view.health - (f.boss ? 0.33 : 0.204));
+      view.health = max(0, view.health - (f.boss ? 0.33 : 0.204) * ease.wound);
       view.sound = 'hurt';
       state.wound = 0.58;
       combo = 0;
@@ -231,7 +240,7 @@ export function rangedRun(stage, emit = () => {}, project) {
     state.aim = 0;
     state.head = false;
     if (!nearest) return;
-    const radius = (scoped ? 0.103 : 0.125) * (nearest.boss ? 1.68 : 1) * (focused ? 1.4 : 1);
+    const radius = (scoped ? 0.145 : 0.165) * (nearest.boss ? 1.68 : 1) * (focused ? 1.4 : 1);
     // Aiming is the player's job. Once the sight rests on a soldier it only
     // keeps pace with that soldier's steps; it never picks a target.
     if (!offStick) mark = distanceTo(nearest) < radius * 1.1 ? nearest : null;
@@ -239,6 +248,15 @@ export function rangedRun(stage, emit = () => {}, project) {
       const k = 1 - exp(-dt * (focused ? 7 : 3.2));
       reticle[0] = mix(reticle[0], nearest.x, k);
       reticle[1] = mix(reticle[1], nearest.y, k * 0.6);
+    }
+    // A drawn bow, or a rifle that was just moved, settles towards a soldier
+    // close to the sight and lets go easily when steered away. It never
+    // reaches for one across the field: bringing it near is up to the player.
+    if ((scoped ? offStick < 0.8 : state.draw > 0) && distanceTo(nearest) < radius * 1.9) {
+      const k = 1 - exp(-dt * (offStick ? 4.2 : 1.2));
+      reticle[0] = mix(reticle[0], nearest.x, k);
+      reticle[1] = mix(reticle[1], nearest.y, k * 0.8);
+      mark = nearest;
     }
     const d = distanceTo(nearest);
     const span = nearest.span || 0.2;
@@ -279,15 +297,14 @@ export function rangedRun(stage, emit = () => {}, project) {
       message(
         '隊長の守り　' +
           (scoped ? '集中' : '一斉射') +
-          'か、十分に' +
-          (scoped ? '構えて' : '引いて') +
-          '急所を狙う',
+          (scoped ? 'か、急所への一発で崩す' : 'か、十分に引いて急所を狙う'),
         Infinity,
       );
     }
     if (f.hp > 0) return;
     combo = comboTime > 0 ? combo + 1 : 1;
     comboTime = 2.25;
+    view.health = min(1, view.health + 0.015);
     view.score += (f.boss ? 1600 : 160) + min(12, combo) * 25;
     emit('break', f.x, f.y);
     if (f.seal || combo === 6 || combo === 12) {
@@ -301,17 +318,17 @@ export function rangedRun(stage, emit = () => {}, project) {
   function loose() {
     const selected = state.focus;
     const focused = state.concentration > 0;
-    const full = state.draw > 0.96;
+    const full = scoped || state.draw > 0.96;
     const crit = full && state.aim > 0.71;
     state.kick = 1;
     state.shots++;
-    cooldown = (scoped ? 1.02 : 0.2) * (focused ? 0.6 : 1);
+    cooldown = (scoped ? 0.85 : 0.2) * (focused ? 0.6 : 1);
     view.sound = scoped ? 'gunshot' : 'bowshot';
     if (!selected) {
       emit('miss', ...reticle);
       return;
     }
-    const power = scoped ? 3 + Number(focused) : full ? 2 : 1;
+    const power = scoped ? 3 + Number(focused) : full ? 3 : 1;
     strike(selected, power + (crit ? 2 : 0), crit);
     if (!scoped && focused) {
       // Allied archers loose at the neighbouring ranks. Iterate backwards
@@ -326,22 +343,46 @@ export function rangedRun(stage, emit = () => {}, project) {
       }
     }
   }
-  // Hold to draw the bow or shoulder the rifle, release to shoot. Letting go
-  // too early lowers the weapon without wasting the shot.
-  function handle(dt, held) {
+  // The rifle fires as the button goes down and again once it is reloaded.
+  // The bow takes two hands: the left thumb draws (pull) while the right one
+  // aims (grip) and looses by letting go. A mouse, a key or a single thumb on
+  // the button can still do both: hold to draw, release to shoot.
+  function handle(dt, input) {
     const wasLoading = state.loading > 0;
     state.loading = cooldown;
-    if (scoped && wasLoading && !cooldown) view.sound ||= 'reload';
+    if (scoped) {
+      if (wasLoading && !cooldown) view.sound ||= 'reload';
+      // The stock comes up to the eye by itself once a soldier is in the sight.
+      state.draw = clamp(state.draw + dt * (state.focus ? 4 : -2.5));
+      if (dt && input.attack && !cooldown) loose();
+      view.draw = state.focus ? 1 : 0;
+      return;
+    }
     if (!dt) {
       state.draw = 0;
       return;
     }
-    if (held && !cooldown) {
-      if (!state.draw && !view.sound && !scoped) view.sound = 'draw';
-      const time = (scoped ? 0.42 : 0.6) * (state.concentration > 0 ? 0.6 : 1);
-      state.draw = min(1, state.draw + dt / time);
-      if (state.draw === 1 && !state.shots && !memo) message('ボタンを離すと放つ', 1.6);
-    } else if (!held && state.draw) {
+    const attack = !!input.attack,
+      pull = !!input.pull,
+      grip = attack || !!input.grip;
+    const lifted = grips && !grip,
+      twoHanded = pull || pulls;
+    pulls = pull;
+    grips = grip;
+    if (twoHanded && !attack) {
+      if (lifted && state.draw > 0.4) {
+        loose();
+        state.draw = 0;
+      } else if (!pull) state.draw = 0; // The string is eased back, unshot.
+    }
+    // A quick tap finishes a short draw and still gets the shot away.
+    const hasty = !twoHanded && !attack && state.draw > 0 && state.draw < 0.5;
+    if ((attack || pull || hasty) && !cooldown) {
+      if (!state.draw) view.sound ||= 'draw';
+      state.draw = min(1, state.draw + dt / (0.46 * (state.concentration > 0 ? 0.6 : 1)));
+      if (state.draw === 1 && !state.shots && !memo)
+        message(pull ? '右の指で狙い、離すと放つ' : 'ボタンを離すと放つ', 1.6);
+    } else if (!attack && !pull && state.draw) {
       if (state.draw > 0.4) loose();
       state.draw = 0;
     }
@@ -365,7 +406,8 @@ export function rangedRun(stage, emit = () => {}, project) {
       charge = 8;
     }
     // Evasion follows the company's clock, including in slow motion.
-    const scale = state.concentration > 0 ? (scoped ? 0.31 : 0.68) : 1;
+    // A held breath slows the field a little while the aim is steady.
+    const scale = state.concentration > 0 ? (scoped ? 0.31 : 0.6) : state.draw > 0.5 ? 0.78 : 1;
     state.evade = max(0, state.evade - dt * scale);
     if (input.dash && !dashDown && !recovery) {
       state.slide = input.x ? Math.sign(input.x) : -state.slide;
@@ -386,7 +428,7 @@ export function rangedRun(stage, emit = () => {}, project) {
       state.escort.y = 0.632 - 0.073 * sin(p * PI);
     }
     const limit = phase === 0 ? opening : phase === 1 ? bossWave : goal;
-    if (count < limit && phaseTime >= next && targets.length < 6) spawn();
+    if (count < limit && phaseTime >= next && targets.length < ease.crowd) spawn();
     for (const f of targets) advance(f, dt * scale);
     spaceRanks(dt * scale);
     project?.(state, dt);
@@ -396,7 +438,7 @@ export function rangedRun(stage, emit = () => {}, project) {
     }
     aim(dt, input);
     if (view.health <= 0) view.result = 'lost';
-    else handle(dt, !!input.attack);
+    else handle(dt, input);
     if (view.progress === goal) view.result = 'clear';
     else if (view.progress === limit && !view.result) {
       phase++;

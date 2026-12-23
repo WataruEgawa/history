@@ -329,3 +329,15 @@
 .saga #attack {
   box-shadow: 0 0 calc(26px * var(--heat, 0)) calc(7px * var(--heat, 0)) #ff7a2b;
 }
+
+/* In archery the left thumb draws the bow instead of steering. */
+.saga #pad[data-label]::after {
+  content: attr(data-label);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff3d6;
+  font-size: 1.05rem;
+  pointer-events: none;
+}
