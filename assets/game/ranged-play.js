@@ -51,6 +51,7 @@ export function rangedRun(stage, emit = () => {}, project) {
     aspect: 1,
     time: 0,
     concentration: 0,
+    fallen: [],
     evade: 0,
     slide: 1,
     kick: 0,
@@ -312,6 +313,7 @@ export function rangedRun(stage, emit = () => {}, project) {
       if (!view.sound || view.sound === 'hit') view.sound = 'pickup';
     }
     targets.splice(targets.indexOf(f), 1);
+    state.fallen.push(Object.assign(f, { down: 0, flash: 0, warn: 0, ward: false }));
     view.progress++;
     if (f === state.focus) state.focus = null;
   }
@@ -430,6 +432,9 @@ export function rangedRun(stage, emit = () => {}, project) {
     const limit = phase === 0 ? opening : phase === 1 ? bossWave : goal;
     if (count < limit && phaseTime >= next && targets.length < ease.crowd) spawn();
     for (const f of targets) advance(f, dt * scale);
+    for (const f of state.fallen) f.down += dt * scale;
+    while (state.fallen.length && (state.fallen[0].down > 4.4 || state.fallen.length > 5))
+      state.fallen.shift();
     spaceRanks(dt * scale);
     project?.(state, dt);
     for (const f of targets) {

@@ -19,6 +19,32 @@ const palette = {
   liner: [0x3c444a, 0x872216, 0xede1ca],
 };
 
+const flow = `
+      if(weave.w>1.5 && weave.w<2.5) {
+        transformed.z+=weave.z*(.164*sin(flowTime*2.81+position.x*2.13+position.y*1.41)+.041*sin(13.*position.x-flowTime*4.1));
+      } else if(weave.w>2.5 && weave.w<3.5) {
+        transformed.x+=weave.z*.28*sin(flowTime*6.4-8.1*weave.z);
+        transformed.y+=weave.z*.132*sin(flowTime*3.8-9.1*weave.z);
+      } else if(weave.w>3.5 && weave.w<4.5) {
+        float lever=smoothstep(1.06,3.2,abs(position.x));
+        transformed.z+=lever*.53*cos(flowTime*3.6);
+        transformed.y+=lever*.37*sin(flowTime*3.6);
+      }
+`;
+
+// Sails, flags and oars cast shadows in their moving positions.
+function shade(T, uniforms) {
+  const mat = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, side: T.DoubleSide });
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.flowTime = uniforms.time;
+    shader.vertexShader =
+      'attribute vec4 weave;uniform float flowTime;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + flow);
+  };
+  mat.customProgramCacheKey = () => 'vessel-shade';
+  return mat;
+}
+
 function material(T, tile, uniforms, foe) {
   const mat = new T.MeshStandardMaterial({
     vertexColors: true,
@@ -42,16 +68,7 @@ function material(T, tile, uniforms, foe) {
       #include <begin_vertex>
       vWeave=weave;
       vLocal=position;
-      if(weave.w>1.5 && weave.w<2.5) {
-        transformed.z+=weave.z*(.164*sin(flowTime*2.81+position.x*2.13+position.y*1.41)+.041*sin(13.*position.x-flowTime*4.1));
-      } else if(weave.w>2.5 && weave.w<3.5) {
-        transformed.x+=weave.z*.28*sin(flowTime*6.4-8.1*weave.z);
-        transformed.y+=weave.z*.132*sin(flowTime*3.8-9.1*weave.z);
-      } else if(weave.w>3.5 && weave.w<4.5) {
-        float lever=smoothstep(1.06,3.2,abs(position.x));
-        transformed.z+=lever*.53*cos(flowTime*3.6);
-        transformed.y+=lever*.37*sin(flowTime*3.6);
-      }
+      ${flow}
     `,
       );
     shader.fragmentShader =
@@ -80,6 +97,10 @@ function material(T, tile, uniforms, foe) {
         float gilding=1.-smoothstep(.009-aa,.011+aa,line);
         diffuseColor.rgb=mix(diffuseColor.rgb,mark,gilding*.96);
         diffuseColor.rgb*=.86+.24*patina+.086*sin(127.*panel.x);
+        // Light seeps through the weave where the sun stands behind the cloth.
+        float weaveLine=.93+.07*sin(panel.y*420.)*sin(panel.x*420.);
+        diffuseColor.rgb*=weaveLine*(.8+.32*texture2D(fabric,panel*1.7).r)*(1.-.3*smoothstep(.75,1.,1.-panel.y)*patina);
+        totalEmissiveRadiance+=diffuseColor.rgb*.16;
         float seam=abs(fract(panel.x*9.)-.5);
         diffuseColor.rgb*=.68+.32*smoothstep(.018,.072,seam+aa*1.85);
         totalEmissiveRadiance+=mark*.073*gilding;
@@ -90,9 +111,12 @@ function material(T, tile, uniforms, foe) {
         diffuseColor.rgb*=.78+.22*smoothstep(.0,.064,abs(fract(plank.x*6.)-.5));
         diffuseColor.rgb*=mix(vec3(.41,.58,.63),vec3(1.),smoothstep(-.2,.62,vLocal.y));
       }else if(tag<1.5){
-        roughnessFactor=.26+.28*patina;
-        metalnessFactor=.47;
+        roughnessFactor=.3+.34*patina;
+        metalnessFactor=.72;
         diffuseColor.rgb*=.64+.67*patina;
+      }else if(tag>8.5){
+        roughnessFactor=.86;
+        diffuseColor.rgb*=.75+.4*patina;
       }else if(tag>4.5){
         totalEmissiveRadiance+=diffuseColor.rgb*2.31;
       }
@@ -285,7 +309,7 @@ function ship(T, kind, foe, light) {
       for (let i = 0; i < 12; i++) {
         const z = i * 0.487 - 2.75;
         beam([side * 0.87, 0.772, z], [side * 3.66, 0.11, z + 1.21], 0.033, deck, bank, 4);
-        beam([side * 3.22, 0.216, z + 1.018], [side * 3.71, 0.112, z + 1.25], 0.11, flag, bank, 5, 0.075);
+        beam([side * 3.22, 0.216, z + 1.018], [side * 3.71, 0.112, z + 1.25], 0.085, 0xc9ab7c, bank, 5, 0.06);
       }
     for (const side of both) {
       const k = side * length;
@@ -352,6 +376,62 @@ function ship(T, kind, foe, light) {
         }
       }
     }
+  }
+  // The crew: rowers at the benches, hands on deck and an officer aft.
+  function sailor(x, y, z, k, coat, facing = 1, seated = false) {
+    const skin = 0xb98360,
+      cloth = 0x4a4038;
+    const hip = y + (seated ? 0.16 : 0.36) * k;
+    if (!seated)
+      for (const s of both)
+        beam([x + s * 0.07 * k, y, z], [x + s * 0.06 * k, hip, z], 0.062 * k, cloth, 9, 5);
+    else
+      for (const s of both)
+        beam([x + s * 0.07 * k, hip, z], [x + s * 0.08 * k, y, z - 0.24 * k], 0.06 * k, cloth, 9, 5);
+    beam([x, hip - 0.04 * k, z], [x, hip + 0.34 * k, z + 0.02 * k], 0.12 * k, coat, 9, 7, 0.145 * k);
+    beam([x, hip + 0.34 * k, z], [x, hip + 0.41 * k, z], 0.145 * k, coat, 9, 7, 0.05 * k);
+    beam([x, hip + 0.4 * k, z], [x, hip + 0.52 * k, z - 0.01], 0.075 * k, skin, 9, 7, 0.092 * k);
+    beam([x, hip + 0.52 * k, z], [x, hip + 0.63 * k, z], 0.096 * k, foe ? 0x6b3b2a : dark, 9, 7, 0.04 * k);
+    for (const s of both)
+      beam(
+        [x + s * 0.15 * k, hip + 0.32 * k, z],
+        [x + s * 0.17 * k, hip + 0.14 * k, z - facing * 0.24 * k],
+        0.045 * k,
+        coat,
+        9,
+        5,
+      );
+  }
+  const coats = foe ? [0x7a3a2c, 0x5a4636, 0x8a6a48] : [0xd9c9a8, 0x8b2f26, 0x46617a];
+  if (antique) {
+    for (const side of both)
+      for (let i = 0; i < 12; i += light ? 3 : 1) {
+        const z = i * 0.487 - 2.6;
+        const [w, h] = frame(z / length);
+        sailor(side * w * 0.62, h, z, 0.92, coats[i % 3], 1, true);
+      }
+  } else {
+    const spots = steam
+      ? [
+          [0.62, 2.35],
+          [-0.6, 2.7],
+          [0.55, -3.1],
+          [-0.45, -3.4],
+          [0.75, 1.5],
+        ]
+      : [
+          [0.72, 1.6],
+          [-0.74, 1.25],
+          [0.62, -1.1],
+          [-0.6, -0.8],
+          [0.35, -2.7],
+          [-0.32, -2.5],
+          [-0.8, 0.45],
+          [0.82, 0.3],
+        ];
+    for (const [i, [x, z]] of spots.entries())
+      if (!light || i % 2)
+        sailor(x * (width / 1.36), frame(z / length)[1], z, 0.95, coats[i % 3], i % 2 ? 1 : -1);
   }
   if (steam) {
     const liner = kind === 'liner';
@@ -453,6 +533,12 @@ export function vessels(T, scene, stage, tile, light) {
   const uniforms = { time: { value: 0 } };
   const player = new T.Mesh(ship(T, stage.hull, false, light), material(T, tile, uniforms, false));
   player.name = 'Voyage · ' + stage.hero;
+  const dark = shade(T, uniforms);
+  const solid = (m) => {
+    m.castShadow = m.receiveShadow = !light;
+    m.customDepthMaterial = dark;
+  };
+  solid(player);
   scene.add(player);
   const enemy = ship(T, stage.hull, true, true),
     coating = material(T, tile, uniforms, true);
@@ -461,6 +547,7 @@ export function vessels(T, scene, stage, tile, light) {
     if (!fleet[index]) {
       const m = new T.Mesh(enemy, coating);
       m.name = 'Voyage · apparitions';
+      solid(m);
       scene.add(m);
       fleet.push(m);
     }
@@ -484,6 +571,19 @@ export function vessels(T, scene, stage, tile, light) {
         0.035 * sin(o.seed + v.time),
         0.41 * cos(v.time * 0.78 + o.seed),
         0.073 * sin(v.time * 2.13 + o.seed) - o.flash * 0.58,
+      );
+    }
+    // A beaten ship loses way, takes on a list and goes down by the bow.
+    for (const o of v.wrecks) {
+      const u = o.age / o.span;
+      const foe = follower(i++);
+      foe.visible = true;
+      foe.position.set(o.x, surface(o.x, o.s) - 0.02 - 5.2 * u * u * u - 0.5 * u, -o.s);
+      foe.scale.setScalar(o.elite ? 1.42 : 0.97);
+      foe.rotation.set(
+        -0.46 * u * u,
+        0.41 * cos(o.seed + o.at * 0.78) + 0.3 * u,
+        o.side * (0.12 * u + 0.75 * u * u),
       );
     }
     while (i < fleet.length) fleet[i++].visible = false;

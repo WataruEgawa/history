@@ -1,6 +1,7 @@
 import { landscape } from './ranged-landscape.js';
 import { company } from './ranged-company.js';
 import { rangedRun } from './ranged-play.js';
+import { armies } from './ranged-armies.js';
 
 export function controls(stage) {
   const scope = stage.mode === 'scope';
@@ -71,7 +72,8 @@ function field(T, camera, scope) {
 export function create(options) {
   const { T, camera, stage, reducedMotion } = options;
   const placeCamera = landscape(options);
-  const troop = company(options);
+  const troop = company({ ...options, land: placeCamera });
+  const host = armies({ ...options, land: placeCamera });
   let focus = 0;
   const run = rangedRun(stage, troop.emit, (state, dt) => {
     const before = Math.tan((camera.fov * Math.PI) / 360);
@@ -87,6 +89,7 @@ export function create(options) {
     const view = run.update(dt, input);
     focus += ((run.concentration > 0 ? 1 : 0) - focus) * (1 - Math.exp(-dt * 10));
     troop.draw(run, dt, focus);
+    host(run.time);
     let alarm = 0;
     for (const f of run.targets) alarm = Math.max(alarm, f.warn);
     glass.pointer.value.set(view.reticle[0], 1 - view.reticle[1]);
@@ -97,5 +100,11 @@ export function create(options) {
     glass.alarm.value = alarm;
     return view;
   }
-  return { update, dispose: troop.dispose };
+  return {
+    update,
+    dispose() {
+      troop.dispose();
+      placeCamera.dispose();
+    },
+  };
 }

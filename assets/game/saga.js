@@ -6,6 +6,7 @@ import { modes } from '../../data/campaigns.js';
 import { controls as makeInput } from './input.js';
 import { makeAudio } from './audio.js';
 import { outcome, playOutcome } from './outcome.js';
+import { finish as polish } from './finish.js';
 import { preferences, preferencesPanel, save, load } from './preferences.js';
 
 const $ = (id) => document.getElementById(id);
@@ -45,6 +46,10 @@ export async function launch(stage) {
     last,
     back,
     counted = false,
+    image = null,
+    slow = 0,
+    ceiling = 3,
+    sharpness = 1,
     tension = 0;
   const abort = new AbortController();
   const listen = (el, key, fn) => el.addEventListener(key, fn, { signal: abort.signal });
@@ -151,20 +156,26 @@ export async function launch(stage) {
     e.preventDefault();
     dismiss();
   };
-  function resize() {
+  function fit() {
     const w = Math.max(1, canvas.clientWidth),
       h = Math.max(1, canvas.clientHeight);
     const pixels =
       preferences.quality === 'high' ? 2500000 : preferences.quality === 'light' ? 520000 : 1230000;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, Math.sqrt(pixels / (w * h))));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, Math.sqrt(pixels / (w * h))) * sharpness);
     renderer.setSize(w, h, false);
+    image?.resize();
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+  }
+  function resize() {
+    fit();
     reset();
   }
   function release() {
     if (!scene) return;
     world?.dispose?.();
+    image?.dispose();
+    image = null;
     const resources = new Set();
     scene.traverse((o) => {
       if (o.isInstancedMesh) resources.add(o);
@@ -180,6 +191,24 @@ export async function launch(stage) {
     for (const item of resources) item.dispose();
     scene.clear();
     world = scene = null;
+  }
+  // Watch the frame rate. If a phone falls behind for a second or two, give up
+  // the costliest effects one by one, then resolution, and remember it.
+  function pace(dt) {
+    if (!dt || document.hidden) return;
+    slow = Math.max(0, slow + (dt > 0.036 ? dt : -dt * 0.8));
+    if (slow < 1.6) return;
+    slow = 0;
+    if (image?.ease()) ceiling = image.level();
+    else if (sharpness > 0.55) {
+      sharpness *= 0.82;
+      fit();
+    } else if (renderer.shadowMap.enabled) {
+      renderer.shadowMap.enabled = false;
+      scene.traverse((o) => {
+        if (o.material) for (const m of [o.material].flat()) m.needsUpdate = true;
+      });
+    }
   }
   function update(now) {
     if (!running()) return;
@@ -250,7 +279,9 @@ export async function launch(stage) {
     const progress = view.progress / Math.max(1, view.goal);
     tension = Math.max(tension, progress >= 0.75 ? 3 : progress >= 0.45 ? 2 : progress >= 0.2 ? 1 : 0);
     audio.level(tension);
-    renderer.render(scene, camera);
+    if (image) image.render(dt, view);
+    else renderer.render(scene, camera);
+    pace(dt);
     if (view.result) {
       finish(view);
       return;
@@ -269,14 +300,19 @@ export async function launch(stage) {
     scene = new T.Scene();
     camera = new T.PerspectiveCamera(57, 1, 0.08, 1500);
     resize();
+    slow = 0;
     world = module.create({
       T,
+      renderer,
       scene,
       camera,
       stage,
       quality: preferences.quality,
       reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
     });
+    image = polish({ T, renderer, scene, camera, quality: preferences.quality });
+    image.resize();
+    while (image.level() > ceiling && image.ease());
     status('running');
     audio.music(
       'marathon',
@@ -404,6 +440,8 @@ export async function launch(stage) {
     renderer.toneMapping = T.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.12;
     renderer.outputColorSpace = T.SRGBColorSpace;
+    renderer.shadowMap.enabled = preferences.quality !== 'light';
+    renderer.shadowMap.type = T.PCFSoftShadowMap;
     listen(window, 'resize', () => {
       if (scene) resize();
     });

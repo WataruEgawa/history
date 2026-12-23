@@ -87,6 +87,7 @@ export function voyage(stage) {
     things: [],
     pulses: [],
     flashes: [],
+    wrecks: [],
     curses: [],
     notice: '',
     sound: null,
@@ -201,6 +202,17 @@ export function voyage(stage) {
     effect(o.hp ? 'flare' : 'impact', o.x, o.s, o.hp ? 1.4 : o.elite ? 6 : 4.1);
     v.sound = o.hp ? 'hit' : 'burst';
     if (!o.hp) {
+      if (o.type === 'shade')
+        v.wrecks.push({
+          x: o.x,
+          s: o.s,
+          elite: o.elite,
+          seed: o.seed,
+          at: v.time,
+          side: o.x > v.x ? 1 : -1,
+          age: 0,
+          span: o.elite ? 7 : 5,
+        });
       v.score += o.elite ? 610 : 205;
       if ((hunt && o.type === 'shade') || (ward && o.type === 'vortex')) {
         v.health = min(1, v.health + (o.elite ? 0.105 : 0.017));
@@ -381,6 +393,7 @@ export function voyage(stage) {
     hold = max(0, hold - dt);
     if (!noticeTime) v.notice = '';
     v.flashes = v.flashes.filter((f) => (f.age += dt) < f.duration);
+    v.wrecks = v.wrecks.filter((w) => (w.age += dt) < w.span);
     helm(dt, input);
     opponents(dt);
     gunnery(dt, input);
