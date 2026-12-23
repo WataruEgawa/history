@@ -14,8 +14,8 @@ const voices = {
 };
 export const hz = (midi) => 440 * 2 ** ((midi - 69) / 12);
 const volume = 0.68;
-const cap = 72;
-const reserved = 22;
+const cap = 96;
+const reserved = 26;
 
 export function makeMixer(ctx, quiet) {
   const active = new Map();
