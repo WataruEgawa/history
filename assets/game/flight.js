@@ -1,6 +1,7 @@
 import { courier, squadronPlane } from './flight-models.js';
 import { makeHorizon, sequence } from './flight-world.js';
-import { makePlumes, makeWake } from './flight-fx.js';
+import { makePlumes, makeWake, airscrews } from './flight-fx.js';
+import { ring } from './billows.js';
 
 const { min, max, sin, cos, PI, abs, exp } = Math;
 const tau = PI * 2;
@@ -11,7 +12,6 @@ const dashTime = 1.78,
 const waves = [3, 4, 5, 1];
 const amber = 0xff8d32,
   crimson = 0xff2647,
-  aqua = 0x32deff,
   pearl = 0xfff3ce;
 
 export function controls(stage = { year: 1940 }) {
@@ -24,12 +24,13 @@ export function controls(stage = { year: 1940 }) {
   };
 }
 
-export function create({ T, scene, camera, stage, quality, reducedMotion }) {
+export function create({ T, renderer, scene, camera, stage, quality, reducedMotion }) {
   const light = quality === 'light' || (quality !== 'high' && (camera.aspect < 0.85 || camera.aspect > 1.94));
   const motion = reducedMotion ? 0.18 : 1;
   const random = sequence(stage.seed * 175);
-  const horizon = makeHorizon(T, scene, stage, light);
+  const horizon = makeHorizon(T, scene, stage, light, renderer);
   const { mesh: ship, tip } = courier(T, stage.year);
+  ship.castShadow = ship.receiveShadow = !light;
   ship.position.set(0, 38, 0);
   camera.near = 0.2;
   camera.far = 1200;
@@ -41,9 +42,10 @@ export function create({ T, scene, camera, stage, quality, reducedMotion }) {
     scene.add(ally);
     return { ally, side };
   });
-  const fx = makePlumes(T, scene, light, sequence(stage.seed + 300));
+  const fx = makePlumes(T, scene, light, horizon.tones, horizon.night);
+  const screws = stage.year < 1950 ? airscrews(T, scene, 9) : null;
   const wake = makeWake(T, scene, light);
-  const hum = new T.PointLight(aqua, 3, 8);
+  const hum = new T.PointLight(crimson, 0, 9);
   scene.add(hum);
   const wings = [new T.Vector3(), new T.Vector3()];
   const project = new T.Vector3(),
@@ -99,6 +101,8 @@ export function create({ T, scene, camera, stage, quality, reducedMotion }) {
     heat = 0,
     rounds = 0,
     jammed = false;
+  let drift = 0,
+    burstAt = 2;
   let wasDash = false,
     wasSkill = false;
   let captionTime = 0;
@@ -116,6 +120,7 @@ export function create({ T, scene, camera, stage, quality, reducedMotion }) {
     if (final) caption('創作　金の帯をつけた隊長機が接近', 2.4);
     for (const a of actors) {
       const active = final ? a.boss : !a.boss && a.slot < alive;
+      if (a.fall) crash(a);
       a.model.visible = active;
       if (!active) {
         a.hp = 0;
@@ -144,14 +149,13 @@ export function create({ T, scene, camera, stage, quality, reducedMotion }) {
       side = x ? Math.sign(x) : hero.x > 0 ? -1 : 1;
       shield = max(shield, 0.91);
       result.sound = 'dash';
-      fx.spray(hero, 18, aqua, 9);
+      for (let i = 0; i < 9; i++) fx.trail(hero.x + side * i * 0.4, hero.y, hero.z + 2, 0.5, 0);
     }
     if (input.skill && !wasSkill && skillCd <= 0) {
       burst = 1.02;
       skillCd = burstTime;
       shield = max(shield, 1.33);
       result.sound = 'burst';
-      fx.spray(hero, 11, pearl, 5);
       for (const a of actors) a.pulsed = false;
     }
     wasDash = !!input.dash;
@@ -171,20 +175,19 @@ export function create({ T, scene, camera, stage, quality, reducedMotion }) {
     for (let i = 0; i < 2; i++) {
       const dir = i ? 1 : -1;
       const p = wings[i].set(tip[0] * dir, tip[1], tip[2]).applyMatrix4(ship.matrixWorld);
-      fx.glow(p.x, p.y, p.z, 0.58, dir === 1 ? 0x6bfaff : 0xff5847, 0.96, 1);
+      fx.glow(p.x, p.y, p.z, 0.58, dir === 1 ? 0x58e08a : 0xff5847, horizon.night ? 0.9 : 0.28);
       if (stage.year < 1950) continue;
       joint.set(0.759 * dir, -0.1, 1.14).applyMatrix4(ship.matrixWorld);
       const { x, y, z } = joint;
-      const c = damage > 0 ? amber : aqua;
-      fx.glow(x, y, z, 2.1 + boost, c, 0.6);
-      fx.glow(x, y, z, 0.64, pearl, 0.95, 1);
+      const c = damage > 0 ? amber : 0xff9a4e;
+      fx.glow(x, y, z, 1.1 + boost, c, 0.5);
+      fx.glow(x, y, z, 0.5, pearl, 0.8);
       for (let j = 1; j < 7; j++)
-        fx.glow(x, y, z + j * (0.13 + boost * 0.11), 0.62 - j * 0.046, c, 0.34 * (1 - j / 7));
+        fx.glow(x, y, z + j * (0.2 + boost * 0.2), 0.52 - j * 0.05, j < 3 ? 0x9fc4ff : c, 0.4 * (1 - j / 7));
     }
     hum.position.copy(hero);
     hum.position.z += 2.3;
-    hum.color.set(damage ? crimson : shield ? 0x47ffd6 : aqua);
-    hum.intensity = damage ? 16 : shield ? 5 : stage.year >= 1950 ? 3 : 0;
+    hum.intensity = damage ? 16 : 0;
     // Wingmen in the player's colours overtake on both sides during support.
     for (const { ally, side } of escorts) {
       ally.visible = burst > 0;
@@ -196,12 +199,17 @@ export function create({ T, scene, camera, stage, quality, reducedMotion }) {
       const z = 11 - 101 * t;
       ally.position.set(x, y, z);
       ally.rotation.set(0.09, -side * t * 0.57, -side * t * 0.71, 'YXZ');
-      for (let j = 0; j < 10; j++)
-        fx.glow(x - side * t * j, y, z + j, 1.2, pearl, (1 - j / 10) * motion * 0.75);
+      const nose = joint.set(1.6, 0.1, -2).applyMatrix4(ally.matrixWorld);
+      if (sin(time * 60 + side) > 0) {
+        fx.glow(nose.x, nose.y, nose.z, 1.6, 0xffb35a, 0.9);
+        fx.tracer(nose, diff.set(side * -9, -6, -120), 0.12, 0xffb35a);
+      }
     }
     const travel = dt * (stage.year >= 1950 ? 56 : 42) * (1 + boost * 0.94) * (0.63 + 0.37 * motion);
     distance += travel;
     horizon(distance);
+    horizon.follow(hero);
+    drift = travel;
     wake(wings, travel, (boost + 0.15 * abs(vx)) * motion);
   }
   function chase() {
@@ -252,9 +260,16 @@ export function create({ T, scene, camera, stage, quality, reducedMotion }) {
   function vanish(a) {
     a.hp = 0;
     if (a.boss) result.foe = null;
-    a.model.visible = false;
-    fx.spray(a.p, a.boss ? 122 : 42, amber, a.boss ? 36 : 16);
-    fx.spray(a.p, a.boss ? 87 : 21, pearl, a.boss ? 20 : 9);
+    a.model.visible = true;
+    fx.explode(a.p.x, a.p.y, a.p.z, a.boss ? 3.1 : 1.7);
+    // The wreck keeps its speed, sheds a wing over and burns to the ground.
+    a.fall = {
+      t: 0,
+      spin: (a.p.x > hero.x ? 1 : -1) * (1.6 + random() * 2.4),
+      vx: clamp((a.p.x - (a.past?.x ?? a.p.x)) * 20, -9, 9),
+      vy: 1.5,
+      vz: 10 + random() * 6,
+    };
     result.progress++;
     result.score += (a.boss ? 1500 : 210) + min(chain, 7) * 35;
     chain++;
@@ -273,6 +288,66 @@ export function create({ T, scene, camera, stage, quality, reducedMotion }) {
     }
     if (a.boss || !result.sound) result.sound = a.boss ? 'burst' : 'hit';
   }
+  function crash(a) {
+    const { p } = a;
+    a.fall = null;
+    a.model.visible = false;
+    fx.explode(p.x, p.y, p.z, a.boss ? 2.6 : 1.6);
+  }
+  function falling(dt) {
+    for (const a of actors) {
+      const f = a.fall;
+      if (!f) continue;
+      f.t += dt;
+      f.vy -= dt * 15;
+      a.p.x += f.vx * dt;
+      a.p.y += f.vy * dt;
+      a.p.z += f.vz * dt;
+      a.model.rotation.x -= dt * 0.62;
+      a.model.rotation.z += f.spin * dt;
+      for (let j = 0; j < 2; j++) fx.trail(a.p.x, a.p.y, a.p.z - j * 0.6, a.boss ? 1.7 : 1.1, 1.5);
+      if (f.t > 4 || a.p.y < horizon.floor(a.p.x, a.p.z) + 0.6) crash(a);
+      else if (a.p.z > 4) {
+        a.fall = null;
+        a.model.visible = false;
+      }
+    }
+  }
+  // Running screws, a haze of exhaust and distant anti-aircraft fire.
+  function airframe(dt) {
+    if (screws) {
+      screws.begin(time);
+      screws.add(ship, -3.66, 1.55);
+      for (const { ally } of escorts) if (ally.visible) screws.add(ally, -3.66, 1.55);
+      for (const a of actors) if (a.model.visible && !a.fall) screws.add(a.model, -3.52, 1.5);
+      screws.end();
+    }
+    burstAt -= dt;
+    if (burstAt > 0 || stage.year < 1915) return;
+    burstAt = 0.5 + random() * 1.5;
+    const x = (random() < 0.5 ? -1 : 1) * (16 + random() * 60),
+      y = 34 + random() * 34,
+      z = -60 - random() * 110;
+    fx.emit({ x, y, z, size: 2.4, life: 0.14, tint: 0xffc078, frame: 7, heat: 1.5, rise: 0.02 });
+    for (let i = 0; i < 6; i++)
+      fx.emit({
+        x,
+        y,
+        z,
+        vx: (random() - 0.5) * 7,
+        vy: (random() - 0.5) * 6,
+        vz: (random() - 0.5) * 7,
+        size: 1.2,
+        grow: 2.6,
+        life: 2.6 + random() * 1.4,
+        tint: 0x2a2726,
+        alpha: 0.8,
+        heat: 0.9,
+        cool: 9,
+        drag: 2.4,
+        rise: 0.02,
+      });
+  }
   function strike(a, damage) {
     if (a.hp <= 0) return;
     a.hp -= damage;
@@ -284,9 +359,10 @@ export function create({ T, scene, camera, stage, quality, reducedMotion }) {
       a.fire = 0.86;
       caption('創作　隊長機が急旋回。横転でかわせ', 2.3);
       result.sound = 'burst';
-      fx.spray(a.p, 39, crimson);
+      fx.explode(a.p.x, a.p.y + 0.6, a.p.z + 1, 1);
     } else {
-      fx.spray(a.p, 7, pearl, 6);
+      fx.sparks(a.p.x + random() - 0.5, a.p.y + 0.3, a.p.z + 1.4, 1.3, 7);
+      if (random() < 0.5) fx.trail(a.p.x, a.p.y, a.p.z, 0.4, 0);
       if (!result.sound) result.sound = 'hit';
     }
   }
@@ -354,18 +430,11 @@ export function create({ T, scene, camera, stage, quality, reducedMotion }) {
       const charge = clamp(1 - a.fire / 0.86);
       const size = model.scale.x;
       if (charge && sin(time * 46) > 0)
-        fx.glow(p.x, p.y, p.z + size * 3.7, 1.7 * size * (0.5 + charge), 0xffc27a, charge);
-      if (a.flash) fx.glow(p.x, p.y, p.z + size * 3.5, 2.6 * size, 0xffb060, a.flash * 5);
+        fx.glow(p.x, p.y, p.z + size * 3.7, 1.3 * size * (0.4 + charge), 0xffc27a, charge);
+      if (a.flash) fx.glow(p.x, p.y, p.z + size * 1.5, 1.5 * size, 0xffb060, a.flash * 5);
       if (a.hp <= a.maxHp * 0.5)
-        for (let j = 1; j < 6; j++)
-          fx.glow(
-            p.x + sin(time * 9 + j) * 0.3,
-            p.y + j * 0.22,
-            p.z - j * 1.5,
-            0.9 + j * 0.2,
-            0xff8a3c,
-            0.4 - j * 0.06,
-          );
+        for (let j = 0; j < 2; j++)
+          fx.trail(p.x, p.y + 0.2, p.z - j * 0.8, 0.6 * size, a.hp < a.maxHp * 0.3 ? 1.1 : 0.2);
       if (boss) result.foe = ['隊長機', a.hp / a.maxHp];
       if (burst && !a.pulsed && p.z > -(1.02 - burst) * 99 - 5) {
         a.pulsed = true;
@@ -396,7 +465,7 @@ export function create({ T, scene, camera, stage, quality, reducedMotion }) {
     if (chosen) {
       const { lead, screen } = chosen;
       result.lead = [0.5 + screen.x * 0.5, 0.5 - screen.y * 0.5];
-      fx.glow(lead.x, lead.y, lead.z, 4.2, on ? 0xffc64a : 0xf6f3e6, on ? 0.95 : 0.6, 2);
+      fx.glow(lead.x, lead.y, lead.z, 4.2, on ? 0xffc64a : 0xf6f3e6, on ? 1 : 0.7, ring);
     }
     // Long bursts overheat the guns, so short ones on the mark win the day.
     const firing = input.attack && !jammed;
@@ -445,10 +514,7 @@ export function create({ T, scene, camera, stage, quality, reducedMotion }) {
         } else gone = true;
         p.addScaledVector(s.v, dt);
         // Tracers: a thin burning line rather than a ball of light.
-        for (let j = 0; j < 7; j++) {
-          diff.copy(p).addScaledVector(s.v, -0.0042 * j);
-          fx.glow(diff.x, diff.y, diff.z, 0.4 - j * 0.03, j ? 0xffb85c : pearl, 0.9 - j * 0.1);
-        }
+        fx.tracer(p, s.v, 0.13, 0xffa94a);
       } else {
         const collectible = s.kind === 'supply';
         p.addScaledVector(s.v, dt);
@@ -456,27 +522,39 @@ export function create({ T, scene, camera, stage, quality, reducedMotion }) {
         const color = collectible ? 0x54ffb2 : crimson;
         const r = collectible ? 4.37 : 1.8;
         if (collectible) {
-          fx.glow(p.x, p.y, p.z, r * 1.1, color, 0.8);
-          fx.glow(p.x, p.y, p.z, r * 0.42, pearl, 0.97, 1);
-        } else
-          for (let j = 0; j < 12; j++) {
-            diff.copy(p).addScaledVector(s.v, -0.0075 * j);
-            fx.glow(diff.x, diff.y, diff.z, 1.05 - j * 0.055, j < 2 ? pearl : 0xff7d2e, 0.98 - j * 0.07);
-          }
+          fx.glow(p.x, p.y, p.z, r * 0.8, color, 0.7);
+          fx.glow(p.x, p.y, p.z, r * 0.24, pearl, 1);
+          if (random() < 0.5) fx.trail(p.x, p.y + 0.3, p.z, 0.34, 0);
+        } else fx.tracer(p, s.v, 0.3, 0xff6a26);
         if (collectible && close < 50) {
           result.health = min(1, result.health + 0.13);
           result.score += 90;
           skillCd = max(0, skillCd - 1.36);
           result.sound = 'pickup';
           if (!result.notice) caption('補給完了　機体と援護が回復', 1.12);
-          fx.spray(hero, 16, color, 8);
+          for (let i = 0; i < 12; i++)
+            fx.emit({
+              x: hero.x,
+              y: hero.y,
+              z: hero.z,
+              vx: (random() - 0.5) * 14,
+              vy: random() * 8,
+              vz: (random() - 0.5) * 10,
+              size: 0.07,
+              life: 0.7,
+              tint: 0x7dffc0,
+              frame: 9,
+              heat: 0.4,
+              cool: 0,
+              tail: 0.05,
+            });
           gone = true;
         }
         if (!collectible) {
           if (burst || !alive || close < 11.56) {
             gone = true;
             if (!alive || shield > 0 || burst) {
-              fx.spray(p, 7, aqua, 9);
+              fx.sparks(p.x, p.y, p.z, 1, 6);
               if (alive) result.score += 25;
             } else {
               shield = 0.94;
@@ -484,7 +562,8 @@ export function create({ T, scene, camera, stage, quality, reducedMotion }) {
               chain = 0;
               result.health = max(0, result.health - 0.146);
               result.sound = 'hurt';
-              fx.spray(hero, 26, amber, 8);
+              fx.sparks(hero.x, hero.y, hero.z, 1.8, 16);
+              fx.explode(hero.x + (random() - 0.5) * 3, hero.y + 0.3, hero.z + 0.5, 0.55);
               if (!result.health) result.result = 'lost';
             }
           }
@@ -526,10 +605,12 @@ export function create({ T, scene, camera, stage, quality, reducedMotion }) {
     chase();
     target(dt, input);
     traces(dt);
-    fx.flush(dt);
+    falling(dt);
+    airframe(dt);
+    fx.flush(dt, camera, drift);
     result.dash = 1 - dashCd / dashTime;
     result.skill = 1 - skillCd / burstTime;
     return result;
   }
-  return { update };
+  return { update, dispose: horizon.dispose };
 }

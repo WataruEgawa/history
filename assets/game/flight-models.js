@@ -2,6 +2,60 @@
 // is packed into one indexed mesh, including paint, markings and trim.
 const { sin, cos, PI } = Math;
 const circle = 2 * PI;
+// Doped fabric and riveted sheet: panel joints, fastenings, oil and wear.
+let shared;
+function skinned(T) {
+  if (shared) return shared;
+  const mat = new T.MeshStandardMaterial({
+    side: T.DoubleSide,
+    vertexColors: true,
+    roughness: 0.46,
+    metalness: 0.22,
+  });
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      'varying vec3 spot,ways;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nspot=position;ways=normal;',
+      );
+    shader.fragmentShader =
+      `varying vec3 spot,ways;
+      float h2(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*45758.5);}
+      float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+        return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+1.),f.x),f.y);}
+      ` +
+      shader.fragmentShader
+        .replace(
+          '#include <roughnessmap_fragment>',
+          `#include <roughnessmap_fragment>
+          vec3 w3=abs(ways);
+          bool wingFace=w3.y>.6&&abs(spot.x)>.55;
+          vec2 sheet=wingFace?spot.xz*vec2(1.55,1.):vec2(spot.z*1.25,atan(spot.x,spot.y)*1.6);
+          vec2 e=abs(fract(sheet)-.5);
+          float wide=max(fwidth(sheet.x),fwidth(sheet.y));
+          float joint=smoothstep(.5-.018-wide,.5-.004,max(e.x,e.y))*clamp(1.4-wide*9.,0.,1.);
+          vec2 rv=fract(sheet*vec2(12.,12.))-.5;
+          float nearJoint=smoothstep(.43,.45,max(e.x,e.y))*(1.-joint);
+          float rivet=smoothstep(.24,.1,length(rv))*nearJoint*clamp(1.-wide*30.,0.,1.);
+          float stain=vn(spot.xz*vec2(3.1,1.1)+spot.y*2.)*.6+vn(spot.xz*9.)*.4;
+          float soot=smoothstep(-2.7,-1.6,spot.z)*smoothstep(1.4,-.6,spot.z)*smoothstep(.36,.6,abs(spot.x))*smoothstep(.95,.62,abs(spot.x))*step(spot.y,.3);
+          diffuseColor.rgb*=.8+.34*stain;
+          diffuseColor.rgb*=1.-.5*joint-.16*rivet;
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.03,.028,.026),soot*(.3+.4*stain));
+          float chip=smoothstep(.72,.78,vn(spot.xz*21.+spot.y*9.))*smoothstep(.5,.75,vn(spot.xz*1.7+3.));
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.43,.44),chip*.55);
+          roughnessFactor=clamp(.36+.3*stain+.3*soot,.2,1.);`,
+        )
+        .replace(
+          '#include <metalnessmap_fragment>',
+          '#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,.9,chip*.6);',
+        );
+  };
+  mat.customProgramCacheKey = () => 'airframe';
+  return (shared = mat);
+}
+
 function atelier(T) {
   const pos = [],
     colors = [],
@@ -82,13 +136,20 @@ function atelier(T) {
       edge.push(vertex(x + r * cos(a), y, z + r * sin(a), base));
     }
     for (let j = 0; j < 24; j++) indices.push(k, edge[(j + 1) % 24], edge[j]);
-    for (let j = 0; j < 4; j++) {
-      const a = j * PI * 0.5;
-      const p = vertex(x + cos(a) * r * 0.91, y + 0.029, z + sin(a) * r * 0.91, 0xffdf87);
-      const q = vertex(x + cos(a + 1.04) * r * 0.29, y + 0.029, z + sin(a + 1.04) * r * 0.29, 0xffdf87);
-      const s = vertex(x + cos(a - 1.04) * r * 0.29, y + 0.029, z + sin(a - 1.04) * r * 0.29, 0xffdf87);
-      indices.push(p, s, q);
-    }
+    // A plain roundel: a pale ring about a dark field.
+    for (const [k0, k1, tone, lift] of [
+      [0.72, 0.96, 0xe9e2cf, 0.03],
+      [0, 0.34, 0xc23a26, 0.032],
+    ])
+      for (let j = 0; j < 24; j++) {
+        const p = (i, k) =>
+          vertex(x + r * k * cos((circle * i) / 24), y + lift, z + r * k * sin((circle * i) / 24), tone);
+        const a = p(j, k0),
+          b = p(j + 1, k0),
+          c = p(j, k1),
+          d = p(j + 1, k1);
+        indices.push(a, b, c, b, d, c);
+      }
   }
   function build() {
     const g = new T.BufferGeometry();
@@ -96,10 +157,7 @@ function atelier(T) {
     g.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
     g.setIndex(indices);
     g.computeVertexNormals();
-    return new T.Mesh(
-      g,
-      new T.MeshPhongMaterial({ side: T.DoubleSide, vertexColors: true, specular: 0x9caabf, shininess: 48 }),
-    );
+    return new T.Mesh(g, skinned(T));
   }
   return { shell, rod, wing, emblem, build };
 }
@@ -108,9 +166,9 @@ export function courier(T, year) {
   const early = year < 1930,
     late = year >= 1950;
   const body = atelier(T);
-  const hull = early ? 0xb82f14 : late ? 0x1f3655 : 0x146473;
-  const trim = early ? 0xfbc254 : late ? 0x49e3f0 : 0xe84620;
-  const ivory = early ? 0xefe3c1 : 0xe6e7d9;
+  const hull = early ? 0x9a2414 : late ? 0x5f6f7c : 0x3f5a4a;
+  const trim = early ? 0xd9b25a : late ? 0xc8452c : 0xd2452a;
+  const ivory = early ? 0xdccfae : 0xd8d6c8;
   const bronze = 0xd19d51,
     dark = 0x152536,
     steel = 0x89a4ae;
@@ -170,19 +228,15 @@ export function courier(T, year) {
         [
           part(0.12, hull),
           part(0.99, hull),
-          part(1.17, ivory),
-          part(1.22, ivory),
           part(1.24, hull),
           part(2.08, hull),
-          part(2.18, ivory),
-          part(2.26, ivory),
-          part(2.32, hull),
           part(3.42, hull),
           part(3.48, ivory),
-          part(3.69, ivory),
-          part(3.72, trim),
-          part(4.23, trim),
-          part(4.39, ivory),
+          part(3.66, ivory),
+          part(3.68, hull),
+          part(4.12, hull),
+          part(4.14, trim),
+          part(4.39, trim),
           [
             4.47,
             level + (early ? 0.1 : 0.59),
@@ -300,36 +354,53 @@ export function squadronPlane(T, stage, leader = false) {
   const swept = stage.year >= 1950;
   const delta = stage.year >= 1970;
   const body = atelier(T);
-  const dark = 0x17212e, white = 0xfff2cc;
+  const dark = 0x17212e,
+    white = 0xfff2cc;
   const stripe = leader ? 0xffb633 : 0xd64226;
-  const paint = stage.sky === 'night' ? 0x91a0b5 : early ? 0x61523c : swept ? 0x536378
-    : ['atoll', 'islands', 'harbour'].includes(stage.route) ? 0x2c504b : 0x475039;
+  const paint =
+    stage.sky === 'night'
+      ? 0x91a0b5
+      : early
+        ? 0x61523c
+        : swept
+          ? 0x536378
+          : ['atoll', 'islands', 'harbour'].includes(stage.route)
+            ? 0x2c504b
+            : 0x475039;
   const base = leader ? 0x922f23 : paint;
   const length = swept ? 4.4 : 3.5;
   const width = leader && !swept ? 5.86 : 5;
-  body.shell([
-    [-length, 0.02, 0.02, 0.02, swept ? dark : stripe],
-    [-3.1, 0.42, 0, 0.42, stripe],
-    [-2.9, 0.54, 0, 0.54, white],
-    [-2.75, 0.58, 0, 0.58, base],
-    [-1.2, 0.69, 0, 0.75, base],
-    [0.5, 0.6, 0, 0.67, base],
-    [1.55, 0.46, 0.04, 0.46, dark],
-    [1.58, 0.46, 0.04, 0.46, white],
-    [1.96, 0.39, 0.06, 0.42, white],
-    [2, 0.39, 0.06, 0.42, base],
-    [length - 0.23, swept ? 0.35 : 0.1, 0.14, swept ? 0.35 : 0.15, base],
-    [length, 0.02, 0.14, 0.02, dark],
-  ], 0, 12);
-  body.shell([
-    [-1.9, 0.02, 0.58, 0.05, dark],
-    [-1.42, 0.36, 0.66, 0.37, 0xb6d4e0],
-    [-0.65, 0.43, 0.66, 0.53, 0x374753],
-    [-0.54, 0.43, 0.66, 0.53, white],
-    [-0.47, 0.43, 0.66, 0.53, dark],
-    [0.38, 0.34, 0.62, 0.36, 0x3f5764],
-    [0.84, 0.04, 0.56, 0.03, base],
-  ], 0, 10);
+  body.shell(
+    [
+      [-length, 0.02, 0.02, 0.02, swept ? dark : stripe],
+      [-3.1, 0.42, 0, 0.42, stripe],
+      [-2.9, 0.54, 0, 0.54, white],
+      [-2.75, 0.58, 0, 0.58, base],
+      [-1.2, 0.69, 0, 0.75, base],
+      [0.5, 0.6, 0, 0.67, base],
+      [1.55, 0.46, 0.04, 0.46, dark],
+      [1.58, 0.46, 0.04, 0.46, white],
+      [1.96, 0.39, 0.06, 0.42, white],
+      [2, 0.39, 0.06, 0.42, base],
+      [length - 0.23, swept ? 0.35 : 0.1, 0.14, swept ? 0.35 : 0.15, base],
+      [length, 0.02, 0.14, 0.02, dark],
+    ],
+    0,
+    12,
+  );
+  body.shell(
+    [
+      [-1.9, 0.02, 0.58, 0.05, dark],
+      [-1.42, 0.36, 0.66, 0.37, 0xb6d4e0],
+      [-0.65, 0.43, 0.66, 0.53, 0x374753],
+      [-0.54, 0.43, 0.66, 0.53, white],
+      [-0.47, 0.43, 0.66, 0.53, dark],
+      [0.38, 0.34, 0.62, 0.36, 0x3f5764],
+      [0.84, 0.04, 0.56, 0.03, base],
+    ],
+    0,
+    10,
+  );
   for (const side of [-1, 1]) {
     for (const level of early ? [-0.41, 0.98] : [-0.17]) {
       const panel = (u, color) => {
@@ -340,13 +411,23 @@ export function squadronPlane(T, stage, leader = false) {
         const inset = (back - front) * round * 0.42;
         return [width * u, y, front + inset, back - inset, 0.22 - 0.14 * u, color];
       };
-      body.wing([
-        panel(0.04, dark), panel(0.39, base),
-        panel(0.41, leader ? white : base), panel(0.49, leader ? white : base),
-        panel(0.5, base), panel(0.67, base), panel(0.68, white),
-        panel(0.77, white), panel(0.78, stripe), panel(0.93, stripe),
-        panel(0.98, stripe), panel(1, dark),
-      ], side);
+      body.wing(
+        [
+          panel(0.04, dark),
+          panel(0.39, base),
+          panel(0.41, leader ? white : base),
+          panel(0.44, leader ? white : base),
+          panel(0.5, base),
+          panel(0.67, base),
+          panel(0.68, base),
+          panel(0.77, base),
+          panel(0.86, base),
+          panel(0.87, stripe),
+          panel(0.98, stripe),
+          panel(1, dark),
+        ],
+        side,
+      );
     }
     if (early) {
       for (const offset of [1.27, width * 0.76]) {
@@ -356,23 +437,31 @@ export function squadronPlane(T, stage, leader = false) {
       }
       body.rod([side * 1.27, -0.34, 0], [side * width * 0.76, 1.05, 0], 0.023, dark, 4);
     }
-    if (!delta) body.wing([
-      [0, 0.18, length - 1.62, length, 0.12, base],
-      [1.28, 0.33, length - 1.1, length - 0.06, 0.11, base],
-      [1.35, 0.35, length - 1.04, length - 0.07, 0.1, white],
-      [1.93, 0.4, length - 0.7, length - 0.09, 0.08, stripe],
-      [2.08, 0.43, length - 0.39, length - 0.21, 0.03, stripe],
-    ], side);
+    if (!delta)
+      body.wing(
+        [
+          [0, 0.18, length - 1.62, length, 0.12, base],
+          [1.28, 0.33, length - 1.1, length - 0.06, 0.11, base],
+          [1.35, 0.35, length - 1.04, length - 0.07, 0.1, white],
+          [1.93, 0.4, length - 0.7, length - 0.09, 0.08, stripe],
+          [2.08, 0.43, length - 0.39, length - 0.21, 0.03, stripe],
+        ],
+        side,
+      );
   }
   const height = swept ? 2.25 : 1.8;
-  body.wing([
-    [0, 0.15, length - 2.32, length, 0.11, dark],
-    [0, height * 0.54, length - 1.68, length, 0.09, base],
-    [0, height * 0.63, length - 1.52, length, 0.08, white],
-    [0, height * 0.75, length - 1.35, length, 0.07, white],
-    [0, height * 0.78, length - 1.3, length, 0.065, stripe],
-    [0, height, length - 0.83, length - (early ? 0.41 : 0.05), 0.04, stripe],
-  ], 1, true);
+  body.wing(
+    [
+      [0, 0.15, length - 2.32, length, 0.11, dark],
+      [0, height * 0.54, length - 1.68, length, 0.09, base],
+      [0, height * 0.63, length - 1.52, length, 0.08, white],
+      [0, height * 0.75, length - 1.35, length, 0.07, white],
+      [0, height * 0.78, length - 1.3, length, 0.065, stripe],
+      [0, height, length - 0.83, length - (early ? 0.41 : 0.05), 0.04, stripe],
+    ],
+    1,
+    true,
+  );
   const mesh = body.build();
   mesh.name = leader ? 'SquadronLeader' : 'SquadronPlane';
   mesh.userData.airframe = early ? 'biplane' : delta ? 'delta' : swept ? 'swept' : 'monoplane';

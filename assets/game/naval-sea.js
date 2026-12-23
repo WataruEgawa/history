@@ -1,4 +1,5 @@
 import { spacing } from './naval-voyage.js';
+import { ambience, sunlight as castSun } from './finish.js';
 const { sin, cos } = Math;
 
 // Light above the horizon, haze, reflected sunlight, deep and shallow
@@ -14,7 +15,7 @@ const climates = {
 
 // Seamless multi-scale value noise and its gradient. Shared across the sea,
 // sky and stone rather than evaluating many octaves on every fragment.
-function weatherMap(T, seed) {
+export function weatherMap(T, seed) {
   const n = 256;
   const hash = new Float32Array(n * n);
   let x = seed | 0;
@@ -77,6 +78,37 @@ const common = `
   varying vec3 world;
   float grain(vec2 uv){return texture2D(weather,uv).r;}
   float sat(float x){return clamp(x,0.,1.);}
+  // Ridged noise: the web of bubbles on broken water.
+  float web(vec2 uv){
+    float a=1.-abs(grain(uv)*2.-1.)*2.6;
+    float b=1.-abs(grain(uv.yx*1.73+.37)*2.-1.)*2.4;
+    return sat(max(a,b*.86));
+  }
+`;
+const shading = `
+  #ifdef SHADED
+  uniform sampler2D shadeMap;
+  uniform mat4 shadeAt;
+  uniform float shadeOn;
+  #include <packing>
+  float lit(vec3 p){
+    if(shadeOn<.5)return 1.;
+    vec4 q=shadeAt*vec4(p,1.);
+    vec3 c=q.xyz/q.w;
+    if(c.x<.01||c.x>.99||c.y<.01||c.y>.99||c.z>1.)return 1.;
+    float sum=0.;
+    float turn=6.283*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+    for(int i=0;i<6;i++){
+      float a=turn+float(i)*2.4;
+      vec2 o=vec2(cos(a),sin(a))*sqrt(float(i)+.5)*.00062;
+      sum+=step(c.z-.0016,unpackRGBAToDepth(texture2D(shadeMap,c.xy+o)));
+    }
+    float rim=smoothstep(.5,.42,max(abs(c.x-.5),abs(c.y-.5)));
+    return mix(1.,sum/6.,rim);
+  }
+  #else
+  float lit(vec3 p){return 1.;}
+  #endif
 `;
 const course = `
   uniform vec2 knots[10];
@@ -141,7 +173,7 @@ const seaVertex =
   common +
   course +
   `
-  varying float bank;
+  varying float bank, crest;
   varying vec2 gradient;
   void main(){
     world=(modelMatrix*vec4(position,1.)).xyz;
@@ -153,57 +185,98 @@ const seaVertex =
     float c=.89*p.x+.96*p.z-clock*2.3;
     world.y=power*(.29*sin(a)+.14*sin(b)+.069*sin(c));
     gradient=power*(vec2(.217,.38)*.29*cos(a)+vec2(.64,-.44)*.14*cos(b)+vec2(.89,.96)*.069*cos(c));
+    // Short wind waves sharpen the foreground. Ships only ride the swell.
+    float d=1.9*p.x+1.1*p.z+clock*3.1,e=-1.3*p.x+2.2*p.z-clock*3.4;
+    float near=power*(1.-smoothstep(18.,55.,distance(p,cameraPosition)));
+    world.y+=near*(.038*sin(d)+.03*sin(e));
+    gradient+=near*(vec2(1.9,1.1)*.038*cos(d)+vec2(-1.3,2.2)*.03*cos(e));
+    // Gather the surface towards its crests, as wind does.
+    world.xz-=gradient*.42;
+    crest=world.y;
     gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
   }
 `;
 const seaFragment =
   common +
+  shading +
   `
-  varying float bank;
+  varying float bank, crest;
   varying vec2 gradient;
   uniform float wake;
+  vec2 slope(vec2 uv){return texture2D(weather,uv).gb-.5;}
+  vec3 heavens(vec3 d){
+    float h=max(d.y,0.);
+    vec3 c=mix(zenith*1.35,horizon*1.12,pow(1.-h,4.));
+    vec2 uv=d.xz/(h+.12)*.128+vec2(.0041*clock,0.);
+    float mass=texture2D(weather,uv,2.5).r;
+    float cloud=smoothstep(.4-squall*.14,.72-squall*.11,mass);
+    vec3 shade=mix(horizon*.74,zenith*.6,sat(mass*1.6-.3+squall*.35))+sunlight*.18*(1.-squall)*(1.-night*.6);
+    return mix(c,shade,cloud*.7);
+  }
   void main(){
     vec2 uv=world.xz;
     vec3 eye=cameraPosition-world;
     float dist=length(eye);
     vec3 view=eye/max(dist,.001);
-    vec2 drift=vec2(clock*.019,-clock*.027);
-    vec3 fine=texture2D(weather,uv*vec2(.082,.139)+drift).rgb;
-    vec3 chop=texture2D(weather,uv.yx*vec2(.043,.031)-drift*.62).rgb;
-    vec2 detail=(fine.gb+chop.bg-1.)*.261*power*(1.-smoothstep(19.,95.,dist));
-    vec3 n=normalize(vec3(-gradient.x+detail.x,1.,-gradient.y+detail.y));
-    vec3 reflected=reflect(-view,n);
-    float fres=pow(1.-sat(dot(n,view)),3.);
-    float gleam=sat(dot(sun,reflected));
-    float glint=pow(gleam,124.)*3.7+pow(gleam,28.)*.43+pow(gleam,790.)*4.;
-    vec3 sky=mix(horizon*.76,zenith,smoothstep(.0,.74,reflected.y))+sunlight*pow(gleam,5.)*.22;
-    float reef=1.-smoothstep(.0,9.,bank);
-    float scatter=sat(.15+.19*chop.r+.22*world.y+reef*.49);
-    vec3 water=mix(deep,shallow,scatter*scatter*1.45);
-    vec3 light=mix(water,sky,.18+.61*fres)+sunlight*glint*(1.-squall*.73);
-    light+=shallow*(.047+.18*sat(world.y)*sat(dot(-sun,n))+.17*fine.r*sat(world.y));
-    // Soft contact, a reflected mast and two ribbons of aerated wake.
+    float calm=1.-smoothstep(14.,120.,dist);
+    // Four crossing trains of ripples, from chop to capillaries.
+    vec2 r1=slope(uv*.031+vec2(clock*.011,-clock*.017));
+    vec2 r2=slope(uv.yx*vec2(.083,-.071)+vec2(-clock*.021,clock*.013)).yx;
+    vec2 r3=slope(uv*.21+vec2(clock*.037,clock*.029));
+    vec2 r4=slope(uv.yx*.47-vec2(clock*.05,-clock*.041)).yx;
+    vec2 ripple=r1*.34+r2*.34*(.35+.65*calm)+(r3*.3+r4*.2)*calm*calm;
+    ripple*=.55+.62*power;
+    // Vessel frame for the wake and the contact with the hull.
     float behind=world.z-vessel.y;
-    float across=abs(world.x-vessel.x+vessel.z*clamp(behind,-3.,6.)+detail.x*.69);
-    float hull=length(vec2(across*.65,behind*.196));
-    light*=.18+.82*smoothstep(.48,1.66,hull);
-    float reflection=(1.-smoothstep(.1,1.1,across+chop.g*1.4-.65))*smoothstep(1.9,4.,behind);
-    light=mix(light,vec3(.38,.207,.071),.48*reflection);
-    float v=max(0.,behind+2.65);
-    float band=abs(across-(.94+v*.38+.31*sin(v*1.7+clock*3.)+.59*(chop.r-.5)));
-    float wash=(1.-smoothstep(.08,1.3+v*.091,band))*smoothstep(-3.1,-.5,behind);
-    wash+=smoothstep(1.1,3.5,behind)*(1.-smoothstep(.0,2.8,across))*.94;
-    wash*=wake*(1.-smoothstep(8.,22.,behind));
-    float coast=1.-smoothstep(.0,3.81,bank+.7*sin(.9*world.z+clock));
-    float breaking=smoothstep(.38,.56,world.y)*power*.34;
-    float bubbles=grain(uv*vec2(.693,.38)-drift*2.36);
-    float lace=texture2D(weather,uv*vec2(.386,.537)+drift).g;
-    float textureWash=clamp(.27+.77*bubbles+.35*lace-.41*chop.r,.03,1.);
-    float foam=smoothstep(.73,1.27,max(max(wash,coast),breaking)*.63+.52*fine.r+.15*chop.r+.39*textureWash);
-    light=mix(light,mix(vec3(.92,1.19,1.24),horizon,.34),foam*textureWash*.93);
-    light*=.62+.38*smoothstep(0.,3.1,bank);
-    vec3 mist=horizon*.89+sunlight*pow(gleam,2.)*.31;
-    light=mix(light,mist,smoothstep(38.-squall*24.,177.-squall*94.,dist));
+    float across=abs(world.x-vessel.x+vessel.z*clamp(behind,-3.,14.));
+    float v=max(0.,behind+3.6);
+    float arm=.95+v*.36;
+    float churn=(1.-smoothstep(0.,.55+v*.1,abs(across-arm-(r1.x*2.4+r2.y*1.6)*min(1.,v*.2))))*smoothstep(-4.4,-2.4,behind)*(1.-smoothstep(9.,25.,behind));
+    float trail=smoothstep(1.4,4.6,behind)*(1.-smoothstep(.5,1.7+v*.075,across))*(1.-smoothstep(9.,30.,behind));
+    float bow=(1.-smoothstep(.0,.7,abs(across-.5-max(0.,behind+5.)*.42)))*smoothstep(-6.2,-4.6,behind)*(1.-smoothstep(-2.,1.5,behind));
+    ripple+=vec2(sign(world.x-vessel.x)*.6,.25)*churn*.35*wake;
+    vec3 n=normalize(vec3(-gradient.x-ripple.x,1.,-gradient.y-ripple.y));
+    float lightHere=lit(world);
+    vec3 bounce=reflect(-view,n);
+    bounce.y=abs(bounce.y)+.02;
+    float facing=sat(dot(n,view));
+    float fres=.02+.98*pow(1.-facing,5.);
+    fres=mix(fres,.42,smoothstep(20.,150.,dist)*.55);
+    vec3 sky=heavens(normalize(bounce));
+    // The sun's path breaks into separate glints on the ripples.
+    float gleam=sat(dot(sun,normalize(bounce)));
+    float rough=mix(520.,90.,smoothstep(5.,90.,dist));
+    float glint=pow(gleam,rough)*4.2+pow(gleam,34.)*.15;
+    vec3 shine=sunlight*glint*(1.-squall*.78)*lightHere;
+    // Body colour: light enters the backs of waves and leaves through them.
+    float reef=1.-smoothstep(0.,8.,bank+r1.x*3.);
+    float back=pow(sat(dot(view,normalize(vec3(-sun.x,.12,-sun.z)))),2.);
+    float lift=sat(crest*.9+.28);
+    vec3 water=deep*(.5+.35*facing);
+    water+=shallow*(.05+.32*lift*lift)*(.5+.5*lightHere);
+    water+=shallow*sunlight*back*lift*.55*(1.-night*.5);
+    water=mix(water,shallow*(.55+.3*texture2D(weather,uv*.09).r)*mix(vec3(1.),sunlight,.4),reef*.72);
+    vec3 light=mix(water*(.62+.38*lightHere),sky,fres)+shine;
+    // Shade under the hull and a dark, broken mirror image of it.
+    float hull=length(vec2(across*.72,behind*.205));
+    light*=.24+.76*smoothstep(.5,1.5,hull);
+    // Foam: whitecaps, bow wave, the churned track and the surf.
+    float lace=web(uv*.17+ripple*.05+vec2(clock*.004,-clock*.006));
+    float fine=web(uv*.52+ripple*.12-vec2(clock*.011,0.));
+    float bubbles=texture2D(weather,uv*1.1+clock*.02).r;
+    float caps=smoothstep(.3,.62,crest/max(.5,power)+r1.y*.7)*smoothstep(.35,.75,texture2D(weather,uv*.043+clock*.006).r)*power;
+    float swash=bank+.75*sin(.31*world.z+clock*.8)+.45*sin(.83*world.z-clock*1.1)+r1.x*2.;
+    float surf=(1.-smoothstep(-.6,2.6,swash))+(1.-smoothstep(0.,.5,abs(swash-3.7-.5*sin(clock*.7))))*.5;
+    float torn=texture2D(weather,vec2(across*.05+.3,behind*.045+clock*.01)+uv*.021).r;
+    float froth=(churn*(.35+1.5*torn)+trail*(.98-.03*v)*(.55+.9*torn)+bow*1.2)*wake;
+    float amount=max(max(froth,surf),caps*.72);
+    float body=amount*(.28+.95*lace+.55*fine)+(bubbles-.5)*.4*amount;
+    float foam=smoothstep(.5,.95,body)*.92+smoothstep(.22,.6,body)*.22;
+    foam*=1.-smoothstep(70.,130.,dist)*.6;
+    vec3 white=(mix(horizon,zenith*1.6,.3)*.62+sunlight*.62*lightHere*(1.-squall*.5))*(.72+.34*bubbles);
+    light=mix(light,white,sat(foam));
+    vec3 mist=horizon*.89+sunlight*pow(gleam,3.)*.16;
+    light=mix(light,mist,smoothstep(44.-squall*26.,188.-squall*100.,dist));
 ` +
   finish;
 
@@ -214,46 +287,83 @@ const landVertex =
   course +
   `
   varying float elevation;
+  varying vec3 facing;
   uniform float relief;
-  void main(){
-    float z=position.z+modelMatrix[3].z;
-    float side=sign(position.x);
-    float width=abs(position.x)-1.;
+  vec3 ground(float side,float width,float z){
     vec2 lane=route(-z);
     float u=(lane.x+side*lane.y)*.016;
     float a=grain(vec2(u,z*.013));
     float b=grain(vec2(side+width*.027,z*.062));
     float ridge=grain(vec2(width*.013+side,z*.009));
+    float gully=abs(grain(vec2(width*.031+side*.7,z*.027))*2.-1.);
     float rise=smoothstep(0.,8.,width);
     float base=smoothstep(.0,2.,width);
-    elevation=-1.85+base*(1.66+1.05*b)+rise*relief*(.24+.54*a+1.14*ridge*ridge+.22*b);
-    elevation+=smoothstep(8.,35.,width)*relief*(.42+ridge*1.48);
-    world=vec3(lane.x+side*(lane.y+width-1.8+base*(b-.48)*2.47),elevation,z);
+    float h=-1.85+base*(1.66+1.05*b)+rise*relief*(.24+.54*a+1.14*ridge*ridge+.22*b-.3*gully);
+    h+=smoothstep(8.,35.,width)*relief*(.42+ridge*1.48+.5*gully);
+    return vec3(lane.x+side*(lane.y+width-1.8+base*(b-.48)*2.47),h,z);
+  }
+  void main(){
+    float z=position.z+modelMatrix[3].z;
+    float side=sign(position.x);
+    float width=abs(position.x)-1.;
+    world=ground(side,width,z);
+    elevation=world.y;
+    float e=.55+width*.03;
+    vec3 across=ground(side,width+e,z)-world;
+    vec3 along=ground(side,width,z+e)-world;
+    facing=cross(along,across)*side;
     gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
   }
 `;
 const landFragment =
   common +
+  shading +
   `
   varying float elevation;
+  varying vec3 facing;
+  uniform float arid;
   void main(){
-    vec3 n=normalize(cross(dFdx(world),dFdy(world)));
+    vec3 n=normalize(facing);
+    if(n.y<0.)n=-n;
     float dist=length(cameraPosition-world);
-    vec2 uv=vec2(world.z+world.x*.67,world.y+world.x*.3);
-    float a=grain(uv*.042),b=grain(uv*vec2(.15,.31));
-    float lightness=sat((dot(n,sun)*.72+.48)*(.77+.54*b));
-    float field=smoothstep(.25,.83,n.y+a*.27-.16);
-    vec3 rock=mix(warmStone*.41,warmStone*1.3,a);
-    vec3 albedo=mix(rock,coldStone*(.45+1.18*b),field);
-    float beach=1.-smoothstep(.16,1.22,elevation+.38*b);
-    albedo=mix(albedo,warmStone*1.34,beach);
-    vec3 light=albedo*(.45*horizon+.14+lightness*sunlight*1.6)*(.67+.63*b);
-    light*=.63+.37*smoothstep(-.08,.56,elevation);
-    light=mix(light,horizon*.91,smoothstep(7.,153.-squall*69.,dist));
+    float near=1.-smoothstep(20.,90.,dist);
+    // Relief sampled on the ground and on the cliff face, blended by slope.
+    float steep=smoothstep(.86,.55,n.y);
+    vec2 floorUV=world.xz,wall=vec2(world.z+world.x*.7,world.y*1.5+world.x*.2);
+    vec2 g=(texture2D(weather,floorUV*.071).gb-.5)*.7+(texture2D(weather,floorUV*.29).gb-.5)*.55*near;
+    vec2 w=(texture2D(weather,wall*.052).gb-.5)*1.3+(texture2D(weather,wall*.21).gb-.5)*.9*near;
+    n=normalize(n+vec3(-g.x,0.,-g.y)*(1.-steep)+vec3(w.x*.3,w.y,w.x)*steep);
+    float broad=grain(floorUV*.017),mid=grain(floorUV*.093+3.),fine=grain(floorUV*.61);
+    // Beds of rock with weathered joints, stained where water runs.
+    float bed=world.y*.62+grain(wall*vec2(.012,.03))*3.4;
+    float strata=.55*grain(vec2(bed*.11,.37))+.45*grain(vec2(bed*.43,.81));
+    float joints=smoothstep(.06,.2,abs(grain(wall*vec2(.09,.022)+7.)*2.-1.));
+    vec3 rock=mix(warmStone*.5,warmStone*1.22,strata)*(.66+.34*joints)*(.7+.6*grain(wall*.37));
+    vec3 scrub=mix(coldStone*vec3(1.2,1.25,.8),coldStone*vec3(2.5,2.3,1.15),broad);
+    vec3 dry=warmStone*vec3(1.05,.98,.76);
+    vec3 turf=mix(scrub,dry,sat(arid+smoothstep(.44,.66,mid)*.55))*(.55+.9*fine);
+    float tuft=smoothstep(.55,.72,grain(floorUV*.34+9.))*(1.-arid*.6);
+    turf=mix(turf,coldStone*vec3(.95,1.15,.62)*(.5+fine),tuft*.75);
+    float cover=smoothstep(.62,.86,n.y+mid*.3-.13);
+    vec3 albedo=mix(rock,turf,cover);
+    float shore=elevation+.5*mid;
+    float beach=1.-smoothstep(.35,1.35,shore);
+    vec3 sand=mix(warmStone,vec3(.86,.75,.56),.55)*(.72+.45*fine);
+    albedo=mix(albedo,sand,beach*smoothstep(.4,.8,n.y));
+    float wet=1.-smoothstep(.02,.42,elevation+.16*sin(.31*world.z+clock*.8));
+    albedo*=1.-.52*wet;
+    float shine=pow(sat(dot(reflect(normalize(world-cameraPosition),n),sun)),22.)*wet*.8;
+    float sunny=sat(dot(n,normalize(sun+vec3(0.,.35,.12))))*lit(world);
+    float open=.55+.45*n.y;
+    vec3 light=albedo*(mix(horizon,zenith*1.3,.45)*.58*open+.05+sunlight*sunny*(1.75-squall*.9));
+    light+=albedo*warmStone*sunlight*.14*(1.-n.y);
+    light+=sunlight*shine*(1.-squall);
+    float glow=pow(sat(dot(normalize(world-cameraPosition),sun)),6.);
+    light=mix(light,horizon*.9+sunlight*glow*.22,smoothstep(14.,168.-squall*78.,dist));
 ` +
   finish;
 
-export function sea(T, scene, stage, light, reduced) {
+export function sea(T, scene, stage, light, reduced, renderer) {
   const [top, haze, key, blue, green, rock, wood, y, force] = climates[stage.weather];
   const tint = (hex) => new T.Color(hex);
   const tile = weatherMap(T, stage.year * 71 + Math.round(stage.lon * 100));
@@ -283,6 +393,10 @@ export function sea(T, scene, stage, light, reduced) {
     night,
     squall,
     relief,
+    arid: ['EG', 'IN', 'CL', 'GR', 'TR'].includes(stage.country) ? 0.62 : 0.12,
+    shadeMap: null,
+    shadeAt: new T.Matrix4(),
+    shadeOn: 0,
     knots: stage.course.map(([x, w]) => new T.Vector2(x, w)),
     vessel: new T.Vector4(),
     wake: 1,
@@ -293,17 +407,28 @@ export function sea(T, scene, stage, light, reduced) {
   const keyLight = new T.DirectionalLight(tint(key).lerp(tint(0xffede1), 0.32), night ? 1.5 : 3.1);
   keyLight.position.copy(sun).multiplyScalar(21);
   keyLight.position.y += 12;
-  const fill = new T.DirectionalLight(0xffebdb, night ? 0.89 : 1.54);
+  const cast = light ? null : castSun(T, keyLight, { size: 30, depth: 70, normalBias: 0.05 });
+  const fill = new T.DirectionalLight(0xffebdb, night ? 0.5 : 0.62);
   fill.position.set(-4, 6, 6);
   scene.add(
     keyLight,
     fill,
-    new T.HemisphereLight(tint(haze).lerp(tint(0xbbe6ff), 0.52), blue, night ? 1.08 : 1.63),
+    new T.HemisphereLight(
+      tint(haze).lerp(tint(0xbbe6ff), 0.52),
+      tint(blue).lerp(tint(rock), 0.35),
+      night ? 0.8 : 0.95,
+    ),
   );
   function layer(geometry, vertexShader, fragmentShader, name) {
     const mesh = new T.Mesh(
       geometry,
-      new T.ShaderMaterial({ uniforms, vertexShader, fragmentShader, side: T.DoubleSide }),
+      new T.ShaderMaterial({
+        uniforms,
+        vertexShader,
+        fragmentShader,
+        side: T.DoubleSide,
+        defines: light ? {} : { SHADED: 1 },
+      }),
     );
     mesh.name = name;
     mesh.frustumCulled = false;
@@ -312,7 +437,18 @@ export function sea(T, scene, stage, light, reduced) {
   }
   const sky = layer(new T.SphereGeometry(570, 36, 22), skyVertex, skyFragment, 'Sky · distant headlands');
   sky.renderOrder = -2;
-  const water = new T.PlaneGeometry(140, 207, light ? 80 : 146, light ? 87 : 165);
+  const mirror = light ? null : ambience(T, renderer, scene, [sky], night ? 0.8 : 0.72);
+  scene.userData.look = {
+    sun,
+    light: sunlight,
+    reach: 0.9,
+    shafts: squall > 0.5 ? 0.16 : night ? 0.3 : 0.42,
+    bloom: night ? 0.7 : 0.46,
+    saturation: 1.07,
+    low: night ? [0, 0.004, 0.02] : [0.002, 0.004, 0.016],
+    high: night ? [0, 0.004, 0.012] : [0.02, 0.01, -0.01],
+  };
+  const water = new T.PlaneGeometry(140, 207, light ? 80 : 168, light ? 87 : 196);
   water.rotateX(-Math.PI * 0.5);
   const p = water.attributes.position;
   // Concentrate breaks and crests in the foreground.
@@ -324,7 +460,7 @@ export function sea(T, scene, stage, light, reduced) {
   }
   const ocean = layer(water, seaVertex, seaFragment, 'Sea · moving swells');
   const banks = [];
-  const widths = [0, 0.91, 1.75, 2.35, 3.67, 5.3, 7.65, 9.7, 12.6, 17.8, 25, 34, 47, 62];
+  const widths = [0, 0.6, 1.1, 1.6, 2.1, 2.8, 3.67, 4.6, 5.8, 7.3, 9, 11, 13.6, 17, 21, 26, 32, 39, 48, 62];
   for (const side of [-1, 1]) {
     const coast = new T.PlaneGeometry(1, 1, widths.length - 1, light ? 88 : 176);
     const q = coast.attributes.position;
@@ -334,7 +470,10 @@ export function sea(T, scene, stage, light, reduced) {
   }
   return {
     tile,
-
+    clock: uniforms.clock,
+    sun,
+    tones: { sunlight, horizon, zenith: uniforms.zenith.value, night, squall },
+    dispose: () => mirror?.dispose(),
     update(v) {
       const anchor = -Math.floor(v.s / 5) * 5;
       ocean.position.z = -v.s;
@@ -345,7 +484,14 @@ export function sea(T, scene, stage, light, reduced) {
       uniforms.squall.value = storm;
       uniforms.clock.value = v.time * (reduced ? 0.57 : 1);
       uniforms.power.value = force * (reduced ? 0.56 : 1);
-      uniforms.wake.value = Math.min(1.54, 0.84 + v.speed / 67 + v.boost * 0.67);
+      uniforms.wake.value = Math.min(1.3, 0.72 + v.speed / 67 + v.boost * 0.5);
+      if (cast) {
+        cast(v.x, 0, -v.s - 13);
+        const { map, matrix } = keyLight.shadow;
+        uniforms.shadeOn.value = map ? 1 : 0;
+        uniforms.shadeMap.value = map?.texture ?? null;
+        uniforms.shadeAt.value = matrix;
+      }
       uniforms.vessel.value.set(v.x, -v.s, v.vx * 0.027, 0);
       return (x, s) => swell(x, s, uniforms.clock.value, uniforms.power.value);
     },

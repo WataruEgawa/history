@@ -22,13 +22,13 @@ export function controls(stage) {
   };
 }
 
-export function create({ T, scene, camera, stage, quality, reducedMotion = false }) {
+export function create({ T, renderer, scene, camera, stage, quality, reducedMotion = false }) {
   const light = quality === 'light';
   const { v, step } = voyage(stage);
-  const ocean = sea(T, scene, stage, light, reducedMotion);
+  const ocean = sea(T, scene, stage, light, reducedMotion, renderer);
   const fleet = vessels(T, scene, stage, ocean.tile, light);
-  const shore = coast(T, scene, stage, light, ocean.tile);
-  const effects = signals(T, scene, camera, stage, light, reducedMotion);
+  const shore = coast(T, scene, stage, light, ocean.tile, ocean.clock);
+  const effects = signals(T, scene, camera, stage, light, reducedMotion, ocean.tones);
   const screen = new T.Vector3();
   function project({ x, s }) {
     screen.set(x, 0.8, -s).project(camera);
@@ -56,6 +56,7 @@ export function create({ T, scene, camera, stage, quality, reducedMotion = false
   }
   follow();
   return {
+    dispose: ocean.dispose,
     update(dt, input = {}) {
       step(dt, input);
       follow();

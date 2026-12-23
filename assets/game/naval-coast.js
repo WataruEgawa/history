@@ -1,5 +1,7 @@
 import { lane } from './naval-voyage.js';
 import { sculpt } from './naval-vessels.js';
+import { rounded } from './finish.js';
+import { cards, leaves, leafMaterial } from './foliage.js';
 
 const { sin, cos, PI, floor, abs } = Math;
 const sides = [-1, 1];
@@ -32,7 +34,10 @@ export function upload(groups) {
 }
 
 function port(T, stage) {
-  const { sheet, box, beam, build } = sculpt(T);
+  const { sheet, box: block, beam, build } = sculpt(T);
+  // Surface numbers: 6 plaster, 7 roof tiles, 8 dressed stone.
+  const box = (x, y, z, w, h, d, tint, tag = tint === wall ? 6 : tint === roof ? 7 : 0) =>
+    block(x, y, z, w, h, d, tint, tag);
   const eastern = stage.hull === 'junk';
   const steam = stage.hull === 'steamer' || stage.hull === 'liner';
   const ancient = stage.hull === 'galley';
@@ -41,8 +46,8 @@ function port(T, stage) {
   const roof = desert ? 0x996541 : eastern ? 0x2a333f : 0x7b382a;
   const wood = 0x433029;
   // The local seaward direction is +X; the layout faces the fairway.
-  box(1, -0.48, 0, 3.8, 2.61, 15, 0x706457);
-  box(1, 0.91, 0, 4.2, 0.24, 15.34, 0x998568);
+  box(1, -0.48, 0, 3.8, 2.61, 15, 0x857a6c, 8);
+  box(1, 0.91, 0, 4.2, 0.24, 15.34, 0xa39680, 8);
   box(3.88, 0.66, 0.82, 2.3, 0.29, 5.9, wood);
   for (let j = 0; j < 6; j++) {
     const z = -1.7 + j * 1.03;
@@ -80,6 +85,7 @@ function port(T, stage) {
               ],
             ],
             roof,
+            7,
           );
           sheet(
             [
@@ -93,6 +99,7 @@ function port(T, stage) {
               ],
             ],
             roof,
+            7,
           );
         }
       }
@@ -130,6 +137,44 @@ function port(T, stage) {
   return build();
 }
 
+// Three trees and their undergrowth, drawn on crossed cards.
+function copse(T, stage, light) {
+  const { card, build } = cards(T);
+  const pines = Math.abs(stage.lat) > 47 || ['GR', 'TR', 'JP', 'KR'].includes(stage.country);
+  for (let j = -1; j <= 1; j++) {
+    const x = 0.7 * sin(j * 13.4),
+      z = j * 1.6,
+      h = 4.6 + 1.3 * sin(4.82 * j + 1);
+    const kind = pines && j !== 1 ? 2 : j ? 0 : 1;
+    const w = h * (kind === 2 ? 0.86 : 1.04);
+    for (let i = 0; i < (light ? 2 : 3); i++)
+      card(
+        x,
+        -0.4,
+        z,
+        w,
+        h * (kind === 2 ? 1.12 : 1),
+        kind,
+        j * 1.3 + (i * PI) / (light ? 2 : 3),
+        1 - 0.1 * i,
+      );
+  }
+  for (let j = 0; j < (light ? 4 : 11); j++) {
+    const a = j * 2.4;
+    card(
+      sin(a) * (0.7 + j * 0.13),
+      -0.3,
+      cos(a) * (1 + j * 0.2),
+      1.5,
+      0.75 + 0.3 * sin(j * 5),
+      3,
+      a * 1.7,
+      0.9,
+    );
+  }
+  return build();
+}
+
 function grove(T, dry, light) {
   const { sheet, beam, build } = sculpt(T);
   for (let j = -1; j <= 1; j++) {
@@ -157,45 +202,93 @@ function grove(T, dry, light) {
         }
         sheet(path, 0x617539);
       }
-    } else {
-      // Each lower bough sags at a different angle. Staggering the
-      // tips also breaks up the outline against the horizon.
-      const n = light ? 8 : 14;
-      for (let i = 0; i < 4; i++) {
-        const rows = [[], []];
-        for (let k = 0; k <= n; k++) {
-          const theta = (2 * PI * k) / n + i * 0.416;
-          const f = variation((k % n) * 3.86 + i * 11.1 + j * 63);
-          const r = (1.35 - 0.228 * i) * (0.56 + 0.48 * f + 0.17 * (k % 2));
-          const y = h * (0.24 + i * 0.183);
-          rows[0].push([
-            x + 0.17 + r * sin(theta),
-            y + 0.44 * f - 0.28 * (k % 2),
-            z + r * cos(theta),
-            0.52 + 0.48 * f,
-          ]);
-          rows[1].push([x + 0.28, y + h * 0.442, z, 1]);
-        }
-        sheet(rows, [0x143934, 0x1d4e3a, 0x2d5a43, 0x476c49][i]);
-      }
     }
   }
   return build();
 }
 
-export function coast(T, scene, stage, light, tile) {
-  const rock = new T.DodecahedronGeometry(1, 0);
-  const p = rock.attributes.position;
+// Weathered boulders: cut by a few flat planes, then worn by noise.
+function boulder(T, light) {
+  const g = new T.IcosahedronGeometry(1, light ? 2 : 6);
+  const p = g.attributes.position;
+  const v = new T.Vector3();
+  const cuts = Array.from({ length: 11 }, (_, i) => {
+    const y = 1 - (2 * (i + 0.5)) / 11,
+      r = Math.sqrt(1 - y * y);
+    return new T.Vector3(r * cos(i * 2.4 + 0.6), y, r * sin(i * 2.4 + 0.6));
+  });
   for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i),
-      y = p.getY(i),
-      z = p.getZ(i);
-    p.setXYZ(i, x + 0.294 * y, y + 0.124 * sin(23 * z + 16 * x), z + 0.175 * y);
+    v.fromBufferAttribute(p, i);
+    let r = 1.12;
+    for (const [k, c] of cuts.entries()) {
+      const d = v.dot(c);
+      if (d > 0.1) r = Math.min(r, (0.76 + 0.17 * variation(k * 3.1)) / d);
+    }
+    const crack = 1 - Math.abs(sin(v.x * 5.1 + 2 * sin(v.y * 4.3)) * cos(v.z * 4.7 + v.y * 3));
+    r += 0.035 * sin(v.x * 9 + v.y * 7) * cos(v.z * 8) - 0.07 * crack ** 6 + 0.014 * sin(v.y * 31 + v.x * 23);
+    p.setXYZ(i, v.x * r + 0.2 * v.y, v.y * r, v.z * r + 0.12 * v.y);
   }
-  rock.computeVertexNormals();
-  const solid = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.84, side: T.DoubleSide });
+  return rounded(T, g);
+}
+
+// Plaster, tiles and masonry share the ship's vertex layout.
+function masonry(T, tile) {
+  const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, side: T.DoubleSide });
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.grain = { value: tile };
+    shader.vertexShader =
+      'attribute vec4 weave;varying float kind;varying vec3 spot,ways;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nkind=weave.w;spot=position;ways=abs(normal);',
+      );
+    shader.fragmentShader =
+      'varying float kind;varying vec3 spot,ways;uniform sampler2D grain;\n' +
+      shader.fragmentShader
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+        vec2 face=ways.x>ways.z?spot.zy:spot.xy;
+        if(ways.y>.7)face=spot.xz;
+        float g1=texture2D(grain,face*.13).r,g2=texture2D(grain,face*.71).r;
+        float cut=0.;
+        if(kind>7.5){
+          vec2 b=face*vec2(.95,1.9);
+          b.x+=.5*floor(mod(b.y,2.));
+          vec2 e=abs(fract(b)-.5);
+          cut=smoothstep(.43,.49,max(e.x,e.y));
+          float each=fract(sin(dot(floor(b),vec2(12.7,78.2)))*437.5);
+          diffuseColor.rgb*=(.62+.5*each)*(.6+.8*g2)*(1.-.5*cut);
+          diffuseColor.rgb*=mix(vec3(.42,.5,.42),vec3(1.),smoothstep(-.7,.5,spot.y));
+        }else if(kind>6.5){
+          // Overlapping courses of curved tiles.
+          vec2 t=vec2((ways.x>ways.z?spot.z:spot.x)*5.6,spot.y*6.4);
+          float barrel=abs(fract(t.x)-.5)*2.;
+          float lip=fract(t.y);
+          float each=fract(sin(dot(floor(t),vec2(3.7,91.2)))*917.3);
+          diffuseColor.rgb*=(.55+.55*each)*(.55+.55*(1.-barrel*barrel))*(.6+.45*smoothstep(0.,.3,lip))*(.75+.5*g2);
+        }else if(kind>5.5){
+          float streak=texture2D(grain,vec2(face.x*.9,face.y*.07)).r;
+          float patchy=smoothstep(.56,.68,texture2D(grain,face*.29+4.).r);
+          diffuseColor.rgb*=.74+.34*g1+.16*g2-.26*streak*smoothstep(1.,6.,spot.y);
+          diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.72,.62,.52),patchy*.6);
+          diffuseColor.rgb*=.62+.38*smoothstep(.9,2.4,spot.y);
+        }else diffuseColor.rgb*=.6+.7*texture2D(grain,vec2(face.x*1.4,face.y*.3)).r;`,
+        )
+        .replace(
+          '#include <emissivemap_fragment>',
+          'if(kind<.5&&vColor.r>.9&&vColor.b<.2)totalEmissiveRadiance+=vColor.rgb*.7;',
+        );
+  };
+  mat.customProgramCacheKey = () => 'harbour';
+  return mat;
+}
+
+export function coast(T, scene, stage, light, tile, clock) {
+  const rock = boulder(T, light);
+  const solid = masonry(T, tile);
   const dry = ['CL', 'EG', 'IN'].includes(stage.country) || stage.id === 'au-coral';
-  const cragMaterial = new T.MeshStandardMaterial({ roughness: 0.95, flatShading: true });
+  const cragMaterial = new T.MeshStandardMaterial({ roughness: 0.93 });
   cragMaterial.onBeforeCompile = (shader) => {
     shader.uniforms.grain = { value: tile };
     shader.vertexShader =
@@ -203,22 +296,48 @@ export function coast(T, scene, stage, light, tile) {
       shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nlocalRock=position;');
     shader.fragmentShader =
       'varying vec3 localRock; uniform sampler2D grain;\n' +
-      shader.fragmentShader.replace(
-        '#include <color_fragment>',
-        `
+      shader.fragmentShader
+        .replace(
+          '#include <color_fragment>',
+          `
         #include <color_fragment>
-        vec2 panel=vec2(localRock.x+.63*localRock.z,localRock.y-.26*localRock.z);
-        float stratum=texture2D(grain,panel*vec2(.14,.37)).r;
-        float rough=texture2D(grain,panel*1.63).r;
-        diffuseColor.rgb*=.26+stratum*.73+rough*.59;
-        diffuseColor.rgb*=.27+.75*smoothstep(-.26,.29,localRock.y);
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.096,.171,.065),smoothstep(.73,.94,localRock.y+stratum*.18)*.69);`,
-      );
+        vec3 rp=localRock*2.2;
+        vec3 rw=abs(normalize(localRock));
+        vec2 panel=rw.x>rw.z?rp.zy:rp.xy;
+        if(rw.y>.75)panel=rp.xz;
+        float stratum=texture2D(grain,panel*vec2(.05,.21)).r;
+        float rough=texture2D(grain,panel*.47).r;
+        float fine=texture2D(grain,panel*1.9).r;
+        float crack=smoothstep(.0,.14,abs(texture2D(grain,panel*.11+3.).r*2.-1.));
+        diffuseColor.rgb*=(.4+stratum*.75+rough*.45)*(.6+.6*fine)*(.5+.5*crack);
+        float tide=smoothstep(-.12,.24,localRock.y+rough*.14);
+        diffuseColor.rgb*=mix(vec3(.3,.34,.27),vec3(1.),tide);
+        float moss=smoothstep(.6,.95,localRock.y+rough*.4);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.17,.06)*(.5+fine),moss*.75);`,
+        )
+        .replace(
+          '#include <normal_fragment_maps>',
+          `#include <normal_fragment_maps>
+        vec2 bump=texture2D(grain,panel*.33).gb+texture2D(grain,panel*1.1).gb*.7-.85;
+        normal=normalize(normal+vec3(bump.x,bump.y,0.)*.9);
+        roughnessFactor=mix(.35,.94,tide);`,
+        );
   };
   const stone = batch(T, scene, rock, cragMaterial, 210, 'crags');
-  const trees = batch(T, scene, grove(T, dry, light), solid, light ? 25 : 54, 'coastal groves');
+  const autumn = stage.weather === 'amber' || stage.weather === 'cinder';
+  const leaf = dry ? null : leafMaterial(T, leaves(T, { autumn, light }), { clock, soft: !light });
+  const trees = batch(
+    T,
+    scene,
+    dry ? grove(T, true, light) : copse(T, stage, light),
+    leaf ? leaf.material : solid,
+    light ? 25 : 90,
+    'coastal groves',
+  );
+  if (leaf) trees.customDepthMaterial = leaf.depth;
   const haven = batch(T, scene, port(T, stage), solid, 8, 'port');
   const items = [stone, trees, haven];
+  for (const item of items) item.castShadow = item.receiveShadow = !light;
   const pivot = new T.Object3D();
   const tint = new T.Color();
   const seed = stage.year + stage.lon;
@@ -271,6 +390,17 @@ export function coast(T, scene, stage, light, tile) {
         if ((!light || i % 2) && variation(k + 14) > 0.23) {
           const scale = 0.69 + variation(k + 66) * 0.91;
           add(trees, edge + sign * 1.86, 0.57, s, 3.61 * k, scale, scale, scale);
+          if (!light && variation(k + 31) > 0.4)
+            add(
+              trees,
+              edge + sign * (4.6 + 2 * variation(k + 9)),
+              1.7,
+              s + 3,
+              2.1 * k,
+              scale,
+              scale * 0.9,
+              scale,
+            );
         }
       }
     }
