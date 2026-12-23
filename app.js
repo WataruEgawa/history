@@ -5,6 +5,7 @@ import { illustration as cover } from './assets/game/illustrations.js';
 import { points } from './assets/game/turning-points.js';
 import { importance, starLabel } from './assets/game/importance.js';
 import { modes } from './data/campaigns.js';
+import { lifespan } from './data/lifespans.js';
 import {
   events,
   byId,
@@ -99,9 +100,9 @@ $('playTime').onclick = () => {
   timer = setInterval(() => {
     if (era === periods.length - 1) return stopTime();
     era++;
-    explore('world');
+    explore('stay');
   }, 3500);
-  explore('world');
+  explore('stay');
   $('timeCaption').hidden = false;
 };
 document.addEventListener('visibilitychange', () => {
@@ -173,10 +174,10 @@ function closeArticle() {
 }
 function filtered() {
   if (battlesOnly) return routes.map((r) => r.event);
-  return inPeriod(era, $('region').value, $('theme').value);
+  return inPeriod(era, $('region').value, $('theme').value, $('nationFilter').value);
 }
 function clearFilters() {
-  $('region').value = '';
+  $('region').value = $('nationFilter').value = '';
   $('theme').value = '';
 }
 function setEra(index, requestedYear) {
@@ -184,14 +185,15 @@ function setEra(index, requestedYear) {
   if (index < 0 || index >= periods.length) return;
   battlesOnly = false;
   era = index;
-  const mode = realmsOnly ? 'stay' : $('region').value ? 'area' : 'world';
+  // Moving through time never moves the reader's map. A typed year still opens
+  // the nearest event, but only one inside the area being viewed.
   if (requestedYear !== undefined && !realmsOnly) {
     const closest = filtered()
-      .slice()
+      .filter(map.inView)
       .sort((a, b) => Math.abs(a.year - requestedYear) - Math.abs(b.year - requestedYear))[0];
-    if (closest) return select(closest, mode);
+    if (closest) return select(closest, 'stay');
   }
-  explore(mode);
+  explore('stay');
 }
 function select(item, mode, step = 1) {
   stopTime();
@@ -221,9 +223,39 @@ function select(item, mode, step = 1) {
 }
 function updateFilters() {
   stopTime();
-  explore($('region').value ? 'area' : 'world');
+  const nation = $('nationFilter').value;
+  explore(nation ? 'stay' : $('region').value ? 'area' : 'world');
+  if (nation) map.frame(nation);
 }
-$('region').onchange = updateFilters;
+// Present-day countries nested under the broad regions. The counts follow the
+// chosen period and theme, so an empty country is visible before it is picked.
+const nations = [...new Set(events.map((e) => e.country))].sort((a, b) =>
+  country(a).localeCompare(country(b), 'ja'),
+);
+function renderNations() {
+  const field = $('nationFilter'),
+    chosen = field.value,
+    broad = $('region').value;
+  const counts = new Map();
+  for (const e of inPeriod(era, broad, $('theme').value))
+    counts.set(e.country, (counts.get(e.country) || 0) + 1);
+  const option = (code) => new Option(`${country(code)}（${counts.get(code) || 0}）`, code);
+  field.replaceChildren(new Option('すべての国・地域', ''));
+  if (broad) field.append(...nations.filter((c) => region(c) === broad).map(option));
+  else
+    for (const name of regions) {
+      const group = document.createElement('optgroup');
+      group.label = name;
+      group.append(...nations.filter((c) => region(c) === name).map(option));
+      field.append(group);
+    }
+  field.value = chosen;
+}
+$('region').onchange = () => {
+  $('nationFilter').value = '';
+  updateFilters();
+};
+$('nationFilter').onchange = updateFilters;
 $('theme').onchange = updateFilters;
 $('home').onclick = () => {
   battlesOnly = false;
@@ -475,8 +507,8 @@ function commandCard(stage) {
   const current = options.find((p) => p.name === requested) || options[0];
   return `<section class="command">
     <div class="command-sides">
-      <span>${portrait(ally)}<b>${ally.name}</b></span>
-      <i>×</i><span>${portrait(enemy)}<b>${enemy.name}</b></span>
+      <span>${portrait(ally)}<b>${ally.name}</b><small class="life">${lifespan(ally.name)}</small></span>
+      <i>×</i><span>${portrait(enemy)}<b>${enemy.name}</b><small class="life">${lifespan(enemy.name)}</small></span>
     </div>
     <small class="enemy-call">敵の号令　${threat}</small>
     <small>${stage.mode ? context : ally.role + '　／　' + enemy.role}</small>
@@ -600,7 +632,7 @@ function renderDetail() {
     const other = noRecord ? events.filter((e) => e.country === noRecord) : inPeriod(era);
     const area = noRecord
       ? country(noRecord)
-      : [$('region').value, $('theme').value].filter(Boolean).join('・');
+      : [$('nationFilter').value ? country($('nationFilter').value) : $('region').value, $('theme').value].filter(Boolean).join('・');
     $('detail').innerHTML =
       '<div class="empty"><h2>' +
       area +
@@ -733,6 +765,7 @@ function showList(title, items) {
   show(title, rows(items));
 }
 function render(mode) {
+  renderNations();
   visible = filtered();
   document.body.classList.toggle('battles-only', battlesOnly);
   $('returnMap').hidden = $('allEras').hidden = !battlesOnly;
@@ -1020,7 +1053,7 @@ $('help').onclick = () =>
     'ECHOES OF WAR の遊び方',
     '<h3>日本史と世界史を順に読む</h3><p>地図の下で通史を選ぶと、目次から主な転換点を開けます。解説の最後で別の地域と比較したり、次の出来事に進んだりできます。読んだ位置はブラウザに保存します。</p>' +
       '<h3>年代を選ぶ</h3><p>年を押して西暦・紀元前を入力するか、目盛りを動かして年代を選びます。目盛りは時代ごとに間隔が異なります。</p>' +
-      '<h3>地図を探索する</h3><p>ピンや国を押して解説を読みます。数字は近くの出来事の件数です。＋で拡大して地図を動かせます。地域とテーマの絞り込みは地図に適用されます。</p>' +
+      '<h3>地図を探索する</h3><p>ピンや国を押して解説を読みます。数字は近くの出来事の件数です。＋で拡大して地図を動かせます。地域を選ぶと、右隣で現在の国・地域まで絞り込めます。年代を動かしても、拡大した場所はそのままです。</p>' +
       '<h3>戦いに参加する</h3><p>赤地に金の旗が参戦できる場所です。「戦場一覧」から全時代の戦場だけを地図に表示したり、「出陣」で直接参加したりできます。地図の下の「歴史の旅」や上の人物一覧から、各地の前史を開くこともできます。「前史」「戦い」「その後」を押すと、歴史を順にたどれます。「戦いに参加」で、当時の人々をモデルにした架空の主人公としてゲームを始めます。</p>' +
       '<h3>版図を比べる</h3><p>「版図のみ」でピンと旗を隠せます。拡大したまま年代を動かし、同じ地域の変化を比較できます。もう一度押すとピンと旗が戻ります。「再生」で代表年ごとの地図が切り替わり、「停止」で再生前のピン表示に戻ります。</p>' +
       '<h3>重要度の目安</h3><p>★5は世界史の大きな転換点、★4は複数の地域や世代に及ぶ変化、★3は一国や一つの分野の節目、★2は背景を補う話題、★1は地域や個人に焦点を当てた記事です。史料の信頼性・人命の重みやゲームの難易度を表すものではありません。</p>' +

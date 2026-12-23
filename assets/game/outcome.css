@@ -1,0 +1,288 @@
+/* Victory and defeat fill the screen; the panel underneath stays readable. */
+#modal:has(.outcome) {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: auto;
+  background: #070a10;
+}
+#modal:has(.outcome) #panel {
+  padding: 0;
+  max-width: none;
+}
+#modal:has(.outcome) #heading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+#modal:has(.outcome) #close {
+  position: fixed;
+  z-index: 5;
+  top: max(10px, env(safe-area-inset-top));
+  right: 10px;
+}
+.outcome {
+  --glow: #ffcf6b;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  color: #fff3d8;
+}
+.outcome.lost {
+  --glow: #c63a30;
+}
+.outcome-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 52dvh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  text-align: center;
+  padding: 48px 16px 26px;
+}
+.outcome-stage::before,
+.outcome-stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+}
+.outcome-stage::before {
+  background: var(--scene) center 28% / cover;
+  animation: outcome-push 9s ease-out both;
+}
+.outcome.lost .outcome-stage::before {
+  filter: grayscale(0.85) brightness(0.55);
+}
+.outcome-stage::after {
+  z-index: -2;
+  background:
+    radial-gradient(ellipse at 50% 46%, #0000 12%, #070a10b8 76%),
+    linear-gradient(#070a1080, #070a1047 40%, #070a10 99%);
+}
+.outcome.lost .outcome-stage::after {
+  background:
+    radial-gradient(ellipse at 50% 46%, #35080866, #0a0506e6 78%),
+    linear-gradient(#0a050699, #0000 40%, #070a10 99%);
+}
+.outcome-rays {
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 47%;
+  width: 190vmax;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: repeating-conic-gradient(#ffd77a4d 0 5deg, #ffd77a00 9deg 15deg);
+  mask: radial-gradient(#000, #0000 46%);
+  animation: outcome-turn 60s linear infinite;
+}
+.outcome.lost .outcome-rays {
+  display: none;
+}
+.outcome-motes i {
+  position: absolute;
+  z-index: -1;
+  bottom: -12px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--glow);
+  box-shadow: 0 0 9px var(--glow);
+  animation: outcome-rise 6s linear infinite;
+}
+.outcome.lost .outcome-motes i {
+  bottom: auto;
+  top: -12px;
+  background: #8d8580;
+  box-shadow: none;
+  animation-name: outcome-fall;
+}
+.outcome-stage > small {
+  font: 600 clamp(14px, 3.8vw, 20px) var(--mincho, serif);
+  letter-spacing: 0.08em;
+  text-shadow: 0 2px 8px #000;
+}
+.outcome-mark {
+  position: relative;
+  margin: 6px 0 0;
+}
+.outcome-mark strong {
+  display: block;
+  font:
+    900 clamp(92px, 29vw, 210px) / 1.12 'Hiragino Mincho ProN',
+    'Yu Mincho',
+    'Noto Serif CJK JP',
+    'Noto Serif JP',
+    serif;
+  letter-spacing: 0.04em;
+  margin-right: -0.04em;
+  color: transparent;
+  background: linear-gradient(#fffbe6 18%, #ffdf8c 45%, #c8811f 56%, #ffe9ac 74%, #b06a15);
+  background-clip: text;
+  -webkit-background-clip: text;
+  filter: drop-shadow(0 3px 0 #552a08) drop-shadow(0 0 26px #ffb53ba8);
+  animation: outcome-slam 0.62s cubic-bezier(0.2, 1.5, 0.4, 1) 0.12s both;
+}
+.outcome.lost .outcome-mark strong {
+  background-image: linear-gradient(#f2e7e2 12%, #b9a49f 44%, #7d1713 60%, #d8483b 84%, #5a0f0c);
+  filter: drop-shadow(0 3px 0 #1d0505) drop-shadow(0 0 24px #a51c1494);
+  animation: outcome-sink 1s ease-out 0.12s both;
+}
+.outcome .result {
+  font:
+    800 clamp(23px, 7.4vw, 46px) Imperial,
+    serif;
+  letter-spacing: 0.34em;
+  margin-right: -0.34em;
+  color: var(--glow);
+  text-shadow: 0 2px 10px #000;
+  animation: outcome-show 0.6s ease-out 0.55s both;
+}
+.outcome.lost .result {
+  color: #e8847a;
+}
+#panel .outcome-stage p {
+  margin: 12px 0 0;
+  font-size: 16px;
+  line-height: 1.7;
+  max-width: 32em;
+  text-wrap: balance;
+  text-shadow: 0 1px 6px #000;
+  animation: outcome-show 0.6s ease-out 0.7s both;
+}
+.outcome-sheet {
+  flex: 1;
+  width: min(680px, 100%);
+  margin: 0 auto;
+  padding: 4px 20px 22px;
+  animation: outcome-show 0.6s ease-out 0.8s both;
+}
+.outcome-score {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: clamp(26px, 9vw, 64px);
+  text-align: center;
+}
+.outcome-score small {
+  display: block;
+  font-size: 13px;
+  color: #d9c9a6;
+}
+.outcome-score b {
+  font:
+    700 clamp(44px, 13vw, 68px) / 1.05 Score,
+    serif;
+  color: #ffdf9b;
+  font-variant-numeric: tabular-nums;
+}
+.outcome-rank b {
+  color: #fff;
+  text-shadow: 0 0 18px var(--glow);
+}
+.outcome-score em {
+  position: absolute;
+  right: 0;
+  top: -34px;
+  padding: 3px 11px;
+  font: 700 13px sans-serif;
+  color: #3a1602;
+  background: #ffd36d;
+  border-radius: 2px;
+  rotate: 5deg;
+}
+.outcome .stats {
+  margin: 14px 0;
+}
+.outcome-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  padding: 14px 16px max(14px, env(safe-area-inset-bottom));
+  background: linear-gradient(#070a1000, #070a10f2 26%);
+}
+.outcome-actions > * {
+  flex: 1 1 140px;
+  max-width: 330px;
+  min-height: 52px;
+  display: grid;
+  place-content: center;
+  text-align: center;
+}
+@keyframes outcome-slam {
+  from {
+    opacity: 0;
+    transform: scale(2.7);
+  }
+  55% {
+    opacity: 1;
+  }
+}
+@keyframes outcome-sink {
+  from {
+    opacity: 0;
+    transform: translateY(-38px);
+    filter: blur(9px);
+  }
+}
+@keyframes outcome-show {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes outcome-push {
+  from {
+    transform: scale(1.16);
+  }
+}
+@keyframes outcome-turn {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes outcome-rise {
+  to {
+    transform: translate(24px, -62dvh);
+    opacity: 0;
+  }
+}
+@keyframes outcome-fall {
+  to {
+    transform: translate(-30px, 62dvh);
+    opacity: 0;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .outcome-stage {
+    min-height: 74dvh;
+    padding-top: 14px;
+  }
+  .outcome-mark strong {
+    font-size: 92px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .outcome *,
+  .outcome-stage::before {
+    animation: none !important;
+  }
+  .outcome-motes {
+    display: none;
+  }
+}

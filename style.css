@@ -2748,6 +2748,16 @@ nav button,
 .battles-only #journeys {
   display: none;
 }
+.bookmarks .primary {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+}
+.bookmarks button > span:last-child {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
 .bookmarks button:not(.primary) {
   width: 100%;
   display: flex;
@@ -2823,5 +2833,30 @@ nav button,
   }
   #journeys b {
     font-size: 14px;
+  }
+}
+
+/* The country filter sits beside its broad region and wraps on a phone. */
+.filters {
+  flex-wrap: wrap;
+}
+#nationFilter {
+  max-width: 190px;
+  text-overflow: ellipsis;
+}
+.command-sides .life {
+  font: 500 12px/1.4 var(--number);
+  color: #cbbd9a;
+  overflow-wrap: normal;
+}
+@media (max-width: 740px) {
+  .filters {
+    gap: 6px;
+  }
+  #region {
+    max-width: 122px;
+  }
+  #nationFilter {
+    max-width: 162px;
   }
 }

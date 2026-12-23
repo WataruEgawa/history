@@ -289,12 +289,6 @@
 .saga .sight::after {
   transform: rotate(90deg);
 }
-.saga-result {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  color: #f6d28c;
-}
 @media (max-height: 465px) {
   .saga #notice {
     top: 24%;

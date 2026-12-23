@@ -5,6 +5,7 @@ import * as T from './three.js';
 import { modes } from '../../data/campaigns.js';
 import { controls as makeInput } from './input.js';
 import { makeAudio } from './audio.js';
+import { outcome, playOutcome } from './outcome.js';
 import { preferences, preferencesPanel, save, load } from './preferences.js';
 
 const $ = (id) => document.getElementById(id);
@@ -300,16 +301,30 @@ export async function launch(stage) {
   function finish(view) {
     status('done');
     const cleared = view.result === 'clear';
-    const best = Math.max(Number(load(stage.id)) || 0, Math.round(view.score + order.bonus));
-    if (cleared) save(stage.id, best);
+    const points = Math.round(view.score + order.bonus);
+    const previous = Number(load(stage.id)) || 0;
+    if (cleared) save(stage.id, Math.max(previous, points));
+    const again = `<button class="${cleared ? 'outline' : 'gold'}" id="retry">もう一度挑む</button>`;
+    const onward = `<a class="${cleared ? 'gold' : 'outline'}" href="${returnTo}">史実と地図に戻る</a>`;
     popup(
-      cleared ? '任務達成' : '任務失敗',
-      `<div class="saga-result">${modes[stage.mode]}　${stage.title}<b>${Math.round(view.score + order.bonus).toLocaleString()} 点</b></div>
-    <h3>史実のその後</h3><p>${stage.aftermath}</p><p class="note">この任務と勝敗は創作です。</p>
-    <div class="stack"><button class="gold" id="retry">もう一度挑む</button>
-    <a class="outline" href="${returnTo}">史実と地図に戻る</a>
-    <a class="outline" href="./assets/game/atlas.html?battles=1">戦場一覧へ</a></div>`,
+      cleared ? '勝利' : '敗北',
+      outcome({
+        won: cleared,
+        stage,
+        line: cleared ? '任務達成　' + stage.objective : '任務失敗。' + help.guide,
+        score: points,
+        record: cleared && points > previous,
+        stats: [
+          ['戦い方', modes[stage.mode]],
+          ['任務', view.progress + ' / ' + view.goal],
+          ['残り体力', Math.round(clamp(view.health) * 100) + '%'],
+        ],
+        actions: cleared ? onward + again : again + onward,
+        more: `<h3>史実のその後</h3><p>${stage.aftermath}</p><p class="note">この任務と勝敗は創作です。</p>
+          <div class="stack"><a class="outline" href="./assets/game/atlas.html?battles=1">戦場一覧へ</a></div>`,
+      }),
     );
+    playOutcome(panel);
     $('retry').onclick = begin;
   }
   $('pause').onclick = pause;

@@ -272,3 +272,15 @@
     line-height: 1.6;
   }
 }
+
+.fromCast .life,
+.person-profile .life {
+  display: block;
+  margin: 0;
+  font: 600 13px/1.5 var(--number);
+  color: #ffdd9c;
+}
+.fromCast .life {
+  font-size: 12px;
+  padding: 0 4px;
+}

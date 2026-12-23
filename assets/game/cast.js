@@ -1,3 +1,4 @@
+import { lifespan } from '../../data/lifespans.js';
 import { recordFor } from './history.js';
 import { guestFor, akechi } from './figures.js';
 
@@ -95,7 +96,9 @@ export function portraits(stage) {
           p.role +
           '</small><b>' +
           p.name +
-          '</b><p>' +
+          '</b><span class="life">' +
+          lifespan(p.name) +
+          '</span><p>' +
           p.bio +
           '</p>' +
           (p.source

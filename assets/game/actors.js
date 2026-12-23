@@ -613,7 +613,7 @@ export function makeActors(T, scene, biome = 'kyoto', id = originals[biome], onF
       }
     }
     if (roll > 0 && roll < 1) rollBody(b, a, yaw, roll, hip, baseScale, dash, model.relicTip);
-    props.place(model, a, b.relic, b['hand-1']);
+    props.place(model, a, b.relic, b.shield);
     transform(
       local,
       hipFrame.elements[12],

@@ -12,6 +12,12 @@ const clips = {
     [-0.16, 0.54, 1.11, 0.84, 0.24, 0.08, -0.16, 0.046, 0.1, 0.48, 0.22, -0.17, -0.162, 0.075, 0.079, 0.184],
     [0.52, 0.17, 0.68, 0.58, 0.39, -0.37, 1.77, -0.08, -0.98, 1.15, 0.3, -0.26, -0.198, 0.083, 0.137, 0.245],
   ],
+  // Spears and bayonets drive straight along the line of the shaft.
+  thrust: [
+    [-0.52, 0.2, -0.16, 0.2, 0.3, 0.42, -0.2, 0.06, 0.34, -0.82, 0.05, 0.06, -0.15, 0.03, -0.07, -0.16],
+    [-0.19, 0.44, 1.02, 0.12, 0.34, 0.66, -0.03, 0.02, 0.08, 0.66, 0.36, -0.09, -0.215, 0.055, 0.045, 0.285],
+    [-0.27, 0.36, 0.78, 0.2, 0.3, 0.52, 0.07, -0.04, 0.02, 0.44, 0.28, -0.06, -0.18, 0.05, 0.03, 0.2],
+  ],
   rise: [
     [-0.73, -0.18, 0.19, 0.19, 0.49, 0.65, -1.24, -0.283, 0.26, -0.69, 0.41, 0.29, -0.33, 0.009, -0.118, -0.09],
     [-0.27, 0.34, 1.15, 0.62, 0.14, 0.24, -0.12, -0.18, 0.15, 0.29, 0.28, 0.06, -0.15, 0.071, -0.02, 0.168],
@@ -58,6 +64,8 @@ const guards = {
   guard: [-0.48, 0.163, 0.504, -0.66, 1.08],
   boss: [-0.62, 0.086, 0.375, -1.07, 0.51],
 };
+const centred = [-0.11, 0.2, 0.48, -0.02, 0.76];
+const ported = [-0.33, 0.04, 0.19, 0.5, 0.98];
 // The witness, companions and final apparition echo the same chapter
 // motif at rest. Offset the wrist, crest angle, torso turn and split stance.
 const stances = {
@@ -142,13 +150,17 @@ export function choreography(T, id) {
     z = new T.Vector3(),
     normal = new T.Vector3(),
     aim = new T.Vector3(),
+    support = new T.Vector3(),
     centre = new T.Vector3();
   const rot = new T.Euler(0, 0, 0, 'YXZ');
   const scale = new T.Vector3();
   const output = {};
   function keys(a, model, stride, step, breathe, dash, command, gather, defiance, state, dt) {
     const role = model.kind;
-    const still = guards[role];
+    // Both hands on the haft: swords in a centre guard, long arms ported across
+    // the body. Runners keep the weapon trailing low behind them.
+    const paired = model.arm.offhand && role !== 'runner';
+    const still = paired ? (model.arm.polearm ? ported : centred) : guards[role];
     const phase = a.phase || 0;
     const variant = role === 'hero' || role === 'boss' ? 0 : sin(phase * 4.125);
     const oscillation = 0.042 * breathe + 0.08 * variant;
@@ -198,7 +210,12 @@ export function choreography(T, id) {
     // follow-through clock expires. Hold the line until it decelerates.
     const progress = a.ordering ? 0 : a.rush > 0 ? (p >= 0.55 ? min(0.75, p) : 0.75) : p;
     if (progress > 0) {
-      sample(q, clips[motion] || clips.sweep, progress, impact);
+      sample(
+        q,
+        clips[model.arm.thrust && motion === 'sweep' ? 'thrust' : motion] || clips.sweep,
+        progress,
+        impact,
+      );
       // A broad, planted arc for the heavy cast, a low diving line for
       // runners, a higher silhouette for allies covering the player.
       const active = sin(Math.PI * progress);
@@ -331,6 +348,23 @@ export function choreography(T, id) {
       forearm = b['hand' + s];
     shoulder.set(s * (model.shoulder ?? 0.324), 0.566, 0.003).applyMatrix4(chest);
     grip.set(q[i] + chest.elements[12], hip + q[i + 1], q[i + 2] + chest.elements[14]);
+    if (!main && model.arm.offhand) {
+      // Close the second hand on the haft whenever the pose allows it. On a
+      // long arm it slides to the nearest place ahead of the leading hand.
+      z.setFromMatrixColumn(rel, 2);
+      const along = model.arm.polearm
+        ? min(0.42, max(0.15, elbow.subVectors(shoulder, centre).dot(z)))
+        : -model.arm.offhand;
+      support.copy(centre).addScaledVector(z, along);
+      const reach = 1 - ease(clamp((support.distanceTo(shoulder) - 0.76) / 0.1));
+      const front = ease(clamp((support.z - chest.elements[14] - 0.04) / 0.14));
+      grip.lerp(support, reach * front * (1 - dash) * (1 - command) * (1 - death));
+    } else if (!main && model.arm.shield) {
+      // Carry the shield ahead of the ribs, turned with the shoulders.
+      const cover = (1 - dash) * (1 - death) * (1 - 0.45 * output.weight);
+      support.set(0.27, 0.27, 0.43).applyMatrix4(chest);
+      grip.lerp(support, 0.86 * cover);
+    }
     // Two-link solve in the heading frame. A separate pole keeps the elbow
     // away from the ribs even when the wrist travels across the centre line.
     axis.subVectors(grip, shoulder);
@@ -364,6 +398,13 @@ export function choreography(T, id) {
     z.crossVectors(x, y);
     basis.makeBasis(x, y, z).scale(scale).setPosition(elbow);
     forearm.multiplyMatrices(root, basis);
+    if (!main && b.shield) {
+      const lower = 1 - dash;
+      basis.makeRotationFromEuler(rot.set(-0.06 * lower, 0.24 * lower + 0.55 * output.twist, 0.05));
+      basis.setPosition(grip.x - 0.02, grip.y + 0.02, grip.z + 0.075);
+      b.shield.multiplyMatrices(root, basis);
+      basis.makeBasis(x, y, z).scale(scale).setPosition(elbow);
+    }
     if (main) {
       centre.copy(model.relicPoint).applyMatrix4(basis);
       if (q[7] < 0) {
