@@ -812,7 +812,7 @@ function craft(T, id, kind) {
     color,
     geometry,
     tip: new T.Vector3(...tip),
-    base: new T.Vector3(tip[0] * 0.25, 0, Math.min(tip[2] * 0.45, tip[2] - 0.55)),
+    base: new T.Vector3(tip[0] * 0.25, 0, Math.min(tip[2] * 0.45, tip[2] - 0.6)),
   };
 }
 
