@@ -35,9 +35,10 @@ test('every stage has its own hero, military portrayal, art, dialogue and two mo
     stages.map((s) => army(s).call),
     stages.map((s) => recordFor(s).hero),
     stages.map((s) => army(s).soldier),
-    stages.map((s) => encounters[s.id][3]),
+    stages.map((s) => encounters[s.id][1]),
+    stages.map((s) => encounters[s.id][4]),
   ])
-    assert.equal(new Set(list).size, 12);
+    assert.equal(new Set(list).size, stages.length);
   for (const stage of stages) {
     const { hero } = recordFor(stage);
     const transcript = Array.from({ length: 8 }, (_, i) => dialogue(stage, hero, i));
@@ -254,11 +255,11 @@ test('camera arm stays inside the city wall and inputs match the screen and audi
   }
 });
 
-test('all 25 named historical figures have unique static portraits and references', () => {
+test('all named historical figures have unique static portraits and references', () => {
   const roster = stages.flatMap(cast);
-  assert.equal(roster.length, 25);
-  assert.equal(new Set(roster.map((p) => p.name)).size, 25);
-  assert.equal(new Set(roster.map((p) => p.face)).size, 25);
+  assert.equal(roster.length, 35);
+  assert.equal(new Set(roster.map((p) => p.name)).size, roster.length);
+  assert.equal(new Set(roster.map((p) => p.face)).size, roster.length);
   for (const stage of stages) {
     for (const person of cast(stage)) {
       assert.ok(person.name && person.role && person.bio && person.message);

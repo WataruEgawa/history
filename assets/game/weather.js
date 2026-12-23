@@ -1,3 +1,4 @@
+import { inherit } from './variants.js';
 import { seededRandom } from './landscape.js';
 
 // Debris, sunlight at the climax, mist colour and the fraction of the
@@ -16,6 +17,7 @@ const conditions = {
   'pe-cajamarca': ['mist', 0xd5c1ac, 0x9e9fa4, 0.79],
   'et-adwa': ['dust', 0xe6b88f, 0xbf9e7e, 0.93],
 };
+inherit(conditions, 'conditions');
 const flakes = {
   embers: [0, 240, 0xff9d38],
   spray: [1, 175, 0xfbeecd],

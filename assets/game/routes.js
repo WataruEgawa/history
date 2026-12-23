@@ -1,3 +1,4 @@
+import { inherit } from './variants.js';
 import { campaigns } from '../../data/campaigns.js';
 // A route starts at an existing atlas entry and leads to a playable one.
 // The aftermath stays attached to the historical battle, not a new atlas pin.
@@ -124,6 +125,7 @@ const chapters = {
     next: 'jp-edo',
   },
 };
+inherit(chapters, 'chapters');
 
 export const routes = stages
   .map((stage) => ({

@@ -1,6 +1,7 @@
 // Hand weapons for the twelve melee chapters. Every piece is one rigid mesh
 // from pommel to point, held at the origin with the blade along +Z and the
 // cutting edge towards +X. Silhouettes are simplified, not museum replicas.
+import { inherit } from './variants.js';
 
 // Gilt, enamel and glow on the fictional captain's weapon.
 const enamelColors = {
@@ -17,6 +18,7 @@ const enamelColors = {
   'pe-cajamarca': [0xd2ddea, 0x303242, 0x51b1ff],
   'et-adwa': [0x9d614a, 0x1b1621, 0xff4603],
 };
+inherit(enamelColors, 'enamelColors');
 
 // What each side carries. Shapes follow the arms of the period; the faint
 // light in the fuller of the hero's and the captain's weapon is fiction.
@@ -143,6 +145,7 @@ const armoury = {
     boss: ['cutlass', 1.6, 1.55, 0x2c1512],
   },
 };
+inherit(armoury, 'armoury');
 // How the second hand helps: distance behind the leading hand, or none.
 const twoHanded = {
   katana: 0.17, tachi: 0.17, greatsword: 0.2, macuahuitl: 0.17, daneaxe: 0.36, starmace: 0.17,
@@ -201,6 +204,7 @@ const shields = {
     ally: ['round', 0.29, 0.29, 0x4a2c1c, 0x2f7d63, 'rings'],
   },
 };
+inherit(shields, 'shields');
 function board(T, [shape, w, h, field, device, pattern]) {
   const position = [],
     colors = [],

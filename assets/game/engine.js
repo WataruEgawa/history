@@ -37,9 +37,13 @@ let renderer;
 
 export async function run({ index, sounds, finish, showIntro, retry, onIntro, quality, lockOn = true }) {
   const chapter = routes.find((r) => r.stage === stages[index]);
-  const landscape = stages[index].scene ? import('./outlands.js') : null;
+  const landscape = stages[index].arena
+    ? import('./colosseum.js')
+    : stages[index].scene
+      ? import('./outlands.js')
+      : null;
   const panorama = new Image();
-  if (landscape) panorama.src = new URL('./' + stages[index].scene + '.webp', import.meta.url).href;
+  if (landscape) panorama.src = new URL('./' + (stages[index].sky || stages[index].scene) + '.webp', import.meta.url).href;
   const [, , extra] = await Promise.all([
     preloadGround(),
     landscape && panorama.decode().catch(() => {}),
@@ -473,7 +477,7 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
       6.2,
     ],
   ];
-  if (stage.story) shots.push(['記憶の主　' + record.hero, stage.subtitle, stage.story, 4.2]);
+  if (stage.story) shots.push([(record.hero === record.person ? '戦う人　' : '記憶の主　') + record.hero, stage.subtitle, stage.story, 4.2]);
   let shot = showIntro ? 0 : 3,
     reading = false,
     cutTime = 0;

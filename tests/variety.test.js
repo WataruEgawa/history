@@ -54,7 +54,7 @@ test('each witness has a distinct three-beat rhythm and independent special cool
     assert.ok(g.skillCool > 0 && g.skillCool < s.cooldown);
   }
   assert.equal(chains.size, 12);
-  assert.equal(names.size, 12);
+  assert.equal(names.size, stages.length);
 });
 
 test('contact links have a single reward across multiple foes and a buffered instant finisher', () => {

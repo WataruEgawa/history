@@ -12,6 +12,11 @@ const dark = 0x271b1d;
 const brass = 0xe2ac5e;
 const outfits = {
   // Headwear, coat, breeches, hat, facings, weave, complexion
+  'cn-chengpu': ['tassel', 0x7d3b2c, 0x4a332c, 0x6b4a34, 0xe0b45c, lacquer, 0xc08859],
+  'cn-maling': ['tassel', 0x5c3a5a, 0x3b2f3c, 0x4a3b3a, 0xd9a34c, scales, 0xc08859],
+  'cn-changping': ['tassel', 0x2f5a56, 0x3b3f42, 0x4c4a44, 0xd98f4c, scales, 0xc08859],
+  'cn-diaoyu': ['fur', 0x3f5a78, 0x5a4236, 0x6a4632, 0xd9a34c, brocade, 0xba7e5b],
+  'cn-xiangyang': ['fur', 0x7a5a34, 0x4a3a30, 0x5a3f2c, 0xc45a34, scales, 0xba7e5b],
   'gr-thermopylae': ['felt', 0x843551, 0x62334e, 0xd7a36d, 0xe2a34b, brocade, 0xb87652],
   'tr-issus': ['bronze', 0xe0c7a0, 0x722727, 0xc69148, 0x882224, quilt, 0xca8f68],
   'it-cannae': ['bronze', 0x753448, 0x6f4537, 0xb58752, 0xe2ae60, scales, 0xad714e],

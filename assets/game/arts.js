@@ -1,5 +1,6 @@
 // Each witness has a distinct three-beat rhythm, assembled from the same
 // animation vocabulary. Timings are simulation seconds, including recovery.
+import { inherit } from './variants.js';
 const sweep = { motion: 'sweep', duration: 0.31, reach: 3.75, damage: 28, travel: 0.46, arc: 1.94 };
 const rise = { motion: 'rise', duration: 0.35, reach: 3.5, damage: 35, travel: 0.62, arc: 1.45 };
 const dart = { motion: 'rush', duration: 0.26, reach: 3.95, damage: 25, travel: 1.04, arc: 1.12 };
@@ -135,5 +136,6 @@ const styles = {
     heal: 30,
   },
 };
+inherit(styles, 'styles');
 
 export const skillFor = (stage) => styles[stage.id];

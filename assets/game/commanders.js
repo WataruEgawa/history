@@ -1,6 +1,55 @@
 // Historical figures for the two sides of each chapter. The playable characters remain fictional.
 // Some entries cover political leadership rather than personal presence at the battle.
 export const commanderPairs = {
+  'cn-chengpu': {
+    ally: '先軫',
+    enemy: '子玉',
+    context:
+      '晋の中軍を率いた先軫は、退くふりをした味方で楚軍を誘い出し、側面を突いた。子玉（成得臣）は楚王の制止を押して戦いに臨んだと伝わる。',
+    source: 'https://en.wikipedia.org/wiki/Battle_of_Chengpu',
+  },
+  'cn-maling': {
+    ally: '孫臏',
+    enemy: '龐涓',
+    context:
+      '孫臏は斉の軍師、龐涓は魏の将。かつて共に兵法を学んだ仲だったが、龐涓が孫臏の才を妬んで罪に陥れたと『史記』は記す。',
+    source: 'https://en.wikipedia.org/wiki/Battle_of_Maling',
+  },
+  'cn-changping': {
+    ally: '白起',
+    enemy: '趙括',
+    context:
+      '秦の白起は戦国時代を代表する将。趙括は名将の子で兵書に通じたが、実戦の経験は乏しかったとされ「紙上に兵を談ず」の故事で知られる。',
+    source: 'https://en.wikipedia.org/wiki/Battle_of_Changping',
+  },
+  'cn-diaoyu': {
+    ally: '王堅',
+    enemy: 'モンケ',
+    context:
+      '南宋の王堅は張珏らとともに山城を守った。モンケはチンギス・ハンの孫で、モンゴル帝国の第4代皇帝。自ら大軍を率いて四川へ進んだ。',
+    source: 'https://en.wikipedia.org/wiki/Siege_of_Diaoyucheng',
+  },
+  'cn-xiangyang': {
+    ally: '呂文煥',
+    enemy: 'アジュ',
+    context:
+      '呂文煥は五年余り襄陽を守った南宋の将。アジュ（阿朮）はスブタイの孫にあたるモンゴルの将で、城の周囲に砦を築き、水軍を育てて補給を断った。',
+    source: 'https://en.wikipedia.org/wiki/Battle_of_Xiangyang',
+  },
+  'cn-yashan': {
+    ally: '張世傑',
+    enemy: '張弘範',
+    context:
+      '張世傑は南宋最後の水軍を率いた将。元軍を指揮した張弘範は華北の漢人の家に生まれ、宋の臣下だったことはない。二人は同族とも伝わる。',
+    source: 'https://en.wikipedia.org/wiki/Battle_of_Yamen',
+  },
+  'cn-poyang': {
+    ally: '朱元璋',
+    enemy: '陳友諒',
+    context:
+      '朱元璋は後の明の初代皇帝・洪武帝。陳友諒は漁民の家の出とされ、長江中流に大漢を建てた。元末の群雄の中でも最大級の水軍を持っていた。',
+    source: 'https://en.wikipedia.org/wiki/Battle_of_Lake_Poyang',
+  },
   // Naval chapters
   'gr-salamis': {
     ally: 'テミストクレス',

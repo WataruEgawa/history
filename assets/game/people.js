@@ -51,7 +51,7 @@ function chapter(route) {
     ${people.join('')}
     <h3 class="people-section">物語の登場人物と衣装</h3>
     <p class="people-note">軍の名称は史実に基づいています。主人公や個々の兵士、ボス、台詞、伝令はゲームのために創作しました。</p>
-    ${characters.map((person) => profile(person)).join('')}
+    ${(record.hero === record.person ? characters.slice(1) : characters).map((person) => profile(person)).join('')}
     <h3 class="people-section">出来事・人物・衣装の参考資料</h3>
     <div class="people-sources">${[...sources].map(([url, label]) => source(url, label)).join('')}</div>
   </div>`;

@@ -1,3 +1,4 @@
+import { inherit, baseOf } from './variants.js';
 import { chapterOrders } from './chapter-orders.js';
 import { portraits } from './portraits.js';
 import { cast } from './cast.js';
@@ -42,6 +43,7 @@ const sides = {
   'pe-cajamarca': [0, 1, '太陽の道', 'speed', '広場の伏兵'],
   'et-adwa': [0, null, '泉の守り', 'restore', '峠の進撃'],
 };
+inherit(sides, 'sides');
 export function requestedLeader(stage) {
   const explicit = new URLSearchParams(globalThis.location?.search).get('leader');
   if (explicit) return explicit;
@@ -173,7 +175,7 @@ export function pressure(game) {
     'in-panipat': 'regroup',
     'pe-cajamarca': 'shield',
     'et-adwa': 'recover',
-  }[game.stage.id];
+  }[baseOf(game.stage.id)];
   if (response === 'shield') {
     boss.wardUntil = game.time + 5;
     return '精鋭の防御が5秒上昇';

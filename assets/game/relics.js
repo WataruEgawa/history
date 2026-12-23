@@ -1,5 +1,6 @@
 // Named keepsakes for the second objective. The first objective uses the
 // marker roles from the route, and supplies use the names on the action bar.
+import { inherit } from './variants.js';
 const { sin, cos, min, max, PI } = Math;
 const tau = 2 * PI;
 const sides = [-1, 1];
@@ -17,6 +18,7 @@ const quest = {
   'pe-cajamarca': 'knots',
   'et-adwa': 'lyre',
 };
+inherit(quest, 'quest');
 
 const gold = 0xf5c06c,
   pale = 0xffe7ac,

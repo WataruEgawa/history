@@ -1,6 +1,13 @@
 // Fictional names for chapter powers. The last field sets the rival's rhythm.
 // These are gameplay cues, not quotations or reconstructions of real orders.
 const chapters = {
+  'cn-chengpu': ['三舎の約', 'guard', '楚の若敖', 'twin'],
+  'cn-maling': ['減竈の計', 'speed', '魏の強行軍', 'surge'],
+  'cn-changping': ['武安君の囲み', 'spirit', '趙の突囲', 'finale'],
+  'cn-diaoyu': ['不落の山城', 'guard', '大汗の親征', 'surge'],
+  'cn-xiangyang': ['五年の籠城', 'restore', '回回砲', 'twin'],
+  'cn-yashan': ['海上の朝廷', 'restore', '潮の挟撃', 'surge'],
+  'cn-poyang': ['東北の風', 'speed', '楼船の列', 'finale'],
   'gr-salamis': ['海峡の風', 'speed', '大王の潮', 'surge'],
   'gr-actium': ['ナイルの恵み', 'restore', '西の潮目', 'finale'],
   'cn-chibi': ['江東の風', 'speed', '北軍の大波', 'twin'],

@@ -163,7 +163,7 @@ def verify(browser, width, height):
         directory = page.locator("#directory [data-battle]").evaluate_all(
             "buttons => buttons.map(button=>button.dataset.battle)"
         )
-        assert len(directory) == len(set(directory)) == 60
+        assert len(directory) == len(set(directory)) == 72
         assert [s for s in directory if s in BATTLES] == BATTLES
         press("#close")
 

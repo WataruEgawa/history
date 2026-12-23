@@ -1,5 +1,6 @@
 // Facial profiles and dress details are individual design choices for the
 // unnamed cast. They are not intended to represent historical likenesses.
+import { inherit } from './variants.js';
 import { skin, silk, gold, braid, brocade, hairFiber, facial, ocular, jewel } from './actor-forms.js';
 import { Color } from './three.js';
 
@@ -24,6 +25,7 @@ const features = {
   'pe-cajamarca': [0.94, 1.06, 0.161, 0.029, 0.007],
   'et-adwa': [0.92, 0.98, 0.168, 0.031, 0.004],
 };
+inherit(features, 'features');
 
 // A single connected facial surface. Four columns describe the profile:
 // height, temple/jaw radius, depth, and forward offset. The dense strips at

@@ -1,4 +1,5 @@
 // The heroes are fictional. The named figures are historical context only.
+import { inherit } from './variants.js';
 export const records = {
   kyoto: {
     hero: '織田信長の近習',
@@ -187,6 +188,7 @@ const localStories = {
     ],
   },
 };
+inherit(localStories, 'localStories');
 
 export function recordFor(stage) {
   return localStories[stage.id] ?? records[stage.biome];

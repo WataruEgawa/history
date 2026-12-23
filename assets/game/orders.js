@@ -1,5 +1,6 @@
 // These game effects belong to the player and the crowd, not a historical
 // reenactment. The order of the two reports matches the cast list.
+import { inherit } from './variants.js';
 const changes = {
   'jp-honnoji': ['ward', 'resolve'],
   'gr-marathon': ['haste', 'restore'],
@@ -14,6 +15,7 @@ const changes = {
   'pe-cajamarca': ['haste', 'march'],
   'et-adwa': ['restore', 'resolve'],
 };
+inherit(changes, 'changes');
 export const effects = {
   ward: '守り石で被害軽減',
   haste: '風の羽で加速',

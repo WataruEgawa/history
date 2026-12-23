@@ -1,3 +1,4 @@
+import { inherit } from './variants.js';
 import { handOf, sandal, elbowFolds, bootSeams } from './actor-anatomy.js';
 // Human opponents use the same proportions and gait as witnesses. A lower
 // radial tessellation lets a full formation fit one indexed draw per rank.
@@ -403,6 +404,7 @@ const legwear = {
   'pe-cajamarca': ['shoe', 0x2f2420, 0x5c3b27, 0x1f1613],
   'et-adwa': ['gaiter', 0xcfc4a2, 0x4a3524, 0x17130f],
 };
+inherit(legwear, 'legwear');
 function footwear(shape, p, n, s, id, veteran) {
   const { loft, cord } = shape;
   const shin = 'calf' + s,
@@ -556,14 +558,24 @@ function legs(shape, p, n, s, veteran, id) {
   } else footwear(shape, p, n, s, id, veteran);
 }
 
-export function troops(scene, kind, id) {
+// Named generals share the armies' tailoring, with a captain's plume and cape.
+export function champion(scene, kind, id, look) {
+  return troops(scene, kind, id, look);
+}
+
+export function troops(scene, kind, id, look) {
   const captain = kind === 'boss',
-    p = captain ? captainColors(id, armies[id]) : armies[id],
+    ally = kind === 'ally',
+    p = look
+      ? { ...armies[id], ...look, captain: kind === 'hero', armor: look.bare ? undefined : lamella }
+      : captain
+        ? captainColors(id, armies[id])
+        : armies[id],
     officer = kind === 'officer',
     guard = captain || kind === 'guard',
     runner = kind === 'runner';
-  const veteran = officer || guard;
-  const n = captain ? 14 : veteran ? 12 : 8;
+  const veteran = officer || guard || !!look;
+  const n = captain || look ? 14 : veteran ? 12 : 8;
   const shape = sculpt(n);
   portrait(shape, p, n, veteran);
   torso(shape, p, n, guard, officer, runner);
@@ -571,14 +583,14 @@ export function troops(scene, kind, id) {
     arms(shape, p, n, s, veteran, guard);
     legs(shape, p, n, s, veteran, id);
   }
-  if (captain) dressCaptain(shape, p, n);
+  if (captain || (look && !ally)) dressCaptain(shape, p, n);
   return {
-    ...shape.build(scene, kind, cap[kind]),
+    ...shape.build(scene, kind, look ? (ally ? 2 : 1) : cap[kind]),
     kind,
-    friend: false,
+    friend: !!look,
     human: true,
     heavy: guard,
-    size: scale[kind],
+    size: look ? (ally ? 0.96 : 1.02) : scale[kind],
     capeLength: p.capeLength,
     width: captain ? 1.094 : guard ? 1.071 : runner ? 0.892 : 0.988,
     shoulder: captain ? 0.326 : guard ? 0.319 : 0.301,

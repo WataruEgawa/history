@@ -1,4 +1,5 @@
 // Historical notes for the portrait gallery, separate from the fictional cast.
+import { inherit } from './variants.js';
 const guests = {
   'jp-honnoji': {
     name: '森蘭丸',
@@ -88,6 +89,7 @@ const guests = {
     label: '米国議会図書館のメネリク2世解説',
   },
 };
+inherit(guests, 'guests');
 
 export function guestFor(stage) {
   return guests[stage.id];

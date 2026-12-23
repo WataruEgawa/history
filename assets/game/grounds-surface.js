@@ -1,3 +1,4 @@
+import { inherit } from './variants.js';
 import { margin } from './grounds-floor.js';
 
 // Inset slabs and borders share the landscape batch and its stone shader.
@@ -10,6 +11,7 @@ const roads = {
   'tr-istanbul': [-0.14, 4.63, 0x928472, 0x6d5340],
   'pe-cajamarca': [Math.PI / 2, 5.2, 0x938977, 0xad7c42],
 };
+inherit(roads, 'roads');
 
 export function paving(id, boundary, face, rand) {
   if (!roads[id]) return;

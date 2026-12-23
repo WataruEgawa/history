@@ -23,10 +23,10 @@ function shooter(run, { aim = true, skill = true } = {}) {
 }
 
 test('ranged chapters distinguish the historical turning point and fictional task', () => {
-  assert.equal(chapters.filter((x) => x.mode === 'bow').length, 12);
+  assert.equal(chapters.filter((x) => x.mode === 'bow').length, 17);
   assert.equal(chapters.filter((x) => x.mode === 'scope').length, 6);
   for (const field of ['id', 'hero', 'moment', 'objective', 'source'])
-    assert.equal(new Set(chapters.map((x) => x[field])).size, 18);
+    assert.equal(new Set(chapters.map((x) => x[field])).size, 23);
   assert.equal(new Set(chapters.map((x) => x.land)).size, 8);
   assert.equal(new Set(chapters.map((x) => x.ordeal)).size, 4);
   for (const chapter of chapters) {

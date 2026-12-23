@@ -1,3 +1,4 @@
+import { inherit } from './variants.js';
 import { angle, range } from './navigation.js';
 import { threatens } from './zones.js';
 const { sin, cos, abs, hypot, min, PI } = Math;
@@ -18,6 +19,7 @@ export const encounters = {
   'pe-cajamarca': ['ridge', 'ほどける影', 'disc line sector', 'ring disc sector line', '稜線の叫び'],
   'et-adwa': ['siege', '谷のこだま', 'sector disc ring', 'sector ring sector line', '山鳴り'],
 };
+inherit(encounters, 'encounters');
 const track = {
   'jp-honnoji': [-5, 0, 5],
   'gr-marathon': [-6, 0, 6],
@@ -32,6 +34,7 @@ const track = {
   'pe-cajamarca': [-5, 0, 5],
   'et-adwa': [-6, -3, 0, 3, 6],
 };
+inherit(track, 'track');
 export function formation(game, i) {
   const { stage, formation } = game;
   const lanes = track[stage.id],
@@ -150,6 +153,7 @@ const volleys = {
   'gb-hastings': ['rain'],
   'fr-alesia': ['stone'],
 };
+inherit(volleys, 'volleys');
 const callouts = { ember: 'てつはう', rain: '矢の雨', stone: '投石' };
 
 // Echoes of the landscape have no tracking after placement. Even overlapping

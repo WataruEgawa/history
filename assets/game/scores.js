@@ -3,6 +3,7 @@
 // A bar is 16 or 12 pulses. Melody notes: onset, interval, duration (in pulses).
 // The rhythm and bass continue underneath a four-bar answer to the opening call.
 // prettier-ignore
+import { inherit } from './variants.js';
 export const scores = {
   'gr-marathon': {
     bpm: 112, root: 40, lead: 'horn', answer: 'pipe', air: 'surf',
@@ -125,6 +126,7 @@ export const scores = {
     ],
   },
 };
+inherit(scores, 'scores');
 
 const home = { kyoto: 'jp-honnoji', marathon: 'gr-marathon', tenochtitlan: 'mx-fall' };
 export function scoreFor(biome, id) {

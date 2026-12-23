@@ -1,5 +1,6 @@
 // An army is historical. Its individual speakers, units, palette, placement
 // and all dialogue are invented. The boss is separate from either side.
+import { inherit } from './variants.js';
 const troops = {
   'jp-honnoji': [
     '明智軍',
@@ -134,6 +135,7 @@ const troops = {
     '向こうの峰からも、同じ歌が聞こえる。',
   ],
 };
+inherit(troops, 'troops');
 export function army(stage) {
   const [name, soldier, side, uniform, reference, url, call, reply, echo] = troops[stage.id];
   return { name, soldier, side, uniform, reference, url, call, reply, echo };

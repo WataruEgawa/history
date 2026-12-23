@@ -35,7 +35,7 @@ test('twelve distinct orders have open sites separated from the main route', () 
       for (const [x, z] of g.mission.path) assert.ok(range({ x, z }, site) > 4, stage.id);
     }
   }
-  assert.equal(titles.size, 12);
+  assert.equal(titles.size, stages.length);
   assert.deepEqual(types, new Set(['rescue', 'carry', 'signal']));
 });
 
