@@ -4,18 +4,20 @@ import { army } from './armies.js';
 import { historicalCast } from './leaders.js';
 import { dialogue, portrait } from './lines.js';
 import { routes } from './routes.js';
+import { lifespan } from '../../data/lifespans.js';
 
 // The game runs at the site root, the atlas beside its faces/ directory.
 const face = (src) => src.replace('./assets/game/', './');
 const source = (url, label) =>
   `<a href="${url}" target="_blank" rel="noopener noreferrer">${label}${icon('external')}</a>`;
 const image = (src) => `<img src="${face(src)}" alt="" width="354" height="354" loading="lazy">`;
+const life = (name) => (lifespan(name) ? `<span class="life">${lifespan(name)}</span>` : '');
 const portraitNote = '肖像は、資料をもとに想像を交えて描いたものです。';
 
-function profile({ face, role, name, bio }, link = '') {
+function profile({ face, role, name, bio, life: years = '' }, link = '') {
   return `<section class="person-profile">
     ${image(face)}
-    <div><small>${role}</small><h3>${name}</h3></div>
+    <div><small>${role}</small><h3>${name}</h3>${years}</div>
     <div class="person-bio"><p>${bio}</p>${link}</div>
   </section>`;
 }
@@ -27,7 +29,7 @@ function chapter(route) {
   record.sources.forEach((url, i) => sources.set(url, record.sourceTitles[i]));
   sources.set(enemy.url, enemy.reference);
   const people = historicalCast(stage).map((person) =>
-    profile(person, person.source ? source(person.source, person.label) : ''),
+    profile({ ...person, life: life(person.name) }, person.source ? source(person.source, person.label) : ''),
   );
   const characters = [
     { face: portrait(stage), role: '主人公', name: record.hero, bio: record.outfit },
@@ -86,7 +88,7 @@ export function initPeople({ show, select, dialog }) {
     show(
       person.name,
       `<div class="people-page people-reader">
-      ${profile({ ...person, name: dateLabel(event) + '　' + stage.title }, link)}
+      ${profile({ ...person, life: life(person.name), name: dateLabel(event) + '　' + stage.title }, link)}
       <p class="people-note">${portraitNote}　政治指導者など、現地にいなかった人物も含みます。</p>
       ${entry.related.map((r) => `<button class="row" data-event="${r.event.id}">${dateLabel(r.event)}　${r.event.title}${icon('next')}</button>`).join('')}
       <div class="people-actions">
@@ -105,6 +107,7 @@ export function initPeople({ show, select, dialog }) {
       <button class="fromCast">
         <span>${image(person.face)}<small>${dateLabel(route.event)}</small></span>
         <b>${person.name}</b>
+        ${life(person.name)}
         <small>${route.stage.title}</small>
       </button>`,
     );

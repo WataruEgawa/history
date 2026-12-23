@@ -7,6 +7,7 @@ import { grades } from './flair.js';
 import { ITEMS, skillFor } from './actions.js';
 import { recordFor } from './history.js';
 import { makeAudio } from './audio.js';
+import { outcome, playOutcome } from './outcome.js';
 
 const $ = (id) => document.getElementById(id);
 const sounds = makeAudio();
@@ -212,54 +213,30 @@ function finish(game) {
   const ending = won ? logbook([dialogue(s, hero, 5), dialogue(s, hero, 6)]) : '';
   const record = won && game.score > Number(load(s.id));
   if (record) save(s.id, game.score);
+  const after = `<a class="${won ? 'gold' : 'outline'}" href="${journal(s, 'after')}">地図でその後をたどる</a>`;
+  const again = `<button id="retry" class="${won ? 'outline' : 'gold'}">再挑戦</button>`;
   popup(
-    won ? '戦場踏破' : '再起の時',
-    '<div class="result">' +
-      (won ? 'VICTORY' : 'DEFEAT') +
-      '</div><p>' +
-      s.title +
-      '　' +
-      (won ? '敵の精鋭を退けた。' : '退却した。予告が金色に光ったら回避。体力が減ったら命の雫を使おう。') +
-      '</p>' +
-      '<div class="stats"><span>撃破<b>' +
-      game.kills +
-      '</b></span><span>最大連撃<b>' +
-      game.best +
-      '</b></span><span>時間<b>' +
-      Math.floor(game.time) +
-      ' s</b></span><span>' +
-      (record ? '新記録' : '得点') +
-      '<b>' +
-      (won ? game.score : '—') +
-      '</b></span></div>' +
-      '<p class="technique">見切り ' +
-      game.perfects +
-      '　反撃 ' +
-      game.counters +
-      '　体勢崩し ' +
-      game.breaks +
-      '　道具 ' +
-      game.used +
-      '</p>' +
-      '<p class="technique">最高評価 ' +
-      (grades[game.flair.best] || '—') +
-      '　連携 ' +
-      game.links +
-      '回　空中連携 ' +
-      game.aerials +
-      '回　副任務「' +
-      game.orders.title +
-      '」' +
-      (game.orders.bonus ? '達成 ＋1,200' : '未達成') +
-      '</p>' +
-      ending +
-      '<h3>史実の記録</h3><p>' +
-      chapter(s).aftermath +
-      '</p><div class="stack"><a class="gold" href="' +
-      journal(s, 'after') +
-      '">地図でその後をたどる</a><button id="retry" class="outline">再挑戦</button></div>',
+    won ? '勝利' : '敗北',
+    outcome({
+      won,
+      stage: s,
+      line: won ? '敵の精鋭を退けた。' : '予告が金色に光ったら回避。体力が減ったら「命の雫」を使おう。',
+      score: Math.round(game.score),
+      record,
+      rank: grades[game.flair.best] || '',
+      stats: [
+        ['撃破', game.kills],
+        ['最大連撃', game.best],
+        ['時間', Math.floor(game.time) + '秒'],
+      ],
+      actions: won ? after + again : again + after,
+      more: `<p class="technique">見切り ${game.perfects}　反撃 ${game.counters}　体勢崩し ${game.breaks}　道具 ${game.used}</p>
+        <p class="technique">連携 ${game.links}回　空中連携 ${game.aerials}回　副任務「${game.orders.title}」${game.orders.bonus ? '達成 ＋1,200' : '未達成'}</p>
+        ${ending}<h3>史実の記録</h3><p>${chapter(s).aftermath}</p>`,
+    }),
     () => location.replace(journal(s, 'after')),
   );
+  playOutcome(panel);
   $('retry').onclick = () => start(true);
 }
 let playCounted = false;

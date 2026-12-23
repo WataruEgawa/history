@@ -443,6 +443,58 @@ export function initMap({ pick, chooseGroup, chooseCountry }) {
       Math.min(4, (width - 85) / (base * (x2 - x1 + 20)), (height - 160) / (base * (y2 - y1 + 20))),
     );
   }
+  // Fit a present-day country. Small detached parts such as overseas
+  // territories do not pull the frame away from the main landmass.
+  function frame(code) {
+    const parts = (shapes[code] || []).map((points) => {
+      const xs = [],
+        ys = [];
+      for (let j = 0; j < points.length; j += 2) {
+        const [x, y] = project(points[j] / 10, points[j + 1] / 10);
+        xs.push(x);
+        ys.push(y);
+      }
+      const box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+      return { box, size: (box[2] - box[0]) * (box[3] - box[1]) };
+    });
+    if (!parts.length) return zoomArea();
+    const largest = parts.reduce((a, b) => (b.size > a.size ? b : a));
+    const span = Math.max(largest.box[2] - largest.box[0], largest.box[3] - largest.box[1]);
+    const [x1, y1, x2, y2] = parts
+      .filter(
+        ({ box, size }) =>
+          size >= largest.size * 0.06 &&
+          box[0] < largest.box[2] + span * 0.6 &&
+          box[2] > largest.box[0] - span * 0.6 &&
+          box[1] < largest.box[3] + span * 0.6 &&
+          box[3] > largest.box[1] - span * 0.6,
+      )
+      .reduce(
+        (a, { box }) => [
+          Math.min(a[0], box[0]),
+          Math.min(a[1], box[1]),
+          Math.max(a[2], box[2]),
+          Math.max(a[3], box[3]),
+        ],
+        largest.box,
+      );
+    focus(
+      (x1 + x2) / 2,
+      (y1 + y2) / 2,
+      clamp(
+        Math.min((width - 60) / (base * (x2 - x1 + 4)), Math.max(90, height - 150) / (base * (y2 - y1 + 4))),
+        1,
+        14,
+      ),
+    );
+  }
+  function inView(event) {
+    if (zoom <= 1) return true;
+    const [x, y] = project(event.lon, event.lat);
+    const px = left + x * scale,
+      py = top + y * scale;
+    return px >= 0 && px <= width && py >= 0 && py <= height;
+  }
   function update(items, active, code, mode) {
     events = items;
     selected = active;
@@ -544,6 +596,8 @@ export function initMap({ pick, chooseGroup, chooseCountry }) {
   });
   return {
     update,
+    frame,
+    inView,
     reset,
     locate(lon, lat, span) {
       const [x, y] = project(lon, lat);

@@ -80,9 +80,13 @@ export function region(code) {
   return regions[0];
 }
 
-export function inPeriod(i, area = '', theme = '') {
+export function inPeriod(i, area = '', theme = '', nation = '') {
   return events.filter(
-    (e) => periodOf(e.year) === i && (!area || region(e.country) === area) && (!theme || e.theme === theme),
+    (e) =>
+      periodOf(e.year) === i &&
+      (!area || region(e.country) === area) &&
+      (!theme || e.theme === theme) &&
+      (!nation || e.country === nation),
   );
 }
 

@@ -448,6 +448,11 @@ dialog::backdrop {
 .portrait small {
   font-size: 12px;
 }
+.portrait .life {
+  display: block;
+  font-size: 13px;
+  color: var(--sand);
+}
 #panel .portrait p {
   margin: 4px 0;
   line-height: 1.66;

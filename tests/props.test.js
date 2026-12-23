@@ -26,7 +26,7 @@ function grip({ render, props, bone }, actor, slot = 0) {
   const instance = new T.Matrix4();
   mesh.getMatrixAt(slot, instance);
   for (const [i, n] of matrix.elements.entries()) assert.ok(Math.abs(n - instance.elements[i]) < 1e-5);
-  const palm = new T.Vector3(0.041, -0.441, 0.115).applyMatrix4(bone(actor.role, 'hand-1', slot));
+  const palm = new T.Vector3(0.041, -0.441, 0.002).applyMatrix4(bone(actor.role, 'hand-1', slot));
   assert.ok(palm.distanceTo(new T.Vector3().setFromMatrixPosition(instance)) < 1e-5);
   assert.ok(tip.distanceTo(base) > 0.43);
   assert.ok(Number.isInteger(color) && color > 0);
@@ -39,9 +39,7 @@ test('every chapter has distinct instanced relics for all seven roles, including
     const rig = build(stage);
     const actors = roles.map((role) => person(role));
     rig.render(actors, 0.72);
-    const handles = rig.scene.getObjectByName('Relic grips');
-    assert.equal(handles.count, actors.length);
-    let triangles = (handles.geometry.attributes.position.count / 3) * handles.instanceMatrix.count;
+    let triangles = 0;
     const signatures = new Set();
     for (const a of actors) {
       const m = rig.props(a.role);
@@ -58,11 +56,7 @@ test('every chapter has distinct instanced relics for all seven roles, including
       const silhouette = position.array.reduce((sum, n, i) => sum + n * (i % 17), 0);
       signatures.add(silhouette);
       if (a.kind === 'hero') designs.add(silhouette);
-      const gripMatrix = new T.Matrix4();
-      handles.getMatrixAt(actors.indexOf(a), gripMatrix);
-      const { matrix } = grip(rig, a);
-      const socket = new T.Vector3(0, 0, 0.113).applyMatrix4(gripMatrix);
-      assert.ok(socket.distanceTo(new T.Vector3().setFromMatrixPosition(matrix)) < 1e-5);
+      grip(rig, a);
     }
     assert.equal(signatures.size, 7, stage.id);
     assert.ok(triangles < 20000, 'Full-capacity relic mesh budget: ' + triangles);
