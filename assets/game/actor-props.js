@@ -152,7 +152,6 @@ const twoHanded = {
 const polearms = new Set(
   'naginata yari jumonji glaive halberd bardiche dory spear trident pilum tepoztopilli rifle'.split(' '),
 );
-const thrusting = new Set('yari jumonji dory spear trident pilum rifle'.split(' '));
 // Shields by chapter and role: [outline, half width, half height, field, device, pattern].
 const shields = {
   'gr-marathon': {
@@ -269,6 +268,19 @@ function board(T, [shape, w, h, field, device, pattern]) {
   geometry.computeVertexNormals();
   return geometry;
 }
+// Families that share a way of moving. The combo beats keep their timing and
+// reach; each family draws them with its own cuts.
+const families = {
+  blade: 'katana tachi greatsword',
+  heavy: 'daneaxe macuahuitl starmace mace halberd bardiche pick',
+  sabre: 'sabre kilij talwar shotel falcata cutlass longsword',
+  short: 'gladius xiphos rapier',
+  glaive: 'naginata glaive tepoztopilli',
+  spear: 'yari jumonji dory spear trident pilum rifle',
+};
+const familyOf = new Map(
+  Object.entries(families).flatMap(([name, forms]) => forms.split(' ').map((form) => [form, name])),
+);
 export function armFor(id, kind) {
   const shield = shields[id]?.[kind];
   const [form, length, breadth, grip] = armoury[id][kind];
@@ -280,7 +292,7 @@ export function armFor(id, kind) {
     shield,
     polearm: polearms.has(form),
     offhand: shield ? 0 : twoHanded[form] || 0,
-    thrust: thrusting.has(form),
+    family: familyOf.get(form),
   };
 }
 const { sin, cos, PI } = Math;

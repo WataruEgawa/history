@@ -21,6 +21,9 @@ const cooldown = {
   break: 0.28,
   perfect: 0.25,
 };
+// Tempo and pitch climb with the fight: approach, boss, and the last stand.
+const pace = [1, 1.03, 1.12, 1.22];
+const climb = [0, 0, 0, 2];
 const intensity = { start: 0, dispatch: 1, wave: 1, boss: 2, rage: 3 };
 
 // Slow breaths, waves and scattered details under the pitched layers.
@@ -213,18 +216,84 @@ function beat(mix, score, section, index, at, span) {
   }
 }
 
+// The boss layers sit on top of the chapter's own melody: a steady war drum,
+// a galloping low riff, brass on the off-beats and a racing upper figure.
+function battle(mix, score, fury, index, at, span) {
+  const steps = score.drums.length;
+  const slot = index % steps,
+    bar = Math.floor(index / steps),
+    quarter = steps / 4;
+  const root = score.root + score.bass[bar % score.bass.length];
+  const { tone, air } = mix;
+  if (slot % quarter === 0) {
+    const down = slot === 0;
+    tone('sine', at, down ? 158 : 138, 0.3, down ? 0.5 : 0.4, 43, rhythm);
+    air(at, 1500, 260, 0.05, 0.2, rhythm);
+  }
+  if (slot === quarter || slot === quarter * 3) {
+    air(at, 2600, 1100, 0.19, 0.31, rhythm);
+    tone('triangle', at, 236, 0.14, 0.2, 148, rhythm);
+  }
+  // Two short notes and a rest per beat give the riff its gallop.
+  if (slot % quarter !== 1) {
+    const f = hz(root + (slot % quarter === quarter - 1 ? 7 : 0));
+    tone('strings', at, f, span * 1.25, slot % quarter ? 0.15 : 0.21, f, { ...rhythm, pan: -0.12 });
+  }
+  const stabs = bar % 2 ? [0, quarter * 2 - 1, quarter * 3] : [0, quarter + 1, quarter * 3 - 1];
+  if (stabs.includes(slot))
+    for (const [note, pan] of [
+      [12, -0.34],
+      [19, 0.34],
+      [24, 0],
+    ])
+      tone('horn', at, hz(root + note) * 0.99, span * 2.6, 0.1, hz(root + note), {
+        music: true,
+        attack: 0.014,
+        hold: 0.32,
+        glide: 0.12,
+        pan,
+        send: note === 24,
+      });
+  if (fury || bar % 4 === 3) {
+    const f = hz(root + [24, 31, 36, 31][slot % 4]);
+    tone('pluck', at, f, span * 1.5, 0.085, f, { ...rhythm, pan: slot % 2 ? 0.42 : -0.42 });
+  }
+  if (slot === 0 && bar % 4 === 0) air(at, 7200, 2600, 1.5, 0.23, { music: true, attack: 0.004, hold: 0.1 });
+  if (bar % 4 === 3 && slot >= steps - quarter)
+    tone('wood', at, 220 - 26 * (slot % quarter), 0.2, 0.2, 90, { ...rhythm, pan: (slot % 2) - 0.5 });
+}
+// One held breath before the boss theme: a rising wind, a roll and a crash.
+function herald(mix, score, at, length) {
+  mix.air(at, 320, 5200, length * 1.35, 0.3, { music: true, attack: length * 0.9, q: 1.4 });
+  for (const note of [0, 7, 12]) {
+    const f = hz(score.root + note + 12);
+    mix.tone('horn', at, f * 0.5, length * 1.05, 0.13, f, {
+      music: true,
+      attack: length * 0.5,
+      hold: 0.5,
+      glide: 0.92,
+    });
+  }
+  for (let i = 0; i < 10; i++) {
+    const t = at + length * (1 - (1 - i / 10) ** 1.5);
+    mix.tone('sine', t, 170, 0.17, 0.16 + i * 0.026, 62, rhythm);
+    mix.air(t, 1900, 500, 0.05, 0.05 + i * 0.013, rhythm);
+  }
+}
+
 export function makeAudio() {
   let ctx, mix, score, timer;
   let paused = false,
     muted = false;
   let step = 0,
     section = 0,
-    root = 38;
+    root = 38,
+    rising = 0;
   const last = new Map();
 
   function schedule() {
     if (!ctx || !score || paused || muted || timer !== undefined) return;
-    const span = 15 / score.bpm;
+    let span = 15 / score.bpm;
     mix.setEcho(span * 3, score.air);
     let nextTime = ctx.currentTime + 0.015;
     function tick() {
@@ -232,7 +301,18 @@ export function makeAudio() {
       const now = ctx.currentTime;
       if (nextTime < now) nextTime = now + 0.008;
       while (nextTime < now + 0.175) {
-        beat(mix, score, section, step, nextTime, span);
+        span = 15 / (score.bpm * pace[section]);
+        if (rising) {
+          // Start the theme on a downbeat, whatever the bar was doing.
+          const length = span * (rising === 2 ? 8 : 4);
+          herald(mix, score, nextTime, length);
+          nextTime += length;
+          rising = step = 0;
+          continue;
+        }
+        const key = climb[section] ? { ...score, root: score.root + climb[section] } : score;
+        beat(mix, key, section, step, nextTime, span);
+        if (section >= 2) battle(mix, key, section === 3, step, nextTime, span);
         step = (step + 1) % (score.drums.length * 16);
         nextTime += span;
       }
@@ -272,7 +352,7 @@ export function makeAudio() {
   function stop() {
     silence();
     score = null;
-    section = step = 0;
+    section = step = rising = 0;
   }
   function music(biome, id) {
     stop();
@@ -280,8 +360,14 @@ export function makeAudio() {
     root = score.root;
     schedule();
   }
+  function level(value) {
+    if (value === section) return;
+    // Only an upward step into the boss theme earns its fanfare.
+    if (value >= 2 && value > section) rising = value;
+    section = value;
+  }
   function play(cue, detail = {}, listener) {
-    if (Object.hasOwn(intensity, cue)) section = intensity[cue];
+    if (Object.hasOwn(intensity, cue)) level(intensity[cue]);
     if (!ctx || !mix || muted || paused) return;
     const at = ctx.currentTime;
     // An ally must never consume the player's impact cue.
@@ -303,6 +389,7 @@ export function makeAudio() {
   return {
     unlock,
     music,
+    level,
     play,
     stop,
     mute(value) {

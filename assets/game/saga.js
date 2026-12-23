@@ -44,7 +44,8 @@ export async function launch(stage) {
     frameID,
     last,
     back,
-    counted = false;
+    counted = false,
+    tension = 0;
   const abort = new AbortController();
   const listen = (el, key, fn) => el.addEventListener(key, fn, { signal: abort.signal });
   const play = $('play');
@@ -215,6 +216,10 @@ export async function launch(stage) {
       reticle.style.top = 100 * view.reticle[1] + '%';
     }
     if (view.sound) audio.play(view.sound);
+    // The last quarter plays like a boss fight. It never drops back mid-battle.
+    const progress = view.progress / Math.max(1, view.goal);
+    tension = Math.max(tension, progress >= 0.75 ? 3 : progress >= 0.45 ? 2 : progress >= 0.2 ? 1 : 0);
+    audio.level(tension);
     renderer.render(scene, camera);
     if (view.result) {
       finish(view);
@@ -248,6 +253,7 @@ export async function launch(stage) {
       { flight: 'et-adwa', naval: 'tr-istanbul', bow: 'gb-hastings', scope: 'fr-alesia' }[stage.mode],
     );
     audio.play('start');
+    tension = 0;
     if (!counted && location.origin === 'https://world-history-atlas-one.vercel.app') {
       counted = true;
       fetch('https://kagilegames.vercel.app/api/plays', {
