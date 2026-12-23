@@ -21,6 +21,7 @@ test('ranged chapters distinguish the historical turning point and fictional tas
     const help = controls(chapter);
     assert.ok(help.guide.includes(help.skill));
     assert.ok(help.guide.length < 100);
+    assert.doesNotMatch([chapter.prologue, chapter.objective, help.guide].join(' '), /幻鳥|光弓|光核|光印|結界|翼ある影/);
   }
 });
 
@@ -57,7 +58,7 @@ test('all courses can be cleared on a phone and desktop with held fire and timed
   }
 });
 
-test('idling cannot win and the final ward can be broken by deliberate precision without a skill', () => {
+test('idling cannot win and the captain’s guard can be broken by deliberate precision without a skill', () => {
   for (const stage of [chapters[0], chapters.at(-1)]) {
     const idle = rangedRun(stage);
     for (let i = 0; i < 600; i++) idle.update(0.05);
@@ -81,7 +82,7 @@ test('idling cannot win and the final ward can be broken by deliberate precision
   }
 });
 
-test('fire assist alone cannot clear a ward and the on-screen hint describes both solutions', () => {
+test('fire assist alone cannot clear a captain’s guard and the on-screen hint describes both solutions', () => {
   for (const stage of chapters) {
     const run = rangedRun(stage);
     for (let i = 0; i < 2700 && !run.view.result; i++)
@@ -100,7 +101,7 @@ test('fire assist alone cannot clear a ward and the on-screen hint describes bot
   }
 });
 
-test('multi-touch inputs trigger once per press and evasion protects the approaching dive', () => {
+test('multi-touch inputs trigger once per press and evasion protects against an incoming attack', () => {
   const run = rangedRun(chapters[1]);
   while (!run.targets.some((f) => f.dive > 0.2)) run.update(0.025);
   run.update(0.025, { dash: true, skill: true });
@@ -115,7 +116,7 @@ test('multi-touch inputs trigger once per press and evasion protects the approac
   assert.equal(run.view.dash, 0);
 });
 
-test('the scene and the projected flock remain finite through portrait rotation and quality changes', () => {
+test('the scene and the marching ranks remain finite through portrait rotation and quality changes', () => {
   for (const [index, quality] of [
     [0, 'light'],
     [8, 'auto'],
@@ -130,6 +131,12 @@ test('the scene and the projected flock remain finite through portrait rotation 
       game.update(0.05, { attack: true, skill: i === 50, dash: i === 49 });
     }
     scene.updateMatrixWorld();
+    const rank = scene.getObjectByName('Warriors · ranged · ' + chapters[index].id);
+    assert.ok(rank?.isSkinnedMesh, 'articulated ranks');
+    assert.ok(scene.getObjectByName('Warriors · foreground')?.isSkinnedMesh);
+    for (const joint of ['head', 'arm1', 'arm-1', 'calf1', 'calf-1', 'foot1', 'foot-1', 'mantle', 'dispatch'])
+      assert.ok(rank.skeleton.getBoneByName(joint));
+    for (const bone of rank.skeleton.bones) assert.ok(bone.matrixWorld.elements.every(Number.isFinite));
     let meshes = 0;
     scene.traverse((object) => {
       assert.ok(object.matrixWorld.elements.every(Number.isFinite));
@@ -144,5 +151,31 @@ test('the scene and the projected flock remain finite through portrait rotation 
     });
     assert.ok(meshes > 8 && meshes < 28);
     assert.ok(camera.projectionMatrix.elements.every(Number.isFinite));
+    game.dispose();
+  }
+});
+
+test('each chapter fields soldiers and a captain, with a separate friendly messenger in escort chapters', () => {
+  for (const stage of chapters) {
+    const game = rangedRun(stage);
+    const roles = new Set();
+    let messenger = false;
+    for (let i = 0; i < 1800 && !game.view.result; i++) {
+      game.update(0.05, {
+        attack: true,
+        skill: game.view.skill === 1,
+        dash: game.targets.some((f) => f.dive > 0.03),
+      });
+      if (game.escort) {
+        messenger = true;
+        assert.ok(!game.targets.includes(game.escort));
+      }
+      for (const f of game.targets) roles.add(f.role);
+      assert.doesNotMatch(game.view.notice, /幻鳥|光核|結界|宵の主/);
+    }
+    assert.equal(messenger, stage.ordeal === 'escort');
+    assert.equal(roles.has('guard'), stage.ordeal === 'beacon');
+    assert.ok(roles.has('captain'), stage.id);
+    assert.ok(roles.has(stage.mode === 'bow' ? 'archer' : 'infantry'), stage.id);
   }
 });

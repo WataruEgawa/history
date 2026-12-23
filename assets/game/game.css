@@ -132,7 +132,7 @@ canvas {
   color: #2c1909;
   isolation: isolate;
   position: relative;
-  background: linear-gradient(114deg, #ba793a, #ffe8a6 48%, #cc8836);
+  background: linear-gradient(114deg, #d89e53, #ffe8a6 48%, #e1a653);
   box-shadow: inset 0 0 0 1px #fff1ba;
   clip-path: polygon(0 50%, 5% 0, 95% 0, 100% 50%, 95% 100%, 5% 100%);
   text-shadow: 0 1px 1px #fff4d6;
@@ -142,7 +142,7 @@ canvas {
   position: absolute;
   inset: 4px 2%;
   clip-path: inherit;
-  background: linear-gradient(180deg, #ffe1a7 0%, #e8b465 74%, #c89147);
+  background: linear-gradient(180deg, #ffedbb 0%, #f4c57a 74%, #e3a959);
   z-index: -1;
 }
 .gold:after {
@@ -279,7 +279,7 @@ dialog::backdrop {
 }
 #cinema {
   pointer-events: none;
-  background: linear-gradient(#04060c 0 8%, transparent 8% 46%, #04060cb3 76%, #04060c 92%);
+  background: linear-gradient(#04060c 0 8%, transparent 8% 44%, #04060c99 72%, #04060c 92%);
   display: grid;
   justify-items: center;
   align-items: end;
@@ -288,8 +288,11 @@ dialog::backdrop {
 }
 #caption {
   align-self: end;
-  max-width: min(800px, 92vw);
-  padding: 0 6px max(12dvh, var(--bottom));
+  width: min(800px, 94vw);
+  padding: clamp(10px, 1.7dvh, 22px) clamp(12px, 2.6vw, 38px);
+  margin-bottom: max(7dvh, var(--bottom));
+  background: linear-gradient(100deg, #050f1bdd, #0c1c29e8 50%, #050f1bdd);
+  border-block: 1px solid #eeca845e;
   text-shadow:
     0 2px 8px black,
     0 1px 3px black;
@@ -307,35 +310,45 @@ dialog::backdrop {
   text-wrap: balance;
 }
 #caption p {
-  font-size: clamp(14px, 1.5vw, 21px);
-  font-weight: 600;
-  line-height: 1.7;
+  font: 500 clamp(16px, 1.5vw, 21px) / 1.75 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif;
+  color: #fffaf1;
   text-wrap: balance;
 }
+#holdCaption,
 #skip {
   pointer-events: auto;
   position: absolute;
   top: var(--top);
-  right: var(--right);
+  min-height: 44px;
   border: 1px solid var(--line);
-  background: #090d16b8;
+  background: #090d16ed;
   padding: 12px 18px;
   color: var(--sand);
   font: 600 14px sans-serif;
 }
+#holdCaption {
+  left: var(--left);
+}
+#skip {
+  right: var(--right);
+}
 @media (max-height: 480px) {
   #caption {
-    padding-bottom: 9dvh;
+    padding-block: 8px;
+    margin-bottom: max(3dvh, env(safe-area-inset-bottom));
   }
   #caption h2 {
-    font-size: 24px;
+    font-size: 22px;
+    margin: 0.15em 0;
   }
   #caption p {
-    font-size: 13px;
+    font-size: 14px;
+    line-height: 1.55;
   }
+  #holdCaption,
   #skip {
     padding: 9px 12px;
-    top: 10px;
+    top: max(8px, env(safe-area-inset-top));
   }
 }
 
@@ -395,7 +408,7 @@ dialog::backdrop {
   gap: clamp(8px, 1vw, 16px);
   text-align: left;
   padding-right: 1em;
-  background: linear-gradient(90deg, #100f12db 57%, #100f1200);
+  background: linear-gradient(90deg, #100f12ed 57%, #100f12c7);
   text-shadow: 0 2px 3px black;
 }
 .member img {
@@ -457,7 +470,7 @@ dialog::backdrop {
     flex-direction: column;
     gap: 5px;
     text-align: center;
-    background: linear-gradient(transparent, #060912cf 64%, transparent);
+    background: linear-gradient(transparent, #060912ed 50%, #060912cc);
     padding: 0 0 12px;
   }
   .member img {

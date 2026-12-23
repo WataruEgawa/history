@@ -9,7 +9,7 @@ import { paint } from '../assets/game/realms.js';
 import { courses } from '../assets/game/journeys.js';
 import { routes, playable } from '../assets/game/routes.js';
 import { stages, Battle } from '../assets/game/battle.js';
-import { choices, leaders, choose, rally, effect, pressure, campaignOrder } from '../assets/game/leaders.js';
+import { choices, historicalCast, leaders, choose, rally, effect, pressure, campaignOrder } from '../assets/game/leaders.js';
 import world from '../data/world.js';
 const exists = (file) => existsSync(new URL('../' + file, import.meta.url));
 test('all reader rows have safe text, a grade, unique keys, a visual, and a revision link for each note', () => {
@@ -141,4 +141,33 @@ test('each chapter has its own pair of orders, with one or two opportunities to 
   }
   assert.equal(allied.size, routes.length);
   assert.equal(opposed.size, routes.length);
+});
+
+test('historic portraits stay attached to the same sitter across stages, guest orders and the gallery', () => {
+  const gallery = new Map();
+  for (const { stage } of routes) {
+    for (const { name, face } of historicalCast(stage)) {
+      if (gallery.has(name)) assert.equal(face, gallery.get(name), name);
+      assert.ok(exists(face), name);
+      gallery.set(name, face);
+    }
+  }
+  assert.equal(gallery.size, 118);
+  assert.equal(new Set(gallery.values()).size, gallery.size);
+  for (const { stage } of routes) {
+    for (const { name, face } of choices(stage, stages)) assert.equal(face, gallery.get(name), name);
+  }
+  for (const [name, file] of Object.entries({
+    榎本武揚: 'enomoto-takeaki',
+    黒田清隆: 'kuroda-kiyotaka',
+    'アルトゥーロ・プラット': 'arturo-prat',
+    セテワヨ: 'cetshwayo',
+    東郷平八郎: 'togo-heihachiro',
+    山本五十六: 'yamamoto-isoroku',
+    'ドワイト・アイゼンハワー': 'eisenhower',
+    'ダグラス・マッカーサー': 'macarthur',
+    金日成: 'kim-il-sung',
+    'マーガレット・サッチャー': 'thatcher',
+    'レオポルド・ガルティエリ': 'galtieri',
+  })) assert.equal(gallery.get(name), './assets/game/leaders/' + file + '.webp', name);
 });

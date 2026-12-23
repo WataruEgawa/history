@@ -49,14 +49,17 @@ for (const [index, stage] of stages.entries()) {
     const events = [];
     const game = new Battle(index, (event) => events.push(event.type));
     const phases = new Set();
+    let arrival;
     for (let i = 0; i < 120 / STEP && !game.result; i++) {
       phases.add(game.phase);
       game.tick(STEP, controls(game));
+      if (game.boss) arrival ??= game.time;
       assert.ok(Math.hypot(game.hero.x, game.hero.z) <= 16);
       assert.ok(game.power >= 0 && game.power <= 100);
     }
     assert.equal(game.result, 'clear', `phase ${game.phase}, ${game.goal}, HP ${game.hero.hp}`);
     assert.deepEqual([...phases], [0, 1, 2]);
+    assert.ok(arrival < 23, `${stage.id}: boss arrived at ${arrival}s`);
     assert.deepEqual(
       events.filter((type) => ['wave', 'boss'].includes(type)),
       ['wave', 'boss'],

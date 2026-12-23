@@ -1,4 +1,4 @@
-// 地図上の地点は戦場のおよその位置。語り手と光の試練は創作。
+// 地図上の地点は戦場のおよその位置。語り手と各任務は創作。
 export default [
   {
     id: 'gr-thermopylae',
@@ -12,11 +12,11 @@ export default [
     source: 'https://www.worldhistory.org/thermopylae/',
     hero: '峠の荷運び人レオン',
     prologue:
-      '峠には海の塩気と温泉の硫黄が混じる。荷車がいくつも峠を下りてきたのに、兄の姿がない。背後の山道からも羽音がする。空に弓の形の光が走った。',
+      '峠を下る荷車から、車輪の軋む音が聞こえる。いつも最後尾を歩くはずの兄がいない。岩の向こうで、見慣れない色の軍旗が揺れた。',
     aftermath:
       '山道を抜けた軍が背後に回り、峠は陥落した。最後まで残った人々にはテスピアイの兵もいた。スパルタの三百人だけでは語れない戦いだ。',
     mode: 'bow',
-    objective: '両側の岩壁から来る幻鳥を退ける',
+    objective: '峠を抜けるペルシア兵を食い止める',
     land: 'pass',
     sky: 'dawn',
     ordeal: 'flank',
@@ -34,11 +34,11 @@ export default [
     source: 'https://www.worldhistory.org/Battle_of_Issus/',
     hero: '王宮の織り手タラ',
     prologue:
-      '紫の布が風をはらみ、王家の天幕が船のように揺れた。家族を迎えに来る人はまだいない。私の織った星の模様が布からほどけ、浜へと流れ出す。',
+      '王家の天幕を畳むように言われた。紫の布を巻き終えるより早く、兵が駆け込んできた。浜にいる家族のもとへ、急ぎ知らせを届けなくては。',
     aftermath:
       'ペルシア王が退いた後、王の家族はアレクサンドロスの手に渡った。勝者はすぐにペルシアの中心部へ向かわず、地中海東岸を南に進んだ。',
     mode: 'bow',
-    objective: '海沿いを進む記憶の灯を守る',
+    objective: '海沿いを行く伝令を守る',
     land: 'shore',
     sky: 'amber',
     ordeal: 'escort',
@@ -56,11 +56,11 @@ export default [
     source: 'https://www.worldhistory.org/Battle_of_Cannae/',
     hero: '川辺の陶工ルキウス',
     prologue:
-      '川原の窯で、乾いたばかりの水がめが震え始めた。遠くの土煙が左右からゆっくり輪を描く。私の手に残ったのは、ひび割れた器と、光を放つ弓だった。',
+      '川原に並べた水がめが小さく鳴りだした。左岸から土煙が上がる。振り向くと右の畑にも同じ土煙が見えた。窯へ戻る道が、もうじき塞がれる。',
     aftermath:
       'ローマは甚大な損害を受け、同盟を離れる都市も現れた。それでも講和を受け入れず戦争を続け、最終的には北アフリカでカルタゴを破った。',
     mode: 'bow',
-    objective: '左右から迫る影の輪をほどく',
+    objective: '包囲を狭めるカルタゴ軍を押し返す',
     land: 'plain',
     sky: 'amber',
     ordeal: 'flank',
@@ -78,11 +78,11 @@ export default [
     source: 'https://www.iranicaonline.org/articles/carrhae-harran-town-in-mesopotamia-where-in-may-53-b/',
     hero: '隊商の案内人ナディラ',
     prologue:
-      '日暮れまでに隊商を町へ案内するはずだった。砂煙の向こうで旅人の鈴が鳴り、星座の光が一つずつ消えていく。誰かが夜空を引き裂いている。',
+      '日暮れまでに隊商を町へ案内するはずだった。砂に埋もれた鈴を拾うと、丘の陰から先頭のらくだが戻ってきた。荷も、引き手もいない。',
     aftermath:
       '敗れたローマ軍はカルラエへ退き、その後クラッススは命を落とした。商人が行き交うメソポタミアは、両勢力が長く向き合う地域となった。',
     mode: 'bow',
-    objective: '星明かりを奪う幻鳥を追い払う',
+    objective: '砂煙の中から現れるローマ兵を退ける',
     land: 'dunes',
     sky: 'night',
     ordeal: 'storm',
@@ -100,11 +100,11 @@ export default [
     source: 'https://kotobank.jp/word/%E5%AE%98%E6%B8%A1%E3%81%AE%E6%88%A6%E3%81%84-49379',
     hero: '倉の書き手・燕',
     prologue:
-      '穀物の数を記す木札の裏に、見たことのない翼の印がある。火の粉が飛ぶたび、倉に残った人々の名が消える。朝までに三つの印を解かなくては。',
+      '倉の木札には、米を届けた者の名と日付が並ぶ。三つ目の倉の番人が、息を切らして門をたたいた。夜明けを待たずに兵が来たという。',
     aftermath:
       'この時点ではまだ後漢の皇帝がいた。魏・蜀・呉が並ぶ時代になるまで、曹操の勢力が華北を固め、南に進む過程が続いていく。',
     mode: 'bow',
-    objective: '三つの蔵に眠る光の印を解く',
+    objective: '三つの倉に迫る袁紹軍の精鋭を退ける',
     land: 'fort',
     sky: 'dawn',
     ordeal: 'beacon',
@@ -123,11 +123,11 @@ export default [
       'https://www.deutschlandmuseum.de/en/history/calendar/732-10-25-the-battle-of-tours-and-poitiers/',
     hero: '街道の旅人アリス',
     prologue:
-      '街道の分かれ道で、荷を背負った人たちが森を見つめている。朝霧の奥で、道標の刻み目が赤く光った。灯が森を抜けるまで、翼ある影から守ろう。',
+      '街道の分かれ道で、馬を降りた伝令がぬかるみを見つめている。私が昨夜通ったばかりの道に、今は何十人もの足跡が森へ続いていた。',
     aftermath:
       'フランク軍が勝利したが、南方での争いは続いた。この戦いにヨーロッパ全体の命運を重ねる語り方には、後世の歴史観も影響している。',
     mode: 'bow',
-    objective: '森を抜ける旅の灯を護送する',
+    objective: '森の街道で伝令を護衛する',
     land: 'forest',
     sky: 'mist',
     ordeal: 'escort',
@@ -145,11 +145,11 @@ export default [
     source: 'https://www.mlit.go.jp/tagengo-db/common/001555595.pdf#page=1',
     hero: '浜の舟守・渚',
     prologue:
-      '潮が引くと、入り江に置き忘れた草履が現れた。沖には赤い扇が三つ、波に逆らって並んでいる。扇にからみつく黒い糸を、光の弓で断ち切ろう。',
+      '潮が引くと、入り江に置き忘れた草履が現れた。沖では平氏の赤い旗が船に移っていく。浜にはまだ、三人の武者が足を止めている。',
     aftermath:
       '平氏は屋島を離れ、やがて壇ノ浦で敗れた。那須与一が海上の扇の的を射る名場面は、『平家物語』が後世に伝えた物語として親しまれている。',
     mode: 'bow',
-    objective: '波間に浮く三つの扇の印を解く',
+    objective: '浜に残った平氏の精鋭三人を退ける',
     land: 'shore',
     sky: 'rose',
     ordeal: 'beacon',
@@ -167,11 +167,11 @@ export default [
     source: 'https://digital.nios.ac.in/content/315en/315_History_Eng_Lesson9.pdf#page=4',
     hero: '染め物職人チャヤ',
     prologue:
-      '城門に干した染め布の色が抜け落ちた。太陽の光を通すと、布の奥に去年の戦いが映っている。違う結末を迎える今日の空を、三つの印に刻もう。',
+      '城門に干した染め布を急いで取り込んだ。去年はこの門で帰りの兵を迎えたものだ。今日、布の隙間から見えたのは、違う軍の旗だった。',
     aftermath:
       '勝利したゴール朝の勢力はデリーやアジュメールへと及んだ。北インドの政治地図が変わり、のちのデリーを中心とする王朝の成立につながった。',
     mode: 'bow',
-    objective: '城門の三つの光印を取り戻す',
+    objective: '城門を塞ぐゴール朝の精鋭三人を退ける',
     land: 'fort',
     sky: 'amber',
     ordeal: 'beacon',
@@ -190,11 +190,11 @@ export default [
       'https://portal.historicenvironment.scot/apex/f?p=1505%3A300%3A%3A%3A%3A%3AVIEWTYPE%2CVIEWREF%3Adesignation%2CBTL28',
     hero: '川の渡し守モイラ',
     prologue:
-      '川霧が晴れ、木の橋が姿を現した。対岸には昨日までと同じ市場の屋根。それなのに人影が見えない。小さな灯を一つ、向こう岸まで届けてほしい。',
+      '川霧が晴れ、木の橋と対岸の市場が見えてきた。舟を出してほしいと伝令が駆けてくる。増水した川を見て、二人で橋を渡ることにした。',
     aftermath:
       '勝利でウォレスらの名声は高まったが、マリーはこの戦いで負った傷からまもなく亡くなった。その後もスコットランドの独立をめぐる戦いは続く。',
     mode: 'bow',
-    objective: '橋を渡る記憶の灯を守り抜く',
+    objective: '橋を渡る伝令を護衛する',
     land: 'bridge',
     sky: 'mist',
     ordeal: 'escort',
@@ -212,11 +212,11 @@ export default [
     source: 'https://www.history.com/articles/battle-of-crecy',
     hero: '丘の粉ひきマルゴ',
     prologue:
-      '粉袋を積んだ荷車が坂の上で止まった。夜明けの畑から暗い翼が湧き上がり、丘の風を吸い込んでいく。風が止まれば明日の粉をひけない。',
+      '粉袋を積んだ荷車が坂の途中で止まった。夜明けの畑を見下ろすと、道には何列もの兵が並ぶ。丘の上では、粉ひき小屋の戸が風で鳴っている。',
     aftermath:
       'イングランド軍は長弓兵の働きなどで勝利した。エドワード３世は続いて港町カレーを包囲し、翌年に降伏させて大陸側の拠点を得た。',
     mode: 'bow',
-    objective: '丘を覆う黒い翼の群れを払う',
+    objective: '丘の道を進むイングランド兵を退ける',
     land: 'ridge',
     sky: 'dawn',
     ordeal: 'storm',
@@ -234,11 +234,11 @@ export default [
     source: 'https://islamansiklopedisi.org.tr/ankara-savasi',
     hero: '草原の馬飼いエセ',
     prologue:
-      '群れから離れた白い馬が、誰も乗せずに戻ってきた。たてがみに絡まった青い紐をほどくと、草原を横切る二筋の黒い風が目に映った。',
+      '群れから離れた白い馬が、誰も乗せずに戻ってきた。たてがみに絡んだ青い紐には見覚えがある。草原の向こうで二つの隊が動きだした。',
     aftermath:
       'バヤジト１世が捕虜になると、オスマンの王子たちは継承をめぐって争った。アナトリアでは、それまで統合されてきた諸侯の勢力も復活した。',
     mode: 'bow',
-    objective: '草原を分断する二つの影を払う',
+    objective: '草原の両側から迫るティムール軍を防ぐ',
     land: 'dunes',
     sky: 'rose',
     ordeal: 'flank',
@@ -256,11 +256,11 @@ export default [
     source: 'https://www.musee-armee.fr/ExpoChevaliersBombardes/battle-agincourt.html',
     hero: '村の靴職人エティエンヌ',
     prologue:
-      '昨夜の雨で靴の底が重い。森の間の細い畑に残っていた足跡が、突然空に向かって駆けだした。土に帰れずにいる記憶を、ここで迎えよう。',
+      '昨夜の雨で靴の底が重い。村を出た兵たちの足跡は、森の間の細い畑で途切れていた。ぬかるみに取られた片方の靴は私が縫ったものだ。',
     aftermath:
       'ぬかるみで前進に苦しんだフランス軍は、多くの貴族を失って敗れた。ヘンリ５世は帰国後もフランス王位を求め、再び海を渡った。',
     mode: 'bow',
-    objective: '雨に沈む林道を両側から守る',
+    objective: '雨に沈む林道を弓兵から守る',
     land: 'forest',
     sky: 'rain',
     ordeal: 'flank',
@@ -278,11 +278,11 @@ export default [
     source: 'https://casebook.icrc.org/a_to_z/glossary/solferino',
     hero: '村の手伝いリーナ',
     prologue:
-      '水と布を集めていると、丘の向こうの灯が一つ消えた。誰を助けるにも夜道の明かりがいる。古い鏡に浮かんだ光の輪で、道を隠す影をほどこう。',
+      '水と布を集めていると、丘の向こうから使いが来た。隣町にも負傷した兵が大勢いるという。村の教会へ通じる道をこの人に教えよう。',
     aftermath:
       '現地の惨状を目にしたスイス人アンリ・デュナンは、体験を本に記した。その訴えは、のちに赤十字国際委員会となる組織の設立につながった。',
     mode: 'scope',
-    objective: '救護の道を照らす灯を守る',
+    objective: '救護所への道で伝令を守る',
     land: 'ridge',
     sky: 'rose',
     ordeal: 'escort',
@@ -300,11 +300,11 @@ export default [
     source: 'https://www.nps.gov/civilwar/search-battles-detail.htm?battleCode=pa002',
     hero: '植字工ネリー',
     prologue:
-      '活字箱を開けると、日付を組む数字だけが抜き取られていた。三日間を空白にしてはいけない。印刷所の窓から、黒い鳥たちの運ぶ小さな光を探そう。',
+      '七月一日の新聞を組み終える前に、町の通りが兵で埋まった。三日目の朝、窓の外にはまた新たな隊列が見える。この三日間をどう書き残そう。',
     aftermath:
       '北軍の陣地を破れなかったリーは７月４日に撤退を始めた。北部への侵攻は失敗したが、戦争がこの場で終わったわけではなかった。',
     mode: 'scope',
-    objective: '三日間の記録を狙う幻鳥を払う',
+    objective: '町へ続く坂で南軍の歩兵を退ける',
     land: 'plain',
     sky: 'mist',
     ordeal: 'storm',
@@ -322,11 +322,11 @@ export default [
     source: 'https://nzhistory.govt.nz/war/war-in-waikato/battle-of-orakau',
     hero: '果樹園の番人マイア',
     prologue:
-      '幼いころに登った桃の木が、今は砦のすぐそばにある。果樹園の上を家族の記憶を宿した灯が渡っていく。闇に飲まれぬよう、その道を照らそう。',
+      '幼いころに登った桃の木が、砦のすぐそばにある。家族の無事を確かめたいときに限って声が届かない。伝令が果樹園を抜けてくるのを待った。',
     aftermath:
       '女性を含む人々が包囲を抜けようとした際、多くの命が失われた。この戦いは後に映像や物語で繰り返し描かれ、現在も記憶されている。',
     mode: 'scope',
-    objective: '果樹園を抜ける記憶の灯を守る',
+    objective: '果樹園を抜ける伝令を守る',
     land: 'forest',
     sky: 'dawn',
     ordeal: 'escort',
@@ -344,11 +344,11 @@ export default [
     source: 'https://www.city.hakodate.hokkaido.jp/docs/2014011700789',
     hero: '写図師・澄',
     prologue:
-      '堀の形を帳面に写している途中、紙の星形が空へ浮かんだ。三つの光が影の中でまたたいている。この町の形を未来へ渡すため、雲を切り開こう。',
+      '堀の形を帳面に写していると、窓の外から足音が聞こえた。見張りの兵が、私の描いたばかりの図をのぞき込む。三人の兵が堀まで来ているという。',
     aftermath:
       '五稜郭の開城によって戊辰戦争は終結した。郭内の箱館奉行所は後に解体され、現在の建物は発掘調査や古い資料をもとに復元されたものだ。',
     mode: 'scope',
-    objective: '星形の郭に残る三つの光印を解く',
+    objective: '堀に迫る新政府軍の精鋭三人を退ける',
     land: 'fort',
     sky: 'night',
     ordeal: 'beacon',
@@ -366,11 +366,11 @@ export default [
     source: 'https://www.napoleon.org/en/history-of-the-two-empires/articles/the-battle-of-sedan/',
     hero: '郵便局の配達人ルイ',
     prologue:
-      '封をした手紙をかばんいっぱいに詰めた。城壁が暗く沈み、宛先の文字が雨ににじんでいく。文字をさらう翼の影が、川の両岸から迫ってきた。',
+      '封をした手紙をかばんいっぱいに詰めた。城壁が暗く沈み、宛先の文字が雨ににじむ。川の両岸を軍隊が進んでいる。いつもの橋はまだ渡れるだろうか。',
     aftermath:
       '皇帝が捕虜となった知らせがパリに届き、９月４日に共和国の成立が宣言された。第二帝政が倒れてもフランスとドイツ諸国の戦争は続いた。',
     mode: 'scope',
-    objective: '城壁に迫る二群の幻鳥を退ける',
+    objective: '城壁の両側に迫るドイツ諸国軍を防ぐ',
     land: 'fort',
     sky: 'rain',
     ordeal: 'flank',
@@ -388,11 +388,11 @@ export default [
     source: 'https://www.nam.ac.uk/explore/battle-isandlwana-22-january-1879',
     hero: '丘の語り手シポ',
     prologue:
-      '丘の輪郭は変わらないのに、呼びかけても谷から声が返らない。先人たちの語りが光となり、三つにちぎれて宙に浮く。消える前にもう一度つなごう。',
+      '丘の向こうで何が起きたのか、帰ってきた者たちの声に耳を澄ませた。三人の兵が立っていたという岩は、昔から私たちが道しるべにしてきた岩だ。',
     aftermath:
       'この勝利の後もイギリス軍は増援を送り、同じ年にズールー王国は敗れた。大きな勝利の記憶と、その後の植民地化の歴史がこの丘で重なる。',
     mode: 'scope',
-    objective: '丘に散った三つの記憶を結ぶ',
+    objective: '丘のふもとで英軍の精鋭三人を退ける',
     land: 'ridge',
     sky: 'amber',
     ordeal: 'beacon',

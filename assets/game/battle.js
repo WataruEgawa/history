@@ -8,7 +8,7 @@ import { layoutFor } from './layout.js';
 import { action, collect, skillFor, land } from './actions.js';
 import { ally, enemy } from './tactics.js';
 import { advance, angle, constrain, separate } from './navigation.js';
-import { encounters, formation, reinforcement, placeObjective, objective, field } from './encounters.js';
+import { encounters, formation, reinforcement, placeObjective, objective, field, HOLD_SECONDS } from './encounters.js';
 // Fixed-step arena simulation. Rendering and input depend only on this public state.
 export const stages = [
   {
@@ -21,7 +21,7 @@ export const stages = [
     boss: '明智軍の侍大将',
     subtitle: '炎に沈む都',
     story: '煙の向こうで子どもの声がする。灯籠に火を移し、門までの道を照らそう。',
-    goal: 28,
+    goal: 20,
     mission: '明智方の足軽を退けろ',
   },
   {
@@ -34,7 +34,7 @@ export const stages = [
     boss: 'ペルシア軍の精鋭隊長',
     subtitle: '蒼海の防衛線',
     story: '平野の先に故郷がある。丘をたどり、浜に残った仲間のもとへ駆けつけよう。',
-    goal: 32,
+    goal: 23,
     mission: '海岸でペルシア兵を迎え撃て',
   },
   {
@@ -47,7 +47,7 @@ export const stages = [
     boss: 'スペイン隊の先鋒',
     subtitle: '湖上に眠る記憶',
     story: '橋が落ちた今、頼れるのは小舟だ。荷を水路へ運び、都の記憶を託そう。',
-    goal: 36,
+    goal: 26,
     mission: '湖畔のスペイン隊を退けろ',
   },
   ...expeditions,
@@ -197,7 +197,7 @@ export class Battle {
     if (this.phase === 1)
       return [
         (this.stage.taskText || '敵の護衛を倒せ') + '　' + this.progress + ' / 2',
-        (this.stage.taskText || '中央の光の環を守れ') + '　' + Math.floor(this.progress) + ' / 12 秒',
+        (this.stage.taskText || '中央の光の環を守れ') + '　' + Math.floor(this.progress) + ' / ' + HOLD_SECONDS + ' 秒',
         (this.stage.taskText || '青い光柱に触れて封印を解け') + '　' + this.progress + ' / 3',
       ][this.task];
     return 'ボスを倒せ';

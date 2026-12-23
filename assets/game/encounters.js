@@ -219,6 +219,8 @@ export function field(game, dt) {
   else if (n === 0) game.fx('field', hero, { name: encounters[stage.id][1] });
   game.nextHazard = (game.rage ? 6.7 : 10.5) - game.level * 0.52;
 }
+export const HOLD_SECONDS = 9;
+
 export function placeObjective(game) {
   const path = game.stage.points;
   if (game.task === 0) {
@@ -245,16 +247,16 @@ export function objective(game, dt) {
     const circle = game.runes[0],
       path = game.stage.points;
     if (path) {
-      const p = min(1.999, game.progress / 6),
+      const p = min(1.999, (game.progress / HOLD_SECONDS) * 2),
         at = Math.floor(p);
       const t = (1 - cos((p - at) * PI)) * 0.5;
       circle.x = path[at][0] * (1 - t) + path[at + 1][0] * t;
       circle.z = path[at][1] * (1 - t) + path[at + 1][1] * t;
     }
     if (range(game.hero, circle) <= circle.r) {
-      const step = Math.floor(game.progress / 4);
+      const step = Math.floor((game.progress / HOLD_SECONDS) * 3);
       game.progress += dt;
-      if (Math.floor(game.progress / 4) > step) game.fx('step', circle);
+      if (Math.floor((game.progress / HOLD_SECONDS) * 3) > step) game.fx('step', circle);
     }
   }
   if (game.task === 2) {
@@ -266,5 +268,5 @@ export function objective(game, dt) {
       return false;
     });
   }
-  if (game.progress >= [2, 12, 3][game.task]) game.next();
+  if (game.progress >= [2, HOLD_SECONDS, 3][game.task]) game.next();
 }

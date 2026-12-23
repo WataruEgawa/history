@@ -14,14 +14,26 @@ SAMPLES = {"gr-salamis", "fr-arras-air", "gr-thermopylae", "jp-goryokaku"}
 def brief(page, row):
     panel = page.locator("#cinema .briefing")
     expect(panel.locator("h2")).to_have_text(row["title"])
+    expect(panel.locator(".briefing-goal h3")).to_have_text(row["objective"])
+    expect(panel.locator(".briefing-goal")).to_be_in_viewport()
+    expect(panel.locator(".briefing-body > p").first).to_be_in_viewport()
+    for selector in ["#sortie", "#cinema a"]:
+        expect(page.locator(selector)).to_be_in_viewport(ratio=1)
     armies = panel.locator(".armies summary")
     for name in [row["ally"], row["enemy"]]:
         expect(armies).to_contain_text(name)
     armies.click()
     expect(panel.locator(".armies p")).to_be_visible()
     expect(panel.locator(".armies p")).to_have_text(row["context"])
-    expect(panel).to_contain_text(row["objective"])
-    assert panel.evaluate("el => el.scrollWidth <= el.clientWidth + 1"), row["id"]
+    orders = panel.locator(".briefing-orders summary")
+    orders.press("Enter")
+    expect(panel.locator(".briefing-orders p").first).to_be_visible()
+    orders.press("Space")
+    expect(panel.locator(".briefing-orders p").first).to_be_hidden()
+    expect(page.locator("#sortie")).to_be_in_viewport(ratio=1)
+    assert page.locator("#cinema, .briefing, .briefing-body, .briefing-actions").evaluate_all(
+        "els => els.every(el => el.scrollWidth <= el.clientWidth + 1)"
+    ), row["id"]
     assert page.locator("#sortie").is_enabled()
     assert (
         page.locator("#cinema a")
@@ -56,6 +68,10 @@ def play(page, row):
     expect(page.locator("#hud")).to_be_visible()
     press("#pause")
     press("#retry")
+    # Pause and result panels share element IDs. Gilt actions must keep dark ink.
+    assert page.locator("#confirmExit").evaluate(
+        "el => getComputedStyle(el).color.match(/\\d+/g).slice(0, 3).every(n => +n < 80)"
+    )
     press("#confirmExit")
     expect(page.locator("#hud")).to_be_visible()
     expect(page.locator("#hpNum")).to_have_text("100%")

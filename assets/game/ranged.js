@@ -1,17 +1,17 @@
 import { landscape } from './ranged-landscape.js';
-import { spirits } from './ranged-spirits.js';
+import { company } from './ranged-company.js';
 import { rangedRun } from './ranged-play.js';
 
 export function controls(stage) {
   const scope = stage.mode === 'scope';
-  const skill = scope ? '心眼' : '星雨';
-  const attack = scope ? '狙撃' : '光弓';
-  const special = scope ? '時間が緩み威力が上がる' : '複数の光核を追う';
+  const skill = scope ? '集中' : '一斉射';
+  const attack = scope ? '狙撃' : '弓撃';
+  const special = scope ? '時間が緩み威力が上がる' : '味方の弓兵が加勢する';
   return {
     attack,
     skill,
     dash: '回避',
-    guide: `画面に触れるかスティックで光核を狙い、${attack}を長押し。中央に当てると威力上昇。赤い予兆で回避、${skill}で${special}。手を離すと照準を補助。`,
+    guide: `画面かスティックで敵兵にカーソルを合わせ、${attack}を長押し。赤い印で回避、${skill}で${special}。手を離すと照準を補助。`,
   };
 }
 
@@ -68,16 +68,15 @@ function field(T, camera, scope) {
 export function create(options) {
   const { T, camera, stage, reducedMotion } = options;
   const placeCamera = landscape(options);
-  const flock = spirits(options);
-  const run = rangedRun(stage, flock.emit);
-  const glass = field(T, camera, run.scoped);
+  const troop = company(options);
   let focus = 0;
+  const run = rangedRun(stage, troop.emit, (state, dt) => placeCamera(camera, state, dt, focus));
+  const glass = field(T, camera, run.scoped);
   function update(dt, input) {
     run.aspect = camera.aspect;
     const view = run.update(dt, input);
     focus += ((run.concentration > 0 ? 1 : 0) - focus) * (1 - Math.exp(-dt * 10));
-    placeCamera(camera, run, dt, focus);
-    flock.draw(run, dt, focus);
+    troop.draw(run, dt, focus);
     let alarm = 0;
     for (const f of run.targets) alarm = Math.max(alarm, f.warn);
     glass.pointer.value.set(view.reticle[0], 1 - view.reticle[1]);
@@ -88,5 +87,5 @@ export function create(options) {
     glass.alarm.value = alarm;
     return view;
   }
-  return { update };
+  return { update, dispose: troop.dispose };
 }

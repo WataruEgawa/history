@@ -1,4 +1,4 @@
-import { courier, stormShape } from './flight-models.js';
+import { courier, squadronPlane } from './flight-models.js';
 import { makeHorizon, sequence } from './flight-world.js';
 import { makePlumes, makeWake } from './flight-fx.js';
 
@@ -16,11 +16,11 @@ const amber = 0xff8d32,
 
 export function controls() {
   return {
-    attack: '光弾',
-    skill: '星嵐',
+    attack: '攻撃',
+    skill: '援護',
     dash: '横転',
     guide:
-      'スティックかWASDで上下左右に飛行。光弾は長押しで連射、画面で敵をタッチすると優先して狙える。赤い光は横転でかわし、星嵐でまとめて消せる。緑の星を拾うと回復。',
+      'スティックかWASDで移動。攻撃は長押し、敵機をタップで選択。赤い弾は横転で回避。援護で敵の編隊を崩し、緑の補給マークで回復。最後の隊長機を退けよう。',
   };
 }
 
@@ -34,6 +34,13 @@ export function create({ T, scene, camera, stage, quality, reducedMotion }) {
   camera.near = 0.2;
   camera.far = 1200;
   scene.add(ship);
+  const escorts = [-1, 1].map((side) => {
+    const ally = ship.clone();
+    ally.name = 'SupportPlane';
+    ally.visible = false;
+    scene.add(ally);
+    return { ally, side };
+  });
   const fx = makePlumes(T, scene, light, sequence(stage.seed + 300));
   const wake = makeWake(T, scene, light);
   const hum = new T.PointLight(aqua, 3, 8);
@@ -43,10 +50,10 @@ export function create({ T, scene, camera, stage, quality, reducedMotion }) {
     diff = new T.Vector3(),
     joint = new T.Vector3();
   const actors = [];
-  const bird = stormShape(T, false);
+  const plane = squadronPlane(T, stage);
   for (let j = 0; j < 6; j++) {
     const boss = j === 5;
-    const model = boss ? stormShape(T, true) : bird.clone();
+    const model = boss ? squadronPlane(T, stage, true) : j ? plane.clone() : plane;
     scene.add(model);
     model.visible = false;
     actors.push({ model, p: model.position, slot: j, boss, hp: 0, screen: new T.Vector3() });
@@ -101,8 +108,8 @@ export function create({ T, scene, camera, stage, quality, reducedMotion }) {
     formation = (stage.seed + index) % 5;
     const final = index === waves.length - 1;
     if (index === 1) caption(stage.event, 4.2);
-    if (index === 2) caption('創作　雲の奥から新たな群れ', 1.8);
-    if (final) caption('創作　嵐の主「天喰い」出現', 2.4);
+    if (index === 2) caption('創作　雲の切れ間から敵の増援機', 1.8);
+    if (final) caption('創作　金の帯をつけた隊長機が接近', 2.4);
     for (const a of actors) {
       const active = final ? a.boss : !a.boss && a.slot < alive;
       a.model.visible = active;
@@ -112,10 +119,10 @@ export function create({ T, scene, camera, stage, quality, reducedMotion }) {
       }
       a.hp = a.maxHp = a.boss ? 76 : 10 + index * 2 + (a.slot % 3);
       a.pending = 0;
-      a.rage = false;
+      a.turnStart = Infinity;
       a.flash = 0;
       a.fire = a.boss ? 1.61 : 1.74 + 0.49 * a.slot + random() * 0.28;
-      a.phase = stage.seed * 0.41 + 0.85 * a.slot;
+      a.phase = stage.seed * 0.41 + 0.21 * a.slot;
       a.lane = final ? 0 : (a.slot / (alive - 1)) * 2 - 1;
     }
   }
@@ -139,7 +146,7 @@ export function create({ T, scene, camera, stage, quality, reducedMotion }) {
       skillCd = burstTime;
       shield = max(shield, 1.33);
       result.sound = 'burst';
-      fx.spray(hero, 48, pearl);
+      fx.spray(hero, 11, pearl, 5);
       for (const a of actors) a.pulsed = false;
     }
     wasDash = !!input.dash;
@@ -160,6 +167,7 @@ export function create({ T, scene, camera, stage, quality, reducedMotion }) {
       const dir = i ? 1 : -1;
       const p = wings[i].set(tip[0] * dir, tip[1], tip[2]).applyMatrix4(ship.matrixWorld);
       fx.glow(p.x, p.y, p.z, 0.58, dir === 1 ? 0x6bfaff : 0xff5847, 0.96, 1);
+      if (stage.year < 1950) continue;
       joint.set(0.759 * dir, -0.1, 1.14).applyMatrix4(ship.matrixWorld);
       const { x, y, z } = joint;
       const c = damage > 0 ? amber : aqua;
@@ -171,38 +179,20 @@ export function create({ T, scene, camera, stage, quality, reducedMotion }) {
     hum.position.copy(hero);
     hum.position.z += 2.3;
     hum.color.set(damage ? crimson : shield ? 0x47ffd6 : aqua);
-    hum.intensity = damage ? 21 : shield ? 10 : 3;
-    if (shield > 0.1) {
-      const n = light ? 26 : 51;
-      for (let j = 0; j < n; j++) {
-        const a = (tau * j) / n;
-        fx.glow(
-          hero.x + cos(a) * 5.1,
-          hero.y + sin(a) * 3.1,
-          cos(a + time * 5) * 2.6,
-          0.25,
-          aqua,
-          clamp(shield * 1.4) * 0.74,
-        );
-      }
-    }
-    if (burst) {
+    hum.intensity = damage ? 16 : shield ? 5 : stage.year >= 1950 ? 3 : 0;
+    // Wingmen in the player's colours overtake on both sides during support.
+    for (const { ally, side } of escorts) {
+      ally.visible = burst > 0;
+      if (!ally.visible) continue;
       const t = 1 - burst / 1.02;
-      const n = light ? 51 : 112;
-      const r = 4 + 43 * t;
-      for (let j = 0; j < n; j++) {
-        const a = (tau * j) / n + time;
-        const w = 0.64 + sin(7 * a + time * 18) * 0.1;
-        fx.glow(
-          hero.x + cos(a) * r,
-          hero.y + sin(a) * r * w,
-          -79 * t + sin(5 * a) * 3,
-          1.31 + t * 2,
-          j % 4 ? aqua : pearl,
-          1 - t,
-          1,
-        );
-      }
+      const spread = max(50, 58 * camera.aspect);
+      const x = hero.x + side * (8 + spread * t ** 3);
+      const y = hero.y + 3 + t * 8;
+      const z = 11 - 101 * t;
+      ally.position.set(x, y, z);
+      ally.rotation.set(0.09, -side * t * 0.57, -side * t * 0.71, 'YXZ');
+      for (let j = 0; j < 10; j++)
+        fx.glow(x - side * t * j, y, z + j, 1.2, pearl, (1 - j / 10) * motion * 0.75);
     }
     const travel = dt * (stage.year >= 1950 ? 56 : 42) * (1 + boost * 0.94) * (0.63 + 0.37 * motion);
     distance += travel;
@@ -243,7 +233,7 @@ export function create({ T, scene, camera, stage, quality, reducedMotion }) {
   function volley(a) {
     const count = a.boss ? (a.hp < a.maxHp * 0.46 ? 5 : 3) : wave > 1 && a.slot === 2 ? 3 : 1;
     for (let j = 0; j < count; j++) {
-      const s = release('storm', a.p.x, a.p.y, a.p.z + 1, null);
+      const s = release('incoming', a.p.x, a.p.y, a.p.z + 1, null);
       if (!s) break;
       const u = j - (count - 1) / 2;
       const span = a.boss ? 1.17 : 1.46;
@@ -258,7 +248,7 @@ export function create({ T, scene, camera, stage, quality, reducedMotion }) {
     a.hp = 0;
     a.model.visible = false;
     fx.spray(a.p, a.boss ? 122 : 42, amber, a.boss ? 36 : 16);
-    fx.spray(a.p, a.boss ? 87 : 21, aqua, a.boss ? 20 : 9);
+    fx.spray(a.p, a.boss ? 87 : 21, pearl, a.boss ? 20 : 9);
     result.progress++;
     result.score += (a.boss ? 1500 : 210) + min(chain, 7) * 35;
     chain++;
@@ -266,10 +256,10 @@ export function create({ T, scene, camera, stage, quality, reducedMotion }) {
     alive--;
     if (!alive) pause = a.boss ? 1.37 : 1.75;
     if (!a.boss && result.progress % 3 === 2) {
-      const orb = release('star', a.p.x, a.p.y, a.p.z, null);
-      if (orb) {
+      const supply = release('supply', a.p.x, a.p.y, a.p.z, null);
+      if (supply) {
         const rail = clamp(a.p.x * 0.51, -15, 15);
-        orb.v
+        supply.v
           .set(rail, clamp(a.p.y, 29, 50), 0)
           .sub(a.p)
           .multiplyScalar(0.41);
@@ -283,10 +273,10 @@ export function create({ T, scene, camera, stage, quality, reducedMotion }) {
     a.flash = 0.123;
     result.score += 10;
     if (a.hp <= 0) vanish(a);
-    else if (a.boss && a.hp <= a.maxHp * 0.5 && !a.rage) {
-      a.rage = true;
+    else if (a.boss && a.hp <= a.maxHp * 0.5 && a.turnStart === Infinity) {
+      a.turnStart = stageTime;
       a.fire = 0.86;
-      caption('創作　天喰いが翼を広げた。赤い光をかわせ', 2.3);
+      caption('創作　隊長機が急旋回。横転でかわせ', 2.3);
       result.sound = 'burst';
       fx.spray(a.p, 39, crimson);
     } else {
@@ -297,71 +287,55 @@ export function create({ T, scene, camera, stage, quality, reducedMotion }) {
   function target(dt, input) {
     let chosen = null,
       nearest = Infinity;
+    const compact = clamp((1.25 - camera.aspect) / 0.46);
     const px = input.aiming ? (input.pointerX ?? 0.5) : 0.5,
       py = input.aiming ? (input.pointerY ?? 0.45) : 0.43;
     for (const a of actors) {
       if (!a.hp) continue;
       const { p, model, phase, lane, boss } = a;
-      const narrow = clamp(camera.aspect, 0.5, 1);
-      const u = stageTime * (boss ? 0.98 : 0.7 + wave * 0.07);
-      const edge = sin(u + phase);
-      const entry = ease((stageTime - 0.09 * a.slot) / 1.66);
-      let x = lane * 18 + edge * 6,
-        y = 4.4 * cos(u * 1.65 + phase),
-        z = -47 - abs(lane) * 18;
+      // Each wingman follows the lead turn with a small lag. Keep lanes
+      // separated in projection, including in the five-plane formation.
+      const rank = abs(lane);
+      const step = stageTime * (boss ? 0.98 : 0.7 + wave * 0.07);
+      const u = step + phase - rank * 0.26;
+      const entry = ease((stageTime - 0.07 * a.slot) / 1.53);
+      let x, y, z, bank;
       if (boss) {
-        const attack = a.rage ? 1.5 : 1;
-        x = sin(u * attack) * 15;
-        y = 4.2 * sin(2 * u);
-        z = -49 - 9 * cos(1.56 * u * attack);
-      } else if (formation === 1) {
-        x = lane * 16 + 7 * sin(u);
-        z = -61 + 19 * abs(lane);
-        y = lane * 7 + edge * 3;
-      } else if (formation === 2) {
-        x = lane * 18 + sin(u * 1.53 + phase) * 9;
-        y = lane * 6 - edge * 4;
-        z = -58 + lane * 14;
-      } else if (formation === 3) {
-        x = lane * 14 + sin(u + phase) * 14;
-        y = 7 * cos(u + phase);
-        z = -56 - 12 * edge;
-      } else if (formation === 4) {
-        x = lane * 22 + edge * 5;
-        y = 5.7 * cos(u + lane * 3.1);
-        z = -49 + 11 * sin(phase + u);
+        const turn = step + 0.42 * sin(step * 2) * ease((stageTime - a.turnStart) * 2);
+        x = 13 * sin(turn);
+        y = 4.2 * sin(2 * step);
+        z = -43 - 8 * cos(1.56 * step);
+        bank = 0.65 * cos(turn);
+      } else {
+        // V, reverse V, staggered left/right, and line abreast.
+        const echelon = formation === 2 ? lane : formation === 3 ? -lane : 0;
+        const depth = formation === 0 ? -rank : formation === 1 ? rank : echelon;
+        x = lane * 20 + 5.2 * sin(u);
+        y = 3.1 * cos(u * 1.3) + (echelon ? 4 * echelon : 2.5 * rank);
+        z = -46 + 11 * depth + 4 * sin(u * 1.2);
+        bank = 0.46 * cos(u);
       }
       p.set(
-        x * (0.53 + 0.47 * narrow) + (1 - entry) * lane * 15,
+        (x + (1 - entry) * lane * 10) * (1 - compact * 0.26),
         38.7 + y + (1 - entry) * 6,
-        z - (1 - entry) * (wave ? 56 : 21) + 4.3 * sin(u + phase),
+        z - compact * 12 - (1 - entry) * (wave ? 56 : 21),
       );
-      model.rotation.set(sin(u * 3) * 0.105, sin(u * 2 + phase) * 0.18, 0.27 * edge + 0.68 * a.flash);
-      if (boss) model.scale.setScalar(2.15 + (a.rage ? 0.19 + 0.08 * edge : 0));
-      for (let j = 0; j < model.children.length; j++) {
-        const flap = 0.42 * sin(stageTime * (boss ? 3.63 : 6.25) + phase + 0.43 * j);
-        model.children[j].rotation.z = (j % 2 ? -1 : 1) * (j < 2 ? flap : -0.63 - flap * 0.53);
-      }
+      model.rotation.set(
+        (boss ? 0.18 * cos(2 * step) : -0.11 * sin(1.3 * u)) - 0.16,
+        -bank * 0.82 + lane * (0.4 - entry * 0.27),
+        -bank - a.flash * 0.68,
+        'YXZ',
+      );
       a.flash = max(0, a.flash - dt);
       a.fire -= dt;
       if (a.fire <= 0) volley(a);
+      // Small warning lights above the fuselage leave the wings readable.
       const charge = clamp(1 - a.fire / 0.86);
-      const size = boss ? 2 : 1;
-      const tint = charge > 0.27 ? amber : crimson;
-      fx.glow(p.x, p.y, p.z + size, (5.7 + charge * 3) * size, tint, 0.59);
-      fx.glow(
-        p.x,
-        p.y,
-        p.z + 1.1 * size,
-        (2.21 + charge * 2) * size,
-        charge > 0.27 ? pearl : crimson,
-        0.96,
-        1,
-      );
-      if (charge) fx.glow(p.x, p.y, p.z + size * 1.4, (11 - charge * 6) * size, amber, charge * 0.79, 2);
-      if (a.flash) fx.glow(p.x, p.y, p.z + size * 1.3, 10 * size, pearl, a.flash * 6);
-      // Small energy pips above the final creature track the remaining
-      // fragments of the storm. No DOM overlays are required.
+      const size = model.scale.x;
+      if (charge) {
+        fx.glow(p.x, p.y + 2.7 * size, p.z, 2.6 * size, amber, charge, 2);
+      }
+      if (a.flash) fx.glow(p.x, p.y, p.z + size * 3.5, 5 * size, pearl, a.flash * 5);
       if (boss)
         for (let j = 0; j < Math.ceil((a.hp / a.maxHp) * 13); j++) {
           fx.glow(
@@ -421,20 +395,20 @@ export function create({ T, scene, camera, stage, quality, reducedMotion }) {
           } else s.v.copy(diff).multiplyScalar(114 / d);
         } else gone = true;
         p.addScaledVector(s.v, dt);
-        fx.glow(p.x, p.y, p.z, 2.8, aqua, 0.91);
+        fx.glow(p.x, p.y, p.z, 1.3, amber, 0.81);
         fx.glow(p.x, p.y, p.z, 0.97, pearl, 1, 1);
         for (let j = 1; j < 6; j++) {
           diff.copy(p).addScaledVector(s.v, -0.007 * j);
-          fx.glow(diff.x, diff.y, diff.z, 0.91 - j * 0.109, aqua, 0.78 - j * 0.103);
+          fx.glow(diff.x, diff.y, diff.z, 0.65 - j * 0.095, pearl, 0.78 - j * 0.103);
         }
       } else {
-        const collectible = s.kind === 'star';
+        const collectible = s.kind === 'supply';
         p.addScaledVector(s.v, dt);
         const close = p.distanceToSquared(hero);
         const color = collectible ? 0x54ffb2 : crimson;
-        const r = collectible ? 4.37 : 3.2;
+        const r = collectible ? 4.37 : 1.8;
         fx.glow(p.x, p.y, p.z, r * 1.95, color, 0.62);
-        fx.glow(p.x, p.y, p.z, r, color, 1, 2);
+        fx.glow(p.x, p.y, p.z, r, color, 1, collectible ? 2 : 0);
         fx.glow(p.x, p.y, p.z, r * 0.42, pearl, 0.97, 1);
         for (let j = 1; j < 6; j++) {
           diff.copy(p).addScaledVector(s.v, -0.025 * j);
@@ -445,7 +419,7 @@ export function create({ T, scene, camera, stage, quality, reducedMotion }) {
           result.score += 90;
           skillCd = max(0, skillCd - 1.36);
           result.sound = 'pickup';
-          if (!result.notice) caption('緑の星　機体と星嵐の力が回復', 1.12);
+          if (!result.notice) caption('補給完了　機体と援護が回復', 1.12);
           fx.spray(hero, 16, color, 8);
           gone = true;
         }

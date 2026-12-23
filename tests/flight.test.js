@@ -50,7 +50,7 @@ test('every flight can be cleared by steering and timing abilities, including on
         pointerY: 0.4,
       });
       if (state.notice === stage.event) history = true;
-      if (state.notice.includes('天喰い')) signature = true;
+      if (state.notice.includes('隊長機')) signature = true;
       for (const key of ['health', 'dash', 'skill']) assert.ok(state[key] >= 0 && state[key] <= 1);
       assert.ok(state.progress >= previous && state.progress <= state.goal);
       previous = state.progress;
@@ -87,4 +87,55 @@ test('standing still is vulnerable and a held ability cannot retrigger until rel
   for (let j = 0; j < 1200 && !state.result; j++) state = game.update(0.05, {});
   assert.equal(state.result, 'lost');
   assert.equal(state.health, 0);
+});
+
+test('period aircraft bank as rigid formations and fit a centred phone camera', () => {
+  const profiles = new Map();
+  for (const stage of stages) {
+    const { game, scene, camera } = sortie(stage, true);
+    const planes = scene.children.filter((mesh) => mesh.name === 'SquadronPlane');
+    const leader = scene.getObjectByName('SquadronLeader');
+    const profile = stage.year < 1930 ? 'biplane' : stage.year < 1950 ? 'monoplane' :
+      stage.year < 1970 ? 'swept' : 'delta';
+    assert.equal(planes.length, 5);
+    assert.equal(leader.userData.airframe, profile);
+    assert.ok(!leader.visible && leader.geometry !== planes[0].geometry);
+    for (const plane of planes) {
+      assert.equal(plane.userData.airframe, profile);
+      assert.equal(plane.geometry, planes[0].geometry);
+      assert.equal(plane.children.length, 0);
+    }
+    const pos = planes[0].geometry.attributes.position;
+    profiles.set(profile, Array.from(pos.array));
+    const v = new T.Vector3();
+    let bank = 0;
+    for (let frame = 0; frame < 100; frame++) {
+      game.update(0.05);
+      if (frame % 10) continue;
+      const visible = planes.filter((plane) => plane.visible);
+      assert.equal(visible.length, 3);
+      for (const plane of visible) {
+        bank = Math.max(bank, Math.abs(plane.rotation.z));
+        plane.updateMatrixWorld();
+        for (let i = 0; i < pos.count; i++) {
+          v.fromBufferAttribute(pos, i).applyMatrix4(plane.matrixWorld).project(camera);
+          assert.ok(Math.abs(v.x) < 1 && Math.abs(v.y) < 1, stage.id);
+        }
+      }
+    }
+    assert.ok(bank > 0.2, stage.id);
+  }
+  assert.equal(new Set(Array.from(profiles.values(), (p) => JSON.stringify(p))).size, 4);
+});
+
+test('support calls in two allied aircraft that leave after the pass', () => {
+  const { game, scene } = sortie(stages[2]);
+  const support = scene.children.filter((mesh) => mesh.name === 'SupportPlane');
+  assert.equal(support.length, 2);
+  assert.ok(support.every((mesh) => !mesh.visible));
+  game.update(0.05, { skill: true });
+  assert.ok(support.every((mesh) => mesh.visible));
+  assert.ok(support[0].position.x < 0 && support[1].position.x > 0);
+  for (let i = 0; i < 22; i++) game.update(0.05);
+  assert.ok(support.every((mesh) => !mesh.visible));
 });

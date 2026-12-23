@@ -160,7 +160,7 @@ export function advanceMission(g, dt) {
   if (m.started && !m.finished) {
     for (const r of g.runes) {
       if (range(g.hero, r) > r.r) continue;
-      if (r.role === 'beacon') r.charge += dt / 2.15;
+      if (r.role === 'beacon') r.charge += dt / 1.55;
       else if (r.role !== 'seal') r.charge = 1;
       if (r.charge < 1) continue;
       m.at++;
@@ -180,7 +180,7 @@ export function advanceMission(g, dt) {
 export function strikeSeal(g, move) {
   for (const r of g.runes) {
     if (r.role !== 'seal' || range(g.hero, r) > r.r) continue;
-    r.charge += { burst: 1, counter: 1, finisher: 0.45, normal: 0.21 }[move];
+    r.charge += { burst: 1, counter: 1, finisher: 0.5, normal: 0.25 }[move];
     g.fx('hit', r, { value: Math.round(Math.min(1, r.charge) * 100) + '%', byPlayer: true });
   }
 }

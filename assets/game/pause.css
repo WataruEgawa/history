@@ -144,11 +144,12 @@
   font-size: 14px;
   color: #c3d1de;
 }
-#retry:not(.outline),
-#confirmExit {
-  color: #ffb4a1;
+/* The other modes share IDs but use dark lettering on gilt buttons. */
+.exitRow #retry,
+.exitRow #confirmExit {
+  color: #ffd1c5;
 }
-#confirmExit {
+.exitRow #confirmExit {
   border: 1px solid #f0977f99;
   background: #491e22;
 }

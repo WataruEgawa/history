@@ -2,59 +2,254 @@
   display: none;
 }
 
+/* Keep the landscape illustration clear and reserve a dark surface for reading.
+   Only the briefing scrolls. The action row stays reachable in both orientations. */
 .saga #cinema {
-  display: flex;
-  background-position: center;
-  background-size: cover;
-  align-items: safe center;
-  overflow: auto;
-  touch-action: pan-y;
+  --inset: clamp(18px, 3vw, 60px);
+  --column: clamp(430px, 46vw, 720px);
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) var(--column);
+  justify-items: stretch;
+  align-items: stretch;
+  background: #081521;
+  color: #fcf6e9;
+  text-align: left;
+  font-family: 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif;
+  pointer-events: auto;
 }
-.saga #cinema::after,
-.saga #cinema::before {
+.briefing {
+  display: contents;
+}
+.briefing-scene {
+  grid-row: 1/3;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: var(--top) var(--inset) max(8dvh, var(--bottom)) max(var(--left), var(--inset));
+  background:
+    linear-gradient(transparent 24%, #05111c44 42%, #05111cee 82%, #05111c),
+    var(--view) center / cover;
+  text-shadow: 0 2px 7px #000;
+  border-right: 1px solid #dbb77780;
+}
+.briefing-date {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #ffe4b4;
+  font-size: clamp(14px, 1.3vw, 19px);
+  line-height: 1.5;
+}
+.briefing-date b {
+  flex: none;
+  padding: 3px 9px;
+  background: #76271f;
+  color: #fff5dc;
+  border: 1px solid #eaba80;
+  letter-spacing: 0.08em;
+}
+.briefing h2 {
+  margin-top: 0.36em;
+  font: 700 clamp(26px, 3.25vw, 64px) / 1.35 var(--mincho);
+  text-wrap: balance;
+}
+.briefing-body,
+.briefing-actions {
+  padding-inline: var(--inset) max(var(--inset), var(--right));
+}
+.briefing-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y pinch-zoom;
+  padding-block: max(4dvh, var(--top)) 18px;
+  background: radial-gradient(ellipse at 0 0, #162e3b, transparent 80%);
+  overflow-wrap: anywhere;
+  scrollbar-color: #ae9567 #081521;
+  scrollbar-width: thin;
+}
+.briefing-goal {
+  padding-left: 16px;
+  border-left: 3px solid #ffcf80;
+}
+.briefing small,
+.briefing h4 {
+  display: block;
+  margin: 0 0 0.25em;
+  color: #ffda96;
+  font: 700 clamp(14px, 1.15vw, 17px) / 1.5 sans-serif;
+  letter-spacing: 0.08em;
+}
+.briefing h3 {
+  font: 700 clamp(20px, 2.15vw, 33px) / 1.45 var(--mincho);
+  text-wrap: pretty;
+}
+.briefing h4 {
+  margin-top: clamp(14px, 2.7dvh, 34px);
+}
+.briefing p {
+  color: #f0f4f6;
+  font-size: clamp(16px, 1.27vw, 20px);
+  line-height: 1.8;
+  text-wrap: pretty;
+  margin: 0 0 1em;
+}
+.briefing details {
+  border-top: 1px solid #61717b;
+}
+.briefing details:last-of-type {
+  border-bottom: 1px solid #61717b;
+}
+.briefing summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  padding: clamp(10px, 1.8dvh, 20px) 6px;
+  font-size: clamp(15px, 1.2vw, 19px);
+  line-height: 1.5;
+  font-weight: 600;
+  list-style: none;
+}
+.briefing summary::-webkit-details-marker {
   display: none;
 }
-.saga .briefing {
-  padding: max(26px, var(--top)) max(22px, 6vw, var(--left)) max(26px, var(--bottom));
-  width: min(94vw, 780px);
-  color: #fff2d4;
-  text-shadow: 0 2px 5px black;
-  z-index: 1;
+.briefing summary:is(:hover, :focus-visible) {
+  background: #203c4c;
 }
-.saga .briefing small {
+.briefing summary:focus-visible,
+.briefing-actions :focus-visible {
+  outline: 3px solid #fff5c8;
+  outline-offset: -3px;
+}
+.briefing summary::after {
+  content: '';
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border: solid #ffda96;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) translateY(-3px);
+  margin-left: auto;
+}
+.briefing details[open] summary::after {
+  transform: rotate(225deg) translateY(-3px);
+}
+.briefing summary small {
+  margin: 0 0 2px;
+  font-size: 0.88em;
+  color: #acdce0;
+}
+.briefing details p {
+  padding-inline: 6px;
+}
+.briefing-orders b {
   color: #ffda96;
-  font-size: clamp(13px, 1.4vw, 18px);
 }
-.saga .briefing h2 {
-  margin: 0.45em 0;
-  font: 700 clamp(25px, 4vw, 62px) / 1.27 var(--mincho);
+.armies img {
+  width: clamp(39px, 4vw, 64px);
+  aspect-ratio: 1;
+  border: 1px solid #edcc91;
+  border-radius: 50%;
 }
-.saga .briefing h3 {
-  color: #ffd995;
-  font-size: clamp(15px, 1.55vw, 21px);
-  margin-bottom: 0;
+.armies img + img {
+  margin-left: -15px;
 }
-.saga .briefing p {
-  font-size: clamp(14px, 1.45vw, 18px);
-  line-height: 1.85;
-  text-wrap: pretty;
-  margin: 0.55em 0;
+.briefing .briefing-note {
+  margin: 12px 0 0;
+  color: #c7d3df;
+  font-size: clamp(13px, 1vw, 16px);
+  line-height: 1.6;
 }
-.saga .briefing div {
+.briefing-actions {
   display: flex;
-  gap: 18px;
+  gap: 12px;
   align-items: center;
-  margin-top: 22px;
+  padding-block: 14px var(--bottom);
+  border-top: 1px solid #dbb77780;
+  background: #06111a;
 }
-.saga .briefing a {
-  color: #efe4cb;
-  font-size: 14px;
+.briefing-actions a {
+  min-height: 46px;
+  padding: 0 clamp(12px, 1.8vw, 30px);
+  font-size: 15px;
+  color: #f6ecda;
+  background: #192f41;
+  border: 1px solid #9aafbb;
   white-space: nowrap;
-  padding: 12px 0;
 }
-.saga #sortie {
-  min-width: 130px;
-  max-width: 220px;
+.briefing-actions a:hover {
+  background: #26475a;
+}
+#sortie {
+  flex: 1;
+  padding-inline: 14px;
+  font-size: clamp(17px, 1.5vw, 22px);
+}
+#sortie:focus-visible {
+  outline-color: #2c1909;
+  outline-offset: -8px;
+}
+@media (max-width: 800px), (orientation: portrait) {
+  .saga #cinema {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .briefing {
+    display: block;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y pinch-zoom;
+  }
+  .briefing-scene {
+    border: none;
+    min-height: 24dvh;
+    padding: max(6dvh, var(--top)) max(var(--inset), var(--right)) 14px max(var(--left), var(--inset));
+    background:
+      linear-gradient(transparent, #05111cd6 60%, #102332),
+      var(--view) center / cover;
+  }
+  .briefing-body {
+    overflow: visible;
+    background: linear-gradient(#102332, transparent 60%);
+    padding: 10px max(var(--inset), var(--right)) 16px max(var(--inset), var(--left));
+  }
+  .briefing-actions {
+    padding-left: max(var(--inset), var(--left));
+  }
+}
+@media (orientation: landscape) and (min-width: 540px) and (max-height: 540px) {
+  .saga #cinema {
+    --column: 57%;
+    grid-template-columns: minmax(0, 1fr) var(--column);
+  }
+  .briefing {
+    display: contents;
+  }
+  .briefing-scene {
+    padding-block: var(--top) var(--bottom);
+    padding-right: var(--inset);
+    background:
+      linear-gradient(transparent, #05111cd6 56%, #102332),
+      var(--view) center / cover;
+  }
+  .briefing h2 {
+    font-size: clamp(20px, 3.2vw, 28px);
+  }
+  .briefing-date {
+    font-size: 13px;
+  }
+  .briefing-body {
+    padding-left: var(--inset);
+    overflow-y: auto;
+  }
+  .briefing-actions {
+    padding-block: 7px max(8px, env(safe-area-inset-bottom));
+    padding-left: var(--inset);
+  }
+  .briefing-actions a,
+  #sortie {
+    min-height: 44px;
+  }
 }
 .saga #notice {
   white-space: normal;
@@ -67,7 +262,7 @@
   background: linear-gradient(90deg, transparent, #0b1627d9 10% 90%, transparent);
 }
 .saga #hud .skill.recharging {
-  background: conic-gradient(#427e87 var(--ready), #111b2dcc var(--ready));
+  background: conic-gradient(#2e6871 var(--ready), #111b2dec var(--ready));
 }
 .saga #hud .skill {
   font-size: clamp(13px, 2vmin, 18px);
@@ -101,64 +296,12 @@
   color: #f6d28c;
 }
 @media (max-height: 465px) {
-  .saga .briefing {
-    padding-block: 16px;
-    width: min(95vw, 820px);
-  }
-  .saga .briefing div {
-    margin-top: 10px;
-  }
-  .saga .briefing h2 {
-    font-size: 25px;
-    margin: 0.2em 0;
-  }
-  .saga .briefing p {
-    font-size: 13px;
-    line-height: 1.6;
-  }
   .saga #notice {
     top: 24%;
     max-width: 62vw;
   }
 }
 
-.saga #cinema {
-  pointer-events: auto;
-}
-
-.saga .armies summary {
-  cursor: pointer;
-  padding-block: 8px;
-  line-height: 1.5;
-  color: #f7db98;
-}
-.saga .armies p {
-  background: #071520ce;
-  padding: 8px;
-}
-.saga .briefing {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  max-height: 100%;
-  overflow: auto;
-  overscroll-behavior: contain;
-  touch-action: pan-y;
-}
-
-.saga .armies summary {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  justify-content: flex-start;
-  text-wrap: balance;
-}
-.saga .armies summary::after {
-  content: '⌄';
-}
-.saga .armies[open] summary::after {
-  content: '⌃';
-}
-.saga .armies summary img,
 #opposingFace {
   width: clamp(40px, 8vh, 72px);
   aspect-ratio: 1;

@@ -465,7 +465,7 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
       rival.role + '。' + army(stage).name + 'の精鋭が行く手を阻む。',
       4.1,
     ],
-    ['戦場の視点　創作', record.hero, 'その手に宿る蒼い光で、消えゆく声を未来へつなげ。', 4.2],
+    ['最初の任務　創作', record.hero, stage.mission + '。青い矢印が出たら、' + game.mission.title + '。', 4.2],
     [
       (stage.era === 'BC' ? '紀元前' : '') + stage.year + '年　' + stage.place,
       stage.title,
@@ -475,7 +475,15 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
   ];
   if (stage.story) shots.push(['記憶の主　' + record.hero, stage.subtitle, stage.story, 4.2]);
   let shot = showIntro ? 0 : 3,
+    reading = false,
     cutTime = 0;
+  const holdCaption = $('holdCaption');
+  holdCaption.textContent = '字幕を止める';
+  holdCaption.addEventListener('click', () => {
+    reading = !reading;
+    holdCaption.textContent = reading ? '字幕を再開' : '字幕を止める';
+    if (reading) $('caption').style.opacity = 1;
+  }, { signal });
   function cut() {
     const [label, title, caption] = shots[shot];
     $('muster').hidden = shot !== 3;
@@ -502,7 +510,7 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
     sounds.play('start');
   }
   function intro(dt) {
-    cutTime += dt;
+    if (!reading) cutTime += dt;
     if (cutTime >= shots[shot][3]) {
       cutTime = 0;
       if (++shot === shots.length) {
@@ -513,7 +521,7 @@ export async function run({ index, sounds, finish, showIntro, retry, onIntro, qu
     }
     const duration = shots[shot][3],
       t = lowMotion ? 0.5 : cutTime / duration;
-    $('caption').style.opacity = Math.min(1, cutTime * 4, (duration - cutTime) * 3);
+    $('caption').style.opacity = reading || lowMotion ? 1 : Math.min(1, cutTime * 4, (duration - cutTime) * 3);
     camera.fov = portrait ? 64 : 49;
     if (shot === 0) {
       camera.position.set(-7 + 8 * t, 5.8 - 3 * t, 13 - 3 * t);
