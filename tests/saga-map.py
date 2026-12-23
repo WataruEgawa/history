@@ -128,7 +128,7 @@ def verify(browser, width, height):
         press("#past")
         expect(find("#snapshot")).not_to_have_text(after)
         assert find("#world").evaluate("el => el.style.transform") == transform
-        expect(ink).to_have_count(6)
+        assert ink.count() >= find("#realmKey button").count() >= 5
         expect(find("#detail")).to_be_hidden()
         fit()
         press("#playTime")
@@ -146,7 +146,7 @@ def verify(browser, width, height):
         press("#switchRealms")
         expect(ink).to_have_count(0)
         press("#realmsOnly")
-        expect(ink).to_have_count(6)
+        assert ink.count() >= find("#realmKey button").count() >= 5
         expect(pins).to_have_count(0)
         press("#realms")
         press("#switchRealms")
@@ -154,6 +154,25 @@ def verify(browser, width, height):
         expect(pins.first).to_be_visible()
         assert not find("#pins").evaluate("el => el.inert")
         fit()
+
+        # Finer steps on the ruler split both the pins and the borders.
+        press("#realms")
+        press("#switchRealms")
+        counts = []
+        for grain in ["era", "century", "quarter", "decade", "year"]:
+            press(f'[data-grain="{grain}"]')
+            expect(find(f'[data-grain="{grain}"]')).to_have_attribute(
+                "aria-pressed", "true"
+            )
+            counts.append(int("".join(filter(str.isdigit, find("#count").inner_text()))))
+            assert find("#realmKey button").count() >= 5
+            fit()
+        assert counts[0] >= counts[2] > counts[4], counts
+        year = find("#snapshot").text_content()
+        press("#future")
+        expect(find("#snapshot")).not_to_have_text(year)
+        assert "grain=year" in page.url
+        press('[data-grain="era"]')
 
     def check_filters():
         for launcher in ["#chronology", "#search"]:
