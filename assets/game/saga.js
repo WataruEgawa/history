@@ -90,7 +90,23 @@ export async function launch(stage) {
     point(e);
     canvas.setPointerCapture(drag);
     mouse = e.pointerType === 'mouse';
+    // A finger drags the sight; only a mouse places it directly.
+    if (!mouse) hover = false;
   });
+  // The shooting button doubles as an aiming surface: slide on it, then let go.
+  const archery = stage.mode === 'bow';
+  if (archery) {
+    $('pad').dataset.label = '引く';
+    listen($('attack'), 'pointerdown', (e) => {
+      if (!running() || drag !== null || e.pointerType === 'mouse') return;
+      drag = e.pointerId;
+      hover = false;
+      point(e);
+    });
+    listen($('attack'), 'pointermove', (e) => {
+      if (running() && drag === e.pointerId) point(e);
+    });
+  }
   listen(canvas, 'pointermove', (e) => {
     if (!running() || (drag !== e.pointerId && e.pointerType !== 'mouse')) return;
     if (e.pointerType === 'mouse') hover = true;
@@ -173,6 +189,11 @@ export async function launch(stage) {
     state.skill ||= input.held('skill');
     state.dash ||= state.burst || input.held('dash') || input.held('burst');
     state.attack ||= mouse;
+    if (archery) {
+      state.grip = drag !== null;
+      state.pull = state.pad;
+      if (state.pad) state.x = state.z = 0;
+    }
     const view = world.update(order.advance(dt), {
       ...state,
       dx,

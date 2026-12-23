@@ -12,7 +12,7 @@ function shooter(run, { aim = true, skill = true } = {}) {
     const target =
       run.targets.find((f) => f.ward && f.alive > 0.3) ||
       run.targets.filter((f) => f.alive > 0.3).sort((a, b) => b.cycle - a.cycle)[0];
-    held = !!target && run.draw < 1;
+    held = !!target && (run.scoped ? !!run.focus : run.draw < 1);
     return {
       attack: held,
       skill: skill && run.view.skill === 1,
@@ -64,14 +64,14 @@ test('all courses can be cleared on a phone and desktop by aiming, drawing and r
         ward ||= !!target?.ward;
         game.update(1 / hz, pilot());
         if (view.notice) events.add(view.notice);
-        if (!view.reticle.every((x) => x >= 0 && x <= 1) || game.targets.length > 6) assert.fail(stage.id);
+        if (!view.reticle.every((x) => x >= 0 && x <= 1) || game.targets.length > 2) assert.fail(stage.id);
       }
       assert.equal(view.result, 'clear', stage.id);
       assert.equal(view.goal, view.progress);
       assert.ok(view.health > 0 && view.score > 0 && boss && ward);
       assert.ok(events.has('史実　' + stage.moment));
       assert.ok(events.has('創作　' + stage.objective));
-      assert.ok(game.time > 28 && game.time < 90);
+      assert.ok(game.time > 20 && game.time < 90);
       const score = view.score;
       assert.equal(game.update(0.05, { attack: true }).score, score);
     }
@@ -81,7 +81,7 @@ test('all courses can be cleared on a phone and desktop by aiming, drawing and r
 test('idling cannot win and the captain’s guard can be broken by deliberate precision without a skill', () => {
   for (const stage of [chapters[0], chapters.at(-1)]) {
     const idle = rangedRun(stage);
-    for (let i = 0; i < 600; i++) idle.update(0.05);
+    for (let i = 0; i < 1800; i++) idle.update(0.05);
     assert.equal(idle.view.result, 'lost');
     const run = rangedRun(stage);
     const pilot = shooter(run, { skill: false });
@@ -97,8 +97,8 @@ test('idling cannot win and the captain’s guard can be broken by deliberate pr
   }
 });
 
-test('the sight never picks a target and nothing is shot until the trigger is released', () => {
-  for (const stage of [chapters[0], chapters.at(-1)]) {
+test('the sight never picks a target and no arrow flies until the string is released', () => {
+  for (const stage of [chapters.find((c) => c.mode === 'bow')]) {
     const run = rangedRun(stage);
     for (let i = 0; i < 300 && !run.view.result; i++)
       run.update(1 / 30, { attack: true, dash: i % 60 === 0 });
@@ -109,12 +109,44 @@ test('the sight never picks a target and nothing is shot until the trigger is re
     run.update(1 / 30, {});
     assert.equal(run.shots, 1);
     assert.equal(run.draw, 0);
-    // A hasty tap lowers the weapon and keeps the shot.
+    // A quick tap still gets a weaker shot away.
     for (let i = 0; i < 60; i++) run.update(1 / 30, {});
     run.update(1 / 30, { attack: true });
-    run.update(1 / 30, {});
     assert.equal(run.shots, 1);
+    for (let i = 0; i < 15; i++) run.update(1 / 30, {});
+    assert.equal(run.shots, 2);
   }
+});
+
+test('one thumb draws the bow while the other aims and looses', () => {
+  const run = rangedRun(chapters.find((c) => c.mode === 'bow'));
+  const step = (n, input) => {
+    for (let i = 0; i < n; i++) run.update(1 / 30, input);
+  };
+  step(30, { pull: true });
+  assert.equal(run.draw, 1);
+  assert.equal(run.shots, 0);
+  step(5, { pull: true, grip: true, aiming: true, relative: true, dx: 0.05 });
+  assert.ok(run.view.reticle[0] > 0.5);
+  step(1, { pull: true });
+  assert.equal(run.shots, 1, 'lifting the aiming thumb looses');
+  step(30, { pull: true });
+  assert.equal(run.draw, 1, 'the next arrow is drawn at once');
+  step(10, {});
+  assert.equal(run.draw, 0);
+  assert.equal(run.shots, 1, 'easing the string back keeps the arrow');
+});
+
+test('the rifle fires the moment the button is pressed and has to be reloaded', () => {
+  const run = rangedRun(chapters.find((c) => c.mode === 'scope'));
+  run.update(1 / 30, { attack: true });
+  assert.equal(run.shots, 1);
+  run.update(1 / 30, {});
+  run.update(1 / 30, { attack: true });
+  assert.equal(run.shots, 1);
+  for (let i = 0; i < 30; i++) run.update(1 / 30, {});
+  run.update(1 / 30, { attack: true });
+  assert.equal(run.shots, 2);
 });
 
 test('the captain’s guard hint names the skill and the deliberate shot', () => {

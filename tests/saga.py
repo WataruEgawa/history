@@ -106,13 +106,12 @@ def main():
             return campaigns.map(({id, mode, title, objective}) =>
               ({id,mode,title,objective,...commanderPairs[id]}));
         }""")
-        assert len(rows) == len({r["id"] for r in rows}) == 48
+        assert len(rows) == len({r["id"] for r in rows}) == 55
         checked = set()
         for index, row in enumerate(rows):
             width, height = SIZES[index % len(SIZES)]
             page.set_viewport_size({"width": width, "height": height})
-            if index:
-                page.goto(ROOT + "?" + urlencode({"stage": row["id"], "join": 1}))
+            page.goto(ROOT + "?" + urlencode({"stage": row["id"], "join": 1}))
             brief(page, row)
             if row["id"] in SAMPLES:
                 play(page, row)

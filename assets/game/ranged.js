@@ -5,13 +5,16 @@ import { rangedRun } from './ranged-play.js';
 export function controls(stage) {
   const scope = stage.mode === 'scope';
   const skill = scope ? '集中' : '一斉射';
-  const attack = scope ? '射撃' : '弓';
+  const attack = scope ? '射撃' : '放つ';
+  const steps = scope
+    ? 'スティックか画面のドラッグで狙い、射撃ボタンで撃つ。'
+    : '左の円を押さえて弓を引く。右側をなぞって狙い、離すと放つ。マウスは押して引き、離して放つ。';
   const special = scope ? '狙いが安定し威力が増す' : '味方の弓兵が加勢';
   return {
     attack,
     skill,
     dash: '回避',
-    guide: `スティックか画面のドラッグで狙う。${attack}を押して${scope ? '構え' : '引き絞り'}、離して${scope ? '撃つ' : '放つ'}。頭や胸の中央が急所。赤い印で回避、${skill}で${special}。`,
+    guide: `${steps}中央が急所。赤い印で回避、${skill}で${special}。`,
   };
 }
 
