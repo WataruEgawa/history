@@ -15,6 +15,10 @@ import {
   periods,
   periodOf,
   rangeLabel,
+  grains,
+  stepsOf,
+  stepAt,
+  yearLabel,
   dateLabel,
   country,
   inPeriod,
@@ -43,11 +47,19 @@ const entry = byId.get(location.hash.slice(1));
 const request = params.get('route');
 if (params.get('open') === '1' && !entry) document.body.classList.add('unfold');
 const initialEra = Number(params.get('era') ?? 7);
+// The ruler can move by period, century, quarter, decade or year. `era` is the
+// step along the chosen scale and `focusYear` survives a change of scale.
+let grain = grains.some(([id]) => id === params.get('grain')) ? params.get('grain') : 'era';
+let steps = stepsOf(grain);
+const requestedYear = Number(params.get('year'));
 let chapter = request === '1' ? 0 : request === 'after' ? 2 : 1;
-let era = periods[initialEra] ? initialEra : 7,
+let era = grain === 'era' ? (periods[initialEra] ? initialEra : 7) : stepAt(grain, requestedYear || 1582),
   active = null,
   visible = [],
   noRecord = '';
+let focusYear = requestedYear || steps[era].year;
+const here = () => [steps[era].from, steps[era].to];
+const nowLabel = () => steps[era].label;
 let battlesOnly = false,
   realmsOnly = false,
   timer = null;
@@ -96,12 +108,12 @@ $('playTime').onclick = () => {
   $('playTime').setAttribute('aria-pressed', 'true');
   $('playTime').setAttribute('aria-label', '版図の自動再生を停止');
   $('playTime').innerHTML = '<span>Ⅱ</span> 停止';
-  if (era === periods.length - 1) era = 0;
+  if (era === steps.length - 1) era = 0;
   timer = setInterval(() => {
-    if (era === periods.length - 1) return stopTime();
-    era++;
+    if (era === steps.length - 1) return stopTime();
+    moveTo(era + 1);
     explore('stay');
-  }, 3500);
+  }, { era: 3500, century: 2600, quarter: 2000, decade: 1700, year: 1300 }[grain]);
   explore('stay');
   $('timeCaption').hidden = false;
 };
@@ -174,17 +186,35 @@ function closeArticle() {
 }
 function filtered() {
   if (battlesOnly) return routes.map((r) => r.event);
-  return inPeriod(era, $('region').value, $('theme').value, $('nationFilter').value);
+  return inPeriod(here(), $('region').value, $('theme').value, $('nationFilter').value);
 }
 function clearFilters() {
   $('region').value = $('nationFilter').value = '';
   $('theme').value = '';
 }
+function moveTo(index, year) {
+  era = index;
+  focusYear = year ?? steps[era].year;
+}
+function setGrain(next) {
+  if (next === grain) return;
+  stopTime();
+  const year = active ? active.year : focusYear;
+  grain = next;
+  steps = stepsOf(grain);
+  moveTo(stepAt(grain, year), year);
+  battlesOnly = false;
+  buildScale();
+  if (active) {
+    if (!filtered().includes(active)) clearFilters();
+    render('stay');
+  } else explore('stay');
+}
 function setEra(index, requestedYear) {
   stopTime();
-  if (index < 0 || index >= periods.length) return;
+  if (index < 0 || index >= steps.length) return;
   battlesOnly = false;
-  era = index;
+  moveTo(index, requestedYear);
   // Moving through time never moves the reader's map. A typed year still opens
   // the nearest event, but only one inside the area being viewed.
   if (requestedYear !== undefined && !realmsOnly) {
@@ -206,7 +236,7 @@ function select(item, mode, step = 1) {
   if (step === 0 && route?.opening) item = byId.get(route.opening);
   chapter = item.id === route?.opening ? 0 : step;
   if (dialog.open) dialog.close();
-  era = periodOf(item.year);
+  moveTo(stepAt(grain, item.year), item.year);
   if (!filtered().includes(item)) clearFilters();
   active = item;
   noRecord = '';
@@ -237,7 +267,7 @@ function renderNations() {
     chosen = field.value,
     broad = $('region').value;
   const counts = new Map();
-  for (const e of inPeriod(era, broad, $('theme').value))
+  for (const e of inPeriod(here(), broad, $('theme').value))
     counts.set(e.country, (counts.get(e.country) || 0) + 1);
   const option = (code) => new Option(`${country(code)}（${counts.get(code) || 0}）`, code);
   field.replaceChildren(new Option('すべての国・地域', ''));
@@ -265,65 +295,95 @@ $('home').onclick = () => {
 $('past').onclick = () => setEra(era - 1);
 $('future').onclick = () => setEra(era + 1);
 $('slider').oninput = (e) => setEra(Number(e.target.value));
+for (const [id, name] of grains) {
+  const button = document.createElement('button');
+  button.dataset.grain = id;
+  button.textContent = name;
+  button.onclick = () => setGrain(id);
+  $('grain').append(button);
+}
+// Long scales show one stretch of about fifty steps at a time. The ruler turns
+// to the next stretch at its ends, so a finger can still pick a single step.
+const stretch = 48;
+let shown = [0, 15];
 function buildScale() {
-  for (const [start, end, label] of [
-    [0, 2, '古代'],
-    [3, 5, '中世'],
-    [6, 9, '近世'],
-    [10, 12, '近代'],
-    [13, 15, '現代'],
-  ]) {
-    const btn = document.createElement('button');
-    btn.style.left = ((start + end) / 30) * 100 + '%';
-    btn.textContent = label;
-    btn.onclick = () => setEra(start);
-    $('epochs').append(btn);
-  }
-  const labels = {
-    0: '紀元前3500',
-    2: '1',
-    3: '500',
-    4: '1000',
-    5: '1200',
-    6: '1400',
-    7: '1500',
-    8: '1600',
-    9: '1700',
-    10: '1800',
-    12: '1900',
-    14: '1946',
-    15: '1990',
-  };
-  periods.forEach((_, idx) => {
-    const mark = document.createElement('i');
-    mark.style.left = (idx / 15) * 100 + '%';
-    $('ticks').append(mark);
-    if (labels[idx]) {
+  const long = steps.length > 64;
+  const first = long ? Math.max(0, Math.min(steps.length - stretch - 1, Math.floor(era / stretch) * stretch)) : 0;
+  const last = long ? Math.min(steps.length - 1, first + stretch) : steps.length - 1;
+  shown = [first, last];
+  const place = (index) => ((index - first) / (last - first)) * 100 + '%';
+  for (const id of ['epochs', 'ticks', 'years']) $(id).replaceChildren();
+  $('slider').min = first;
+  $('slider').max = last;
+  // Five ages for the whole span, or arrows to the neighbouring stretches.
+  if (!long) {
+    for (const [from, to, label] of [
+      [-3500, 499, '古代'],
+      [500, 1399, '中世'],
+      [1400, 1799, '近世'],
+      [1800, 1918, '近代'],
+      [1919, 2025, '現代'],
+    ]) {
+      const a = Math.max(first, stepAt(grain, from)),
+        b = Math.min(last, stepAt(grain, to));
       const btn = document.createElement('button');
-      btn.style.left = mark.style.left;
-      btn.textContent = labels[idx];
-      btn.title = rangeLabel(idx);
-      btn.onclick = () => setEra(idx);
-      $('years').append(btn);
+      btn.style.left = place((a + b) / 2);
+      btn.textContent = label;
+      btn.dataset.from = a;
+      btn.dataset.to = b;
+      btn.onclick = () => setEra(a);
+      $('epochs').append(btn);
     }
-  });
+  } else
+    for (const [index, at, text] of [
+      [first - stretch, '0%', '◀ 前へ'],
+      [last + 1, '100%', '次へ ▶'],
+    ]) {
+      if (index < -stretch + 1 || index >= steps.length || (at === '0%' && first === 0)) continue;
+      const btn = document.createElement('button');
+      btn.className = at === '0%' ? 'turn-left' : 'turn-right';
+      btn.style.left = at;
+      btn.textContent = text;
+      btn.onclick = () => setEra(Math.max(0, index));
+      $('epochs').append(btn);
+    }
+  const eraMarks = { 0: '紀元前3500', 2: '1', 3: '500', 4: '1000', 5: '1200', 6: '1400', 7: '1500', 8: '1600', 9: '1700', 10: '1800', 12: '1900', 14: '1946', 15: '1990' };
+  const every = Math.ceil((last - first) / 6);
+  for (let index = first; index <= last; index++) {
+    const mark = document.createElement('i');
+    mark.style.left = place(index);
+    $('ticks').append(mark);
+    const text = grain === 'era' ? eraMarks[index] : (index - first) % every === 0 ? yearLabel(steps[index].from) : '';
+    if (!text) continue;
+    const btn = document.createElement('button');
+    btn.style.left = place(index);
+    btn.textContent = text;
+    btn.title = steps[index].label;
+    btn.onclick = () => setEra(index);
+    $('years').append(btn);
+  }
 }
 buildScale();
 function renderTime() {
+  if (era < shown[0] || era > shown[1]) buildScale();
   $('past').disabled = era === 0;
-  $('future').disabled = era === 15;
+  $('future').disabled = era === steps.length - 1;
+  const text = nowLabel();
   $('era').innerHTML =
-    '<strong>' + rangeLabel(era).slice(0, -1) + '<small> 年</small></strong>' + icon('down');
-  $('era').setAttribute('aria-label', rangeLabel(era) + '。年代を選択');
+    '<strong>' +
+    (text.endsWith('年') ? text.slice(0, -1) + '<small> 年</small>' : text) +
+    '</strong>' +
+    icon('down');
+  $('era').setAttribute('aria-label', text + '。年代を選択');
   $('slider').value = era;
-  $('slider').setAttribute('aria-valuetext', rangeLabel(era));
-  document.querySelector('.scale').style.setProperty('--pos', (era / 15) * 100 + '%');
+  $('slider').setAttribute('aria-valuetext', text);
   document
-    .querySelectorAll('#years button')
-    .forEach((b) => b.classList.toggle('lit', b.title === rangeLabel(era)));
-  [...$('epochs').children].forEach((b, idx) =>
-    b.classList.toggle('lit', idx === [0, 0, 0, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 4, 4, 4][era]),
-  );
+    .querySelector('.scale')
+    .style.setProperty('--pos', ((era - shown[0]) / (shown[1] - shown[0])) * 100 + '%');
+  document.querySelectorAll('#years button').forEach((b) => b.classList.toggle('lit', b.title === text));
+  for (const b of $('epochs').children)
+    b.classList.toggle('lit', era >= Number(b.dataset.from) && era <= Number(b.dataset.to));
+  for (const b of $('grain').children) b.setAttribute('aria-pressed', String(b.dataset.grain === grain));
 }
 $('era').onclick = () => {
   show(
@@ -337,7 +397,7 @@ $('era').onclick = () => {
         .map(
           ([, , name], i) =>
             '<button class="' +
-            (i === era ? 'chosen' : '') +
+            (i === periodOf(focusYear) ? 'chosen' : '') +
             '" data-era="' +
             i +
             '">' +
@@ -356,7 +416,7 @@ $('era').onclick = () => {
     e.preventDefault();
     const year = Number($('year').value) * Number($('ad').value);
     dialog.close();
-    setEra(periodOf(year), year);
+    setEra(stepAt(grain, year), year);
   };
 };
 function locator(item) {
@@ -629,7 +689,7 @@ function renderDetail() {
     return;
   }
   if (!active) {
-    const other = noRecord ? events.filter((e) => e.country === noRecord) : inPeriod(era);
+    const other = noRecord ? events.filter((e) => e.country === noRecord) : inPeriod(here());
     const area = noRecord
       ? country(noRecord)
       : [$('nationFilter').value ? country($('nationFilter').value) : $('region').value, $('theme').value].filter(Boolean).join('・');
@@ -637,7 +697,7 @@ function renderDetail() {
       '<div class="empty"><h2>' +
       area +
       '</h2><p>' +
-      rangeLabel(era) +
+      nowLabel() +
       'に該当する出来事は収録されていません。</p>' +
       (noRecord && other.length
         ? '<button id="other" class="primary">この国・地域の全時代を見る（' + other.length + '件）</button>'
@@ -771,12 +831,12 @@ function render(mode) {
   $('returnMap').hidden = $('allEras').hidden = !battlesOnly;
   syncMarkers();
   renderTime();
-  realms.update(era, battlesOnly);
+  realms.update(steps[era], grain, battlesOnly);
   renderDetail();
   journeys(active);
   map.update(visible, active, noRecord, mode);
   $('count').textContent = (battlesOnly ? '戦場 ' : '出来事 ') + visible.length + '件';
-  const all = inPeriod(era);
+  const all = inPeriod(here());
   const others = all.filter((e) => e !== active);
   const featured = [
     'de-luther',
@@ -796,7 +856,7 @@ function render(mode) {
       importance(b) - importance(a) ||
       Boolean(a.revision) - Boolean(b.revision),
   );
-  $('total').textContent = rangeLabel(era) + '・全' + all.length + '件';
+  $('total').textContent = nowLabel() + '・全' + all.length + '件';
   $('cards').innerHTML = others
     .slice(0, 32)
     .map(
@@ -824,8 +884,12 @@ function render(mode) {
   params.delete('battles');
   if (battlesOnly) params.set('map', 'battles');
   else params.delete('map');
-  if (active || era === 7) params.delete('era');
+  if (active || grain !== 'era' || era === 7) params.delete('era');
   else params.set('era', era);
+  if (grain === 'era') params.delete('grain');
+  else params.set('grain', grain);
+  if (active || grain === 'era') params.delete('year');
+  else params.set('year', focusYear);
   if (chapter !== 1 && playable(active)) params.set('route', chapter === 2 ? 'after' : '1');
   else params.delete('route');
   const nextSearch = params.toString() ? '?' + params.toString() : '';
@@ -838,12 +902,14 @@ function handleSelection(e) {
   if (btn.dataset.event) select(byId.get(btn.dataset.event));
   else {
     dialog.close();
-    setEra(Number(btn.dataset.era));
+    const chosen = Number(btn.dataset.era);
+    if (grain === 'era') setEra(chosen);
+    else setEra(stepAt(grain, periods[chosen][0]));
   }
 }
 content.addEventListener('click', handleSelection);
 $('cards').addEventListener('click', handleSelection);
-$('all').onclick = () => showList(rangeLabel(era) + 'の世界', inPeriod(era));
+$('all').onclick = () => showList(nowLabel() + 'の世界', inPeriod(here()));
 $('saved').onclick = () => {
   if (saved.size)
     showList(
@@ -925,7 +991,7 @@ $('chronology').onclick = () => directory(false);
 $('search').onclick = () => directory(true);
 
 function compare(peer) {
-  const candidates = inPeriod(era)
+  const candidates = inPeriod(periodOf(active.year))
     .filter((e) => e.country !== active.country)
     .sort((a, b) => Math.abs(a.year - active.year) - Math.abs(b.year - active.year));
   const block = (e) =>
@@ -989,7 +1055,9 @@ function shuffled(items) {
   return copy;
 }
 function quiz() {
-  const items = inPeriod(era).filter((e) => !e.revision);
+  // A quiz needs a period's worth of events, however fine the ruler is.
+  const term = periodOf(focusYear);
+  const items = inPeriod(term).filter((e) => !e.revision);
   const questions = shuffled(items).slice(0, 5);
   let current = 0,
     score = 0;
@@ -997,12 +1065,12 @@ function quiz() {
     const answer = questions[current];
     const options = shuffled([
       answer,
-      ...shuffled(events.filter((e) => !e.revision && periodOf(e.year) !== era)).slice(0, 2),
+      ...shuffled(events.filter((e) => !e.revision && periodOf(e.year) !== term)).slice(0, 2),
     ]);
     show(
       '同時代クイズ　' + (current + 1) + ' / 5',
       '<p class="question"><strong>' +
-        rangeLabel(era) +
+        rangeLabel(term) +
         '</strong>の出来事はどれ？</p><div class="answers">' +
         options.map((e, i) => '<button data-answer="' + i + '">' + e.title + '</button>').join('') +
         '</div><div id="feedback"></div>',
@@ -1052,10 +1120,10 @@ $('help').onclick = () =>
   show(
     'ECHOES OF WAR の遊び方',
     '<h3>日本史と世界史を順に読む</h3><p>地図の下で通史を選ぶと、目次から主な転換点を開けます。解説の最後で別の地域と比較したり、次の出来事に進んだりできます。読んだ位置はブラウザに保存します。</p>' +
-      '<h3>年代を選ぶ</h3><p>年を押して西暦・紀元前を入力するか、目盛りを動かして年代を選びます。目盛りは時代ごとに間隔が異なります。</p>' +
+      '<h3>年代を選ぶ</h3><p>年を押して西暦・紀元前を入力するか、目盛りを動かして年代を選びます。「目盛り」で時代・世紀・25年・10年・1年を切り替えると、ピンと版図も同じ細かさで分かれます。記録のない年は飛ばします。</p>' +
       '<h3>地図を探索する</h3><p>ピンや国を押して解説を読みます。数字は近くの出来事の件数です。＋で拡大して地図を動かせます。地域を選ぶと、右隣で現在の国・地域まで絞り込めます。年代を動かしても、拡大した場所はそのままです。</p>' +
       '<h3>戦いに参加する</h3><p>赤地に金の旗が参戦できる場所です。「戦場一覧」から全時代の戦場だけを地図に表示したり、「出陣」で直接参加したりできます。地図の下の「歴史の旅」や上の人物一覧から、各地の前史を開くこともできます。「前史」「戦い」「その後」を押すと、歴史を順にたどれます。「戦いに参加」で、当時の人々をモデルにした架空の主人公としてゲームを始めます。</p>' +
-      '<h3>版図を比べる</h3><p>「版図のみ」でピンと旗を隠せます。拡大したまま年代を動かし、同じ地域の変化を比較できます。もう一度押すとピンと旗が戻ります。「再生」で代表年ごとの地図が切り替わり、「停止」で再生前のピン表示に戻ります。</p>' +
+      '<h3>版図を比べる</h3><p>「版図のみ」でピンと旗を隠せます。拡大したまま年代を動かし、同じ地域の変化を比較できます。もう一度押すとピンと旗が戻ります。境界が動いた勢力は前の範囲を破線で示し、地図の上に「この間の動き」を並べます。「再生」で選んだ目盛りごとに地図が切り替わり、「停止」で再生前のピン表示に戻ります。</p>' +
       '<h3>重要度の目安</h3><p>★5は世界史の大きな転換点、★4は複数の地域や世代に及ぶ変化、★3は一国や一つの分野の節目、★2は背景を補う話題、★1は地域や個人に焦点を当てた記事です。史料の信頼性・人命の重みやゲームの難易度を表すものではありません。</p>' +
       '<h3>比べる・ふり返る</h3><p>「同時代と比較」で別の国の出来事を並べて読めます。しおりはこのブラウザに保存されます。「クイズ」では今の年代から5問出題します。</p>' +
       '<h3>収録範囲と資料</h3><p>紀元前3500年〜2025年の代表的な出来事を選んで収録しています。年は開始年や代表年を、地点は関連地の一例を示します。「版図」を開くと、代表年の主要な勢力と資料を確認できます。色は支配・影響が及んだおおよその範囲で、個々の出来事と年が異なる場合があります。国名や国ごとの記事検索は現代の位置を基準にしています。</p>' +

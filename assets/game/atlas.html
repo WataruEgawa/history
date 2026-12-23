@@ -72,6 +72,7 @@
           </div>
           <div id="years"></div>
         </div>
+        <div id="grain" role="group" aria-label="年代の目盛りの細かさ"></div>
       </section>
       <div class="map-tools">
         <button id="realms" aria-haspopup="dialog" data-icon="layers"><span>版図</span><b id="snapshot"></b><i data-icon="down"></i></button>
@@ -82,6 +83,7 @@
         <strong id="allEras" hidden>全時代の戦場</strong>
         <button id="battleList" aria-haspopup="dialog"></button>
       </div>
+      <div id="moves" aria-label="この間の版図の動き"></div>
       <div class="workspace exploring">
         <section class="atlas" aria-label="出来事の地図">
           <div
@@ -110,6 +112,7 @@
                   stroke-linejoin="round"
                 />
                 <g id="realmsInk" clip-path="url(#mainland)" aria-hidden="true"></g>
+                <g id="realmNames" aria-hidden="true"></g>
                 <g id="places"></g>
                 <g id="names"></g>
               </svg>

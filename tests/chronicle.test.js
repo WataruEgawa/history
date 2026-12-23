@@ -6,10 +6,21 @@ import { importance } from '../assets/game/importance.js';
 import { panelFor, illustration } from '../assets/game/illustrations.js';
 import { snapshots } from '../data/realms.js';
 import { paint } from '../assets/game/realms.js';
+import { realms, worldAt, shifts } from '../data/realms/index.js';
+import { grains, stepsOf, stepAt, inPeriod } from '../atlas.js';
 import { courses } from '../assets/game/journeys.js';
 import { routes, playable } from '../assets/game/routes.js';
 import { stages, Battle } from '../assets/game/battle.js';
-import { choices, historicalCast, leaders, choose, rally, effect, pressure, campaignOrder } from '../assets/game/leaders.js';
+import {
+  choices,
+  historicalCast,
+  leaders,
+  choose,
+  rally,
+  effect,
+  pressure,
+  campaignOrder,
+} from '../assets/game/leaders.js';
 import world from '../data/world.js';
 const exists = (file) => existsSync(new URL('../' + file, import.meta.url));
 test('all reader rows have safe text, a grade, unique keys, a visual, and a revision link for each note', () => {
@@ -48,6 +59,55 @@ test('all sixteen representative dates have map shapes and further reading', () 
         if (/^[A-Z]{2}$/.test(area)) assert.ok(world[area], area);
         else assert.ok(area.split(' ').length >= 3);
       }
+    }
+  }
+});
+test('every realm has a note, ordered phases and outlines the map can draw', () => {
+  assert.ok(realms.length > 350);
+  assert.equal(new Set(realms.map((r) => r.name)).size, realms.length);
+  for (const realm of realms) {
+    assert.ok(realm.note.length > 5 && realm.color >= 0 && realm.color < 12, realm.name);
+    let last = -Infinity;
+    for (const phase of realm.phases) {
+      assert.ok(phase.from <= phase.to && phase.from > last && phase.from && phase.to, realm.name);
+      last = phase.to;
+      assert.ok(Math.abs(phase.lat) <= 90 && Math.abs(phase.lon) <= 180, realm.name);
+      assert.doesNotMatch(paint({ ...realm, ...phase }), /NaN|undefined/);
+      for (const ring of phase.area.split('|'))
+        if (/^[A-Z]{2}$/.test(ring)) assert.ok(world[ring], ring);
+        else assert.ok(ring.split(' ').length >= 3, realm.name + ' ' + phase.from);
+    }
+  }
+});
+test('the borders of a year follow the wars that moved them', () => {
+  const names = (year) => worldAt(year).map((s) => s.name);
+  for (const name of ['魏（三国）', '呉（三国）', '蜀漢']) assert.ok(names(230).includes(name));
+  assert.ok(!names(264).includes('蜀漢'));
+  for (const name of ['織田氏', '武田氏', '毛利氏', '上杉氏']) assert.ok(names(1578).includes(name));
+  assert.ok(!names(1583).includes('武田氏'));
+  const song = shifts(1276, 1279).filter((s) => s.name === '南宋');
+  assert.ok(song.some((s) => s.kind === 'move' && s.before) && song.every((s) => s.text));
+  for (const year of [-1250, -490, 100, 800, 1259, 1580, 1750, 1914, 1942, 2025])
+    assert.ok(worldAt(year).length >= 6, String(year));
+});
+test('each level of the ruler covers every event once and grows finer', () => {
+  let previous = 0;
+  for (const [grain] of grains) {
+    const steps = stepsOf(grain);
+    assert.ok(grain === 'century' || steps.length > previous);
+    if (grain !== 'era') previous = steps.length;
+    for (const [i, s] of steps.entries()) {
+      assert.ok(s.label && s.from <= s.year && s.year <= s.to, grain + ' ' + s.label);
+      if (i) assert.ok(s.from > steps[i - 1].to, grain + ' ' + s.label);
+    }
+    assert.equal(
+      steps.reduce((sum, s) => sum + inPeriod([s.from, s.to]).length, 0),
+      events.length,
+      grain,
+    );
+    for (const e of events) {
+      const s = steps[stepAt(grain, e.year)];
+      assert.ok(s.from <= e.year && e.year <= s.to, grain + ' ' + e.id);
     }
   }
 });
@@ -169,5 +229,6 @@ test('historic portraits stay attached to the same sitter across stages, guest o
     金日成: 'kim-il-sung',
     'マーガレット・サッチャー': 'thatcher',
     'レオポルド・ガルティエリ': 'galtieri',
-  })) assert.equal(gallery.get(name), './assets/game/leaders/' + file + '.webp', name);
+  }))
+    assert.equal(gallery.get(name), './assets/game/leaders/' + file + '.webp', name);
 });

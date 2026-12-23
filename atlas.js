@@ -1,4 +1,6 @@
 import japan from './data/japan.js';
+import { snapshots } from './data/realms.js';
+import { realms } from './data/realms/index.js';
 import { notes } from './data/chronology/index.js';
 import { campaigns } from './data/campaigns.js';
 import { variantEvents } from './assets/game/variants.js';
@@ -82,10 +84,86 @@ export function region(code) {
   return regions[0];
 }
 
+// The time scale at five levels of detail. Broad levels follow the periods and
+// centuries; fine ones skip the years in which nothing is recorded, so every
+// step along the ruler changes the pins or the borders.
+export const grains = [
+  ['era', '時代'],
+  ['century', '世紀'],
+  ['quarter', '25年'],
+  ['decade', '10年'],
+  ['year', '1年'],
+];
+const century = (from) =>
+  (from < 0 ? '紀元前' + Math.ceil(-from / 100) : Math.floor(from / 100) + 1) + '世紀';
+const spanName = (from, to) => yearLabel(from) + ' – ' + Math.abs(to) + '年';
+const scales = new Map();
+export function stepsOf(grain) {
+  if (scales.has(grain)) return scales.get(grain);
+  let steps;
+  if (grain === 'era')
+    steps = periods.map(([from, to, name], i) => ({
+      from,
+      to,
+      name,
+      year: snapshots[i].year,
+      label: spanName(from, to),
+    }));
+  else {
+    const size = { century: 100, quarter: 25, decade: 10, year: 1 }[grain];
+    const marks = new Set();
+    const slot = (year) => Math.floor((year < 0 ? year : year - (size > 1 && size !== 10 ? 1 : 0)) / size);
+    for (const e of events) marks.add(slot(e.year));
+    for (const realm of realms) for (const p of realm.phases) marks.add(slot(p.from));
+    // Whole centuries leave no gaps once the record becomes continuous.
+    if (size > 25) for (let y = -1600; y < 2025; y += size) marks.add(slot(y || 1));
+    steps = [...marks]
+      .sort((a, b) => a - b)
+      .map((k) => {
+        const shift = size > 1 && size !== 10 ? 1 : 0;
+        let from = k * size + (k < 0 ? 0 : shift),
+          to = k * size + size - 1 + (k < 0 ? 0 : shift);
+        if (from === 0) from = 1;
+        if (to === 0) to = -1;
+        from = Math.max(-3500, from);
+        to = Math.min(2025, to);
+        const label =
+          size === 1
+            ? yearLabel(from) + '年'
+            : size === 100
+              ? century(from)
+              : size === 10 && from > 9
+                ? from + '年代'
+                : spanName(from, to);
+        return { from, to, name: '', year: size === 1 ? from : Math.round((from + to) / 2) || 1, label };
+      })
+      .filter((s) => s.from <= s.to);
+  }
+  scales.set(grain, steps);
+  return steps;
+}
+// The step that holds a year, or the nearest one to it.
+export function stepAt(grain, year) {
+  const steps = stepsOf(grain);
+  let best = 0,
+    distance = Infinity;
+  for (const [i, s] of steps.entries()) {
+    const d = year < s.from ? s.from - year : year > s.to ? year - s.to : 0;
+    if (d < distance) {
+      best = i;
+      distance = d;
+    }
+    if (!d) break;
+  }
+  return best;
+}
+
 export function inPeriod(i, area = '', theme = '', nation = '') {
+  const [from, to] = Array.isArray(i) ? i : periods[i];
   return events.filter(
     (e) =>
-      periodOf(e.year) === i &&
+      e.year >= from &&
+      e.year <= to &&
       (!area || region(e.country) === area) &&
       (!theme || e.theme === theme) &&
       (!nation || e.country === nation),
