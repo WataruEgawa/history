@@ -189,7 +189,7 @@ export function makeActors(T, scene, biome = 'kyoto', id = originals[biome], onF
     model.expression[model.count - 1] = max(strike, hit, command, defiance);
     const attack = clip.progress;
     const wind = friend || issuing ? 0 : sin(PI * min(0.5, attack)) * clamp((0.57 - attack) * 14);
-    const heightVar = hero || boss ? 1 : 1 + 0.041 * sin(offset * 2.972);
+    const heightVar = hero || boss ? 1 : 1 + (hero || kind === 'ally' ? 0.03 : 0.066) * sin(offset * 2.972);
     const baseScale = size * heightVar;
     const yaw = state.yaw + tau * clip.spin;
     transform(
@@ -200,7 +200,7 @@ export function makeActors(T, scene, biome = 'kyoto', id = originals[biome], onF
       0,
       yaw,
       0,
-      baseScale * width * (model.human && !boss ? 1 + 0.063 * cos(offset * 3.1) : 1),
+      baseScale * width * (model.human && !boss ? 1 + 0.1 * cos(offset * 3.1) : 1),
       baseScale,
       baseScale,
     );

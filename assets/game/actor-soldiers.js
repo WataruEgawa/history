@@ -1,7 +1,19 @@
 import { handOf, sandal, elbowFolds, bootSeams } from './actor-anatomy.js';
 // Human opponents use the same proportions and gait as witnesses. A lower
 // radial tessellation lets a full formation fit one indexed draw per rank.
-import { sculpt, skin, silk, gold, hairFiber, leather, braid, mail, brocade } from './actor-forms.js';
+import {
+  sculpt,
+  skin,
+  silk,
+  gold,
+  hairFiber,
+  leather,
+  braid,
+  mail,
+  brocade,
+  lamella,
+  quilt,
+} from './actor-forms.js';
 import { armies, headwear, insignia } from './actor-armies.js';
 import { faceOf, beard } from './actor-portrait.js';
 import { captainColors, dressCaptain } from './actor-captains.js';
@@ -378,7 +390,100 @@ function arms(shape, p, n, s, veteran, guard) {
   handOf(shape, s, p.skin, p.captain && p.style !== 'kabuto' ? 2 : veteran ? 1 : 0);
 }
 
-function legs(shape, p, n, s, veteran) {
+// Legwear by campaign: [kind, main colour, second colour, sole or lacing].
+const legwear = {
+  'jp-honnoji': ['splint', 0x27303f, 0x4a4f58, 0xb39a68],
+  'gr-marathon': ['shoe', 0x9a5a2c, 0xd0a04a, 0x4a2c1a],
+  'mx-fall': ['shoe', 0x3f2a20, 0x8e2f25, 0x1f1613],
+  'gb-hastings': ['wraps', 0xa99b7c, 0x7d6f55, 0x4c3323],
+  'iq-mongols': ['boot', 0x6d3a22, 0xd9b45e, 0xe4d8bd],
+  'jp-bunei': ['boot', 0x2f2b2c, 0xa8482e, 0xd9cdb2],
+  'tr-istanbul': ['boot', 0xc08a2c, 0x7a2b22, 0x3a2115],
+  'in-panipat': ['boot', 0x8c3b28, 0xe0b85a, 0x3a2115],
+  'pe-cajamarca': ['shoe', 0x2f2420, 0x5c3b27, 0x1f1613],
+  'et-adwa': ['gaiter', 0xcfc4a2, 0x4a3524, 0x17130f],
+};
+function footwear(shape, p, n, s, id, veteran) {
+  const { loft, cord } = shape;
+  const shin = 'calf' + s,
+    foot = 'foot' + s;
+  // Captains and officers rode, so the armies in shoes give them tall boots.
+  let [kind, main, second, sole] = legwear[id];
+  if (kind === 'shoe' && p.captain) kind = 'boot';
+  const calf = [
+    [-0.534, 0.07, 0.078],
+    [-0.429, 0.073, 0.081],
+    [-0.287, 0.096, 0.111, -0.021],
+    [-0.161, 0.105, 0.121, -0.018],
+  ];
+  const last = kind === 'boot' ? 0.094 : 0.085;
+  loft(
+    foot,
+    sole,
+    leather,
+    [
+      [-0.125, last - 0.004, 0.158, 0.058],
+      [-0.112, last + 0.004, 0.172, 0.061],
+      [-0.09, last + 0.003, 0.17, 0.061],
+    ],
+    n,
+  );
+  loft(
+    foot,
+    kind === 'wraps' || kind === 'splint' || kind === 'gaiter' ? second : main,
+    kind === 'splint' ? silk : leather,
+    [
+      [-0.093, last - 0.002, 0.164, 0.059],
+      [-0.05, last, 0.15, 0.062],
+      [-0.012, last - 0.007, 0.121, 0.038],
+      [0.032, last - 0.014, 0.093, 0.012],
+      [0.067, 0.066, 0.075],
+      [0.079, 0.016, 0.019],
+    ],
+    n,
+  );
+  if (kind === 'boot') {
+    loft(shin, main, leather, [[-0.545, 0.084, 0.092], [-0.43, 0.081, 0.089], [-0.287, 0.102, 0.119, -0.021], [-0.135, 0.116, 0.133, -0.016]], n); // prettier-ignore
+    loft(shin, second, braid, [[-0.176, 0.117, 0.134, -0.016], [-0.122, 0.12, 0.137, -0.016]], n); // prettier-ignore
+    // The point of a rider's boot curls up in front of the toes.
+    if (id !== 'gr-marathon' && id !== 'mx-fall' && id !== 'pe-cajamarca')
+      cord(foot, main, leather, [[0, -0.075, 0.185, 0.045], [0, -0.055, 0.238, 0.03], [0, -0.01, 0.268, 0.008]], 5); // prettier-ignore
+    bootSeams(shape, foot, shin, second);
+    return;
+  }
+  if (kind === 'shoe') {
+    // A low shoe leaves the hose or trousers visible to the ankle.
+    loft(shin, second, braid, [[-0.545, 0.072, 0.08], [-0.508, 0.077, 0.084]], n); // prettier-ignore
+    cord(foot, second, leather, [[-0.083, 0.022, 0.03, 0.012], [0, 0.034, 0.098, 0.014], [0.083, 0.022, 0.03, 0.012]], 5); // prettier-ignore
+    return;
+  }
+  loft(shin, main, kind === 'gaiter' ? leather : quilt, calf, n);
+  if (kind === 'wraps') {
+    // Slanting turns of woollen cloth, wound from the ankle to the knee.
+    for (let i = 0; i < 6; i++) {
+      const y = -0.515 + i * 0.061,
+        r = 0.076 + 0.031 * Math.sin((i / 5) * 1.45);
+      cord(shin, i % 2 ? second : 0xc0b391, braid, [[-r, y + 0.016, -0.006, 0.014], [0, y - 0.012, r + 0.004, 0.015], [r, y + 0.016, -0.006, 0.014]], 4); // prettier-ignore
+    }
+  } else if (kind === 'splint') {
+    // Iron splints tied over navy cloth, with straw sandals under the tabi.
+    for (const x of veteran ? [-0.052, -0.018, 0.018, 0.052] : [-0.032, 0.032])
+      cord(shin, second, lamella, [[x * 0.8, -0.5, 0.08, 0.011], [x, -0.32, 0.102 - Math.abs(x) * 0.5, 0.013], [x * 1.1, -0.17, 0.109 - Math.abs(x) * 0.6, 0.011]], 4); // prettier-ignore
+    for (const y of veteran ? [-0.45, -0.23] : []) loft(shin, p.trim, braid, [[y - 0.01, 0.098, 0.1, 0.0], [y + 0.01, 0.1, 0.104, 0.0]], n); // prettier-ignore
+    for (const q of veteran ? [-1, 1] : [])
+      cord(foot, sole, braid, [[q * 0.088, -0.09, 0.05, 0.012], [q * 0.05, 0.005, 0.1, 0.012], [0, -0.03, 0.17, 0.012]], 4); // prettier-ignore
+  } else {
+    // Canvas gaiters buttoned on the outer side and strapped under the shoe.
+    loft(shin, main, leather, [[-0.55, 0.09, 0.106, 0.008], [-0.5, 0.082, 0.092]], n); // prettier-ignore
+    loft(shin, second, leather, [[-0.184, 0.107, 0.123, -0.018], [-0.158, 0.108, 0.124, -0.018]], n); // prettier-ignore
+    for (let i = 0; i < (veteran ? 6 : 4); i++) {
+      const y = -0.5 + (i * 0.3) / (veteran ? 5 : 3);
+      shape.oval(shin, 0x2a211b, leather, s * (0.082 + 0.022 * (i / 5)), y, 0.03, 0.01, 0.01, 0.01, 4, 3); // prettier-ignore
+    }
+  }
+}
+
+function legs(shape, p, n, s, veteran, id) {
   const { loft, cord } = shape;
   const thigh = 'thigh' + s,
     shin = 'calf' + s,
@@ -425,31 +530,7 @@ function legs(shape, p, n, s, veteran) {
     ],
     n,
   );
-  if (!bare) {
-    const tone = p.style === 'pith' ? 0x473735 : hide;
-    loft(
-      shin,
-      tone,
-      leather,
-      [
-        [-0.534, 0.089, 0.096],
-        [-0.429, 0.079, 0.087],
-        [-0.287, 0.099, 0.117, -0.021],
-        [-0.161, 0.109, 0.126, -0.018],
-      ],
-      n,
-    );
-    loft(
-      shin,
-      p.trim,
-      braid,
-      [
-        [-0.193, 0.112, 0.129, -0.017],
-        [-0.168, 0.113, 0.131, -0.017],
-      ],
-      n,
-    );
-  } else {
+  if (bare) {
     loft(
       shin,
       hide,
@@ -460,34 +541,19 @@ function legs(shape, p, n, s, veteran) {
       ],
       n,
     );
-  }
-  loft(
-    foot,
-    dark,
-    leather,
-    [
-      [-0.125, 0.084, 0.166, 0.06],
-      [-0.111, 0.095, 0.18, 0.063],
-      [-0.078, 0.094, 0.177, 0.063],
-    ],
-    n,
-  );
-  if (!bare)
     loft(
       foot,
-      hide,
+      dark,
       leather,
       [
-        [-0.089, 0.091, 0.175, 0.059],
-        [-0.043, 0.094, 0.163, 0.067],
-        [0.024, 0.084, 0.108, 0.022],
-        [0.067, 0.068, 0.076],
-        [0.079, 0.016, 0.019],
+        [-0.125, 0.084, 0.166, 0.06],
+        [-0.111, 0.095, 0.18, 0.063],
+        [-0.078, 0.094, 0.177, 0.063],
       ],
       n,
     );
-  if (bare) sandal(shape, foot, p.skin, veteran);
-  else bootSeams(shape, foot, shin, 0x895735);
+    sandal(shape, foot, p.skin, veteran);
+  } else footwear(shape, p, n, s, id, veteran);
 }
 
 export function troops(scene, kind, id) {
@@ -503,7 +569,7 @@ export function troops(scene, kind, id) {
   torso(shape, p, n, guard, officer, runner);
   for (const s of sides) {
     arms(shape, p, n, s, veteran, guard);
-    legs(shape, p, n, s, veteran);
+    legs(shape, p, n, s, veteran, id);
   }
   if (captain) dressCaptain(shape, p, n);
   return {
