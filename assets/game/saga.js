@@ -363,16 +363,43 @@ export async function launch(stage) {
     rival.src = enemy.face;
     rival.hidden = true;
     $('mission').append(rival);
-    $('cinema').style.backgroundImage =
-      'linear-gradient(90deg,#05101bf5,#08131c97 65%,#08121e40), url("./assets/game/' +
-      stage.scene +
-      '.webp")';
-    $('cinema').innerHTML =
-      `<div class="briefing"><small>${at(stage)}　／　${modes[stage.mode]}</small><h2>${stage.title}</h2><p>創作手記　${stage.prologue}</p>
-  <details class="armies"><summary><img alt="" src="${ally.face}">両陣営　${ally.name} × ${enemy.name}<img alt="" src="${enemy.face}"></summary><p>${context}</p></details>
-  <h3>号令　${chief.guest ? '客将・' : ''}${chief.name}「${chief.order}」</h3><p>${effect(chief, stage)}。敵の号令「${threat}」で${rhythm.hint}。肖像を押すと一度だけ敵の加速を止め、4秒間スローにできます。号令と客将は創作、肖像は想像図です。</p>
-  <h3>創作任務　${stage.hero}　／　${stage.objective}</h3><p>${help.guide}</p>
-  <div><a href="${returnTo}">地図に戻る</a><button class="gold" id="sortie">任務開始</button></div></div>`;
+    const illustration = new URL('./' + stage.scene + '.webp', import.meta.url);
+    $('cinema').innerHTML = `
+      <section class="briefing" aria-labelledby="battle-title">
+        <div class="briefing-scene" style="--view:url('${illustration.href}')">
+          <div class="briefing-date"><b>${modes[stage.mode]}</b><span>${at(stage)}</span></div>
+          <h2 id="battle-title">${stage.title}</h2>
+        </div>
+        <div class="briefing-body">
+          <div class="briefing-goal">
+            <small>任務目標</small>
+            <h3>${stage.objective}</h3>
+          </div>
+          <h4>操作方法</h4>
+          <p>${help.guide}</p>
+          <details class="armies">
+            <summary>
+              <img alt="" src="${ally.face}"><img alt="" src="${enemy.face}">
+              <span><small>両陣営と史実</small>${ally.name} × ${enemy.name}</span>
+            </summary>
+            <p>${context}</p>
+          </details>
+          <details class="briefing-orders">
+            <summary><span><small>号令の効果</small>${chief.guest ? '客将・' : ''}${chief.name}「${chief.order}」</span></summary>
+            <p><b>味方</b>　${effect(chief, stage)}。肖像を押すか Q キーで一度だけ敵の加速を止め、4秒間スローにできます。</p>
+            <p><b>敵</b>　「${threat}」で${rhythm.hint}。</p>
+          </details>
+          <details>
+            <summary><span><small>創作手記</small>${stage.hero}</span></summary>
+            <p>${stage.prologue}</p>
+          </details>
+          <p class="briefing-note">任務・号令・客将の参戦は創作です。肖像は想像図です。</p>
+        </div>
+      </section>
+      <div class="briefing-actions">
+        <a href="${returnTo}">地図に戻る</a>
+        <button class="gold" id="sortie">任務開始</button>
+      </div>`;
     $('cinema').hidden = false;
     $('sortie').onclick = begin;
   } catch (error) {

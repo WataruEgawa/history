@@ -254,7 +254,7 @@ export function courier(T, year) {
         s,
         true,
       );
-    // Twin glowing chronometers on the back of the fictional craft.
+    if (!late) continue;
     const x = s * (late ? 0.74 : 0.77);
     body.shell(
       [
@@ -293,76 +293,89 @@ export function courier(T, year) {
   return { mesh, tip: [4.43, early ? 0.9 : 0.39, late ? 2.27 : early ? -0.61 : -0.31] };
 }
 
-// Storm creatures are angular kites with articulated wings and a bright
-// nucleus. All copies of a class share geometry and materials.
-export function stormShape(T, boss) {
-  const core = atelier(T),
-    wing = atelier(T);
-  const black = 0x16172b,
-    metal = 0x434563,
-    edge = boss ? 0xff9b47 : 0xd84155;
-  core.shell(
-    [
-      [-2.2, 0.035, 0.11, 0.05, black],
-      [-0.9, 0.69, 0, 0.6, metal],
-      [-0.1, 1.07, 0, 0.97, black],
-      [0.72, 0.78, 0, 0.71, edge],
-      [0.89, 0.42, 0.01, 0.46, black],
-      [1.07, 0.16, 0.05, 0.15, 0xff715c],
-      [1.08, 0.01, 0.05, 0.01, 0xffdfa1],
-    ],
-    0,
-    6,
-  );
-  for (const s of [-1, 1]) {
-    core.wing(
-      [
-        [0.55, 0.22, -0.8, 0.61, 0.15, black],
-        [0.98, 0.75, -1.02, 0.13, 0.1, metal],
-        [1.27, 1.19, -1.18, -0.96, 0.03, edge],
-      ],
-      s,
-      true,
-    );
-    core.rod([s * 0.41, -0.44, 0.1], [s * 1.19, -1.22, -0.82], 0.093, metal);
-  }
-  wing.wing(
-    [
-      [0.27, 0.11, -1, 1, 0.27, metal],
-      [1.3, 0.28, -0.53, 1.3, 0.31, black],
-      [1.53, 0.35, -0.48, 1.29, 0.3, edge],
-      [1.8, 0.38, -0.62, 1.21, 0.29, black],
-      [2.76, 0.53, -1.39, 0.91, 0.21, metal],
-      [3.08, 0.51, -1.87, 0.62, 0.17, edge],
-      [3.21, 0.49, -2.04, 0.51, 0.17, black],
-      [4.91, -0.09, -3.23, -2.97, 0.03, black],
-    ],
-    1,
-  );
-  for (let j = 0; j < (boss ? 5 : 3); j++)
-    wing.wing(
-      [
-        [1.13 + j * 0.46, 0.11, -0.3, 0.76, 0.16, metal],
-        [1.41 + j * 0.5, -0.17, -0.28, 0.75, 0.12, black],
-        [2.1 + j * 0.6, -1.22 + j * 0.11, -1.66 + j * 0.12, -1.5 + j * 0.12, 0.01, edge],
-      ],
-      1,
-    );
-  const bird = core.build(),
-    blade = wing.build();
+// Fictional aircraft seen from behind in the chase camera. Each squadron
+// shares a single rigid mesh. No animated appendages or per-frame rebuilds.
+export function squadronPlane(T, stage, leader = false) {
+  const early = stage.year < 1930;
+  const swept = stage.year >= 1950;
+  const delta = stage.year >= 1970;
+  const body = atelier(T);
+  const dark = 0x17212e, white = 0xfff2cc;
+  const stripe = leader ? 0xffb633 : 0xd64226;
+  const paint = stage.sky === 'night' ? 0x91a0b5 : early ? 0x61523c : swept ? 0x536378
+    : ['atoll', 'islands', 'harbour'].includes(stage.route) ? 0x2c504b : 0x475039;
+  const base = leader ? 0x922f23 : paint;
+  const length = swept ? 4.4 : 3.5;
+  const width = leader && !swept ? 5.86 : 5;
+  body.shell([
+    [-length, 0.02, 0.02, 0.02, swept ? dark : stripe],
+    [-3.1, 0.42, 0, 0.42, stripe],
+    [-2.9, 0.54, 0, 0.54, white],
+    [-2.75, 0.58, 0, 0.58, base],
+    [-1.2, 0.69, 0, 0.75, base],
+    [0.5, 0.6, 0, 0.67, base],
+    [1.55, 0.46, 0.04, 0.46, dark],
+    [1.58, 0.46, 0.04, 0.46, white],
+    [1.96, 0.39, 0.06, 0.42, white],
+    [2, 0.39, 0.06, 0.42, base],
+    [length - 0.23, swept ? 0.35 : 0.1, 0.14, swept ? 0.35 : 0.15, base],
+    [length, 0.02, 0.14, 0.02, dark],
+  ], 0, 12);
+  body.shell([
+    [-1.9, 0.02, 0.58, 0.05, dark],
+    [-1.42, 0.36, 0.66, 0.37, 0xb6d4e0],
+    [-0.65, 0.43, 0.66, 0.53, 0x374753],
+    [-0.54, 0.43, 0.66, 0.53, white],
+    [-0.47, 0.43, 0.66, 0.53, dark],
+    [0.38, 0.34, 0.62, 0.36, 0x3f5764],
+    [0.84, 0.04, 0.56, 0.03, base],
+  ], 0, 10);
   for (const side of [-1, 1]) {
-    const piece = blade.clone();
-    piece.scale.x = side;
-    bird.add(piece);
-  }
-  if (boss) {
-    for (const side of [-1, 1]) {
-      const piece = blade.clone();
-      piece.scale.set(side * 0.73, 0.74, 0.83);
-      piece.position.z = -1.35;
-      bird.add(piece);
+    for (const level of early ? [-0.41, 0.98] : [-0.17]) {
+      const panel = (u, color) => {
+        const y = level + (early ? 0.1 : 0.55) * u;
+        const front = early ? -1.69 : delta ? -2.48 + 4.94 * u : swept ? -1.92 + 4 * u : -1.92 + 1.17 * u;
+        const back = early ? 0.45 : delta ? 2.78 : swept ? 0.94 + 1.75 * u : 0.96 - 0.6 * u;
+        const round = Math.max(0, (u - 0.93) / 0.07);
+        const inset = (back - front) * round * 0.42;
+        return [width * u, y, front + inset, back - inset, 0.22 - 0.14 * u, color];
+      };
+      body.wing([
+        panel(0.04, dark), panel(0.39, base),
+        panel(0.41, leader ? white : base), panel(0.49, leader ? white : base),
+        panel(0.5, base), panel(0.67, base), panel(0.68, white),
+        panel(0.77, white), panel(0.78, stripe), panel(0.93, stripe),
+        panel(0.98, stripe), panel(1, dark),
+      ], side);
     }
-    bird.scale.setScalar(2.15);
+    if (early) {
+      for (const offset of [1.27, width * 0.76]) {
+        const x = side * offset;
+        body.rod([x, -0.34, -0.62], [x, 1.05, -1.37], 0.065, dark, 5);
+        body.rod([x, -0.34, -0.62], [x, 1.05, 0.12], 0.065, dark, 5);
+      }
+      body.rod([side * 1.27, -0.34, 0], [side * width * 0.76, 1.05, 0], 0.023, dark, 4);
+    }
+    if (!delta) body.wing([
+      [0, 0.18, length - 1.62, length, 0.12, base],
+      [1.28, 0.33, length - 1.1, length - 0.06, 0.11, base],
+      [1.35, 0.35, length - 1.04, length - 0.07, 0.1, white],
+      [1.93, 0.4, length - 0.7, length - 0.09, 0.08, stripe],
+      [2.08, 0.43, length - 0.39, length - 0.21, 0.03, stripe],
+    ], side);
   }
-  return bird;
+  const height = swept ? 2.25 : 1.8;
+  body.wing([
+    [0, 0.15, length - 2.32, length, 0.11, dark],
+    [0, height * 0.54, length - 1.68, length, 0.09, base],
+    [0, height * 0.63, length - 1.52, length, 0.08, white],
+    [0, height * 0.75, length - 1.35, length, 0.07, white],
+    [0, height * 0.78, length - 1.3, length, 0.065, stripe],
+    [0, height, length - 0.83, length - (early ? 0.41 : 0.05), 0.04, stripe],
+  ], 1, true);
+  const mesh = body.build();
+  mesh.name = leader ? 'SquadronLeader' : 'SquadronPlane';
+  mesh.userData.airframe = early ? 'biplane' : delta ? 'delta' : swept ? 'swept' : 'monoplane';
+  mesh.scale.setScalar(leader ? 1.38 : 1);
+  return mesh;
 }

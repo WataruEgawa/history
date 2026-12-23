@@ -25,7 +25,7 @@ export function paint(state) {
   return '<g fill="' + color + '" stroke="' + color + '">' + shapes + '</g>';
 }
 
-export function createRealms({ map, dialog, show }) {
+export function createRealms({ map, dialog, show, onHide }) {
   let sheet,
     enabled = true,
     selected = -1,
@@ -82,6 +82,7 @@ export function createRealms({ map, dialog, show }) {
     );
     $('switchRealms').onclick = () => {
       enabled = !enabled;
+      if (!enabled) onHide();
       selected = -1;
       render();
       dialog.close();
@@ -98,7 +99,9 @@ export function createRealms({ map, dialog, show }) {
   });
   return {
     enable() {
+      if (enabled) return;
       enabled = true;
+      render();
     },
     update(era, all) {
       sheet = snapshots[era];

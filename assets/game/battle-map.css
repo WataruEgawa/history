@@ -44,6 +44,32 @@
 #playTime {
   color: #9aebd2;
 }
+#realmsOnly {
+  border-color: #82bfb3;
+  color: #dbfff6;
+  white-space: nowrap;
+}
+#realmsOnly i {
+  height: 14px;
+  width: 14px;
+  border-radius: 3px;
+  border: 1.5px solid currentColor;
+  align-items: center;
+  justify-content: center;
+}
+#realmsOnly[aria-pressed='true'] {
+  color: #082722;
+  background: #a0f2d9;
+  font-weight: 700;
+}
+#realmsOnly[aria-pressed='true'] i::before {
+  content: '';
+  width: 7px;
+  height: 4px;
+  border: solid currentColor;
+  border-width: 0 0 2px 2px;
+  transform: translateY(-1px) rotate(-45deg);
+}
 #playTime[aria-pressed='true'] {
   background: #145548;
   color: white;
@@ -119,9 +145,9 @@
 .battle-badge,
 .pin.battle-pin span,
 .legend .key {
-  background: linear-gradient(142deg, #ae4127 0%, #83211e 47%, #4b121b);
+  background: linear-gradient(142deg, #932f1c 0%, #732122 47%, #481322);
   border: 1px solid #f0bd6d;
-  color: #fff0c8;
+  color: #fff6de;
   font-weight: bold;
   box-shadow:
     inset 0 0 0 2px #32090655,
@@ -199,8 +225,10 @@
 }
 .chronicle .steps button[data-chapter='1'][aria-pressed='true'] {
   background: #7b291e;
+  color: #fff8e5;
 }
-.battles-only :is(.time, #realms, #realmKey, #playTime, .filters, .more),
+.battles-only :is(.time, #realms, #realmsOnly, #realmKey, #playTime, .filters, .more),
+.realms-only :is(.filters, .legend, #places),
 .playing-time :is(#pins, .filters, .legend, .north, .zoom, #guide, .more) {
   display: none;
 }
@@ -268,9 +296,14 @@
 }
 .roster-filter button {
   flex: 1;
-  min-height: 38px;
+  min-height: 44px;
   padding: 3px 0;
   font-size: 13px;
+}
+.roster-filter button[aria-pressed='true'] {
+  background: #f8d494;
+  color: #1c1610;
+  font-weight: 700;
 }
 .dispatch-card:not([hidden]) {
   display: grid;
@@ -299,7 +332,7 @@
 .dispatch-card::before {
   content: '';
   z-index: -1;
-  background: linear-gradient(100deg, #03111bf5 2%, #07121ab8 42%, #1d171138 90%);
+  background: linear-gradient(100deg, #03111bf5 2%, #07121ac9 59%, #1d171150 96%);
 }
 .dispatch-card strong {
   display: block;
@@ -308,12 +341,12 @@
   font: 700 clamp(17px, 2vw, 23px) / 1.45 var(--serif);
 }
 .dispatch-card small {
-  color: #f5d399;
-  font-size: 12px;
+  color: #ffe0a5;
+  font-size: 13px;
 }
 .dispatch-card span {
   color: #fcf1d9;
-  font-size: 12px;
+  font-size: 13px;
 }
 .dispatch-actions {
   display: grid;
@@ -328,15 +361,15 @@
   min-width: 91px;
 }
 .dispatch-actions button {
-  min-height: 38px;
-  border: 1px solid #c2985eab;
-  color: #ffefcb;
-  background: #051420db;
+  min-height: 44px;
+  border: 1px solid #cbb389;
+  color: #fff6de;
+  background: #0b1c2c;
   font-size: 13px;
 }
 .dispatch-actions a:hover,
 #battleList:hover {
-  filter: brightness(1.25);
+  filter: brightness(1.1);
 }
 .finder {
   display: grid;
@@ -374,6 +407,9 @@
     justify-content: space-between;
     gap: 6px;
   }
+  body:not(.battles-only) .map-tools {
+    grid-template-columns: repeat(4, auto);
+  }
   #realmKey {
     grid-row: 2;
     grid-column: 1/-1;
@@ -405,6 +441,9 @@
   }
 }
 @media (max-width: 600px) {
+  #playTime .play-prefix {
+    display: none;
+  }
   #realms > svg,
   #realms span {
     display: none;
@@ -440,6 +479,18 @@
   }
   .roster-filter button {
     font-size: 12px;
+  }
+}
+@media (max-width: 420px) {
+  body:not(.battles-only) .map-tools {
+    gap: 4px;
+  }
+  .map-tools :is(#realms, #realmsOnly, #playTime, #battleList) {
+    padding-inline: 5px;
+    gap: 3px;
+  }
+  .map-tools #battleList svg {
+    display: none;
   }
 }
 @media (max-width: 369px) {
@@ -614,8 +665,8 @@
   border-radius: 4px;
 }
 .current-order #trait {
-  font-size: 12px;
-  color: #f4d796;
+  font-size: 14px;
+  color: #ffe4ac;
 }
 .command label,
 .command small {

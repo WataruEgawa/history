@@ -95,6 +95,11 @@ def launch(page, stage_id, title, phone):
     press("a.enlist")
     expect(page.locator("#cinema")).to_be_visible()
     expect(page).to_have_url(URL + "?stage=" + stage_id)
+    press("#holdCaption")
+    expect(page.locator("#holdCaption")).to_have_text("字幕を再開")
+    expect(page.locator("#caption")).to_have_css("opacity", "1")
+    press("#holdCaption")
+    expect(page.locator("#holdCaption")).to_have_text("字幕を止める")
     press("#skip")
     fighting(page)
 

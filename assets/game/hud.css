@@ -254,6 +254,7 @@
 #hud .skill {
   --edge: #ffdf9a;
   --ink: #ffdc95;
+  color: #fffaf1;
   width: calc(var(--action) * 0.73);
   height: calc(var(--action) * 0.73);
   right: 0;
@@ -291,7 +292,7 @@
 #hud #attack {
   width: var(--action);
   height: var(--action);
-  background: radial-gradient(at 43% 15%, #cc7934ee, #71221ceb 64%, #330e1bdf);
+  background: radial-gradient(at 43% 15%, #9e471ee8, #71221cf5 64%, #330e1bf5);
   box-shadow:
     0 0 12px #dd762d5e,
     inset 0 0 12px #fbb65366;
@@ -308,18 +309,18 @@
   --edge: #90ddff;
 }
 #hud .skill.cool {
-  filter: grayscale(0.85) brightness(0.68);
+  filter: grayscale(0.9);
 }
 #hud #burst.ready {
   --ink: white;
-  background: radial-gradient(at 46% 25%, #45cffa, #0663cb 54%, #132152);
+  background: radial-gradient(at 46% 25%, #0877b2, #074f97 54%, #132152);
   box-shadow:
     0 0 15px 4px #25d8ffb0,
     inset 0 0 9px #b2ffffe0;
 }
 #hud .skill:active {
   transform: scale(0.92);
-  filter: brightness(1.48);
+  filter: brightness(1.12);
 }
 #hud .keys {
   bottom: var(--bottom);

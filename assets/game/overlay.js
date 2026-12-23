@@ -1,5 +1,5 @@
 import { REFLEX, ITEMS } from './actions.js';
-import { threatens } from './encounters.js';
+import { threatens, HOLD_SECONDS } from './encounters.js';
 import { Vector3 } from './three.js';
 
 const point = new Vector3();
@@ -151,7 +151,7 @@ export function drawOverlay(ctx, camera, game, w, h) {
       stroke('#ffdc7d', 4.6);
     }
     if (hold && game.progress > 0) {
-      groundPath(r, r.r * 0.94, min(1, game.progress / 12));
+      groundPath(r, r.r * 0.94, min(1, game.progress / HOLD_SECONDS));
       stroke('#ffe38d', 3);
     }
     if (behind(r.x, r.z) > 0) return;

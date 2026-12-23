@@ -308,7 +308,7 @@ export function initMap({ pick, chooseGroup, chooseCountry }) {
     world.style.transform = 'translate(' + left + 'px,' + top + 'px) scale(' + scale + ')';
     zoomIn.disabled = zoom >= 10;
     zoomOut.disabled = zoom <= 1;
-    const projected = events
+    const projected = (pins.hidden ? [] : events)
       .map((event) => {
         const [x, y] = project(event.lon, event.lat);
         return { x: left + x * scale, y: top + y * scale, event };

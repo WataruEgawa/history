@@ -188,7 +188,18 @@ export function surface(scene, flashes, tone, stride, expression) {
       }
       diffuseColor.rgb=mix(diffuseColor.rgb,textile,fade);
     }
-    if(motif>9.5) {
+    if(motif>10.5) {
+      // Varnished wood grain in the undeformed surface, with fine lines
+      // fading at distance so the pattern stays still as the camera moves.
+      vec2 wood=motif>11.5 ? rest.yx : rest.xy;
+      float vein=wood.y+.42*rest.z+.013*sin(wood.x*14.)+.004*sin(wood.x*31.+rest.z*22.);
+      float rings=sin(vein*178.+.9*sin(vein*60.));
+      float fibers=sin(vein*593.+rings*2.7);
+      float line=(.18*rings+.09*fibers*visibility)*(1.-smoothstep(.01,.03,footprint));
+      diffuseColor.rgb*=1.+vec3(.78,1.02,1.25)*line;
+      roughnessFactor+=.16*line;
+      relief+=.048*line;
+    } else if(motif>9.5) {
       // Overlapped lacquer scales and paired rows of lacing. Map around
       // the body instead of projecting the front decoration onto its sides.
       float theta=atan(rest.x,rest.z+.00001)/6.2831853;

@@ -1,14 +1,14 @@
 // All targeting takes place in a screen-space arena. The same normalized
-// coordinates feed the reticle, the three-dimensional flock and its effects.
-const { sin, cos, hypot, PI, max, min, exp } = Math;
+// coordinates feed the reticle, the three-dimensional formation and its effects.
+const { sin, hypot, PI, max, min, exp } = Math;
 const clamp = (v, lo = 0, hi = 1) => min(hi, max(lo, v));
 const mix = (a, b, v) => a + (b - a) * v;
 const smooth = (x) => x * x * (3 - 2 * x);
 const events = {
-  flank: ['両翼からの影を追え', 8],
-  storm: ['急降下する群れを払え', 9],
-  beacon: ['三つの光印を解き放て', 3],
-  escort: ['道を横切る灯を守れ', 7],
+  flank: ['左右から来る兵を退けよ', 8],
+  storm: ['突進する部隊を食い止めよ', 9],
+  beacon: ['敵の精鋭三人を退けよ', 3],
+  escort: ['緑の旗を持つ伝令を守れ', 7],
 };
 
 export function seedFor(id) {
@@ -17,7 +17,7 @@ export function seedFor(id) {
   return n;
 }
 
-export function rangedRun(stage, emit = () => {}) {
+export function rangedRun(stage, emit = () => {}, project) {
   const scoped = stage.mode === 'scope';
   const [mission, quota] = events[stage.ordeal];
   const seed = seedFor(stage.id);
@@ -74,7 +74,7 @@ export function rangedRun(stage, emit = () => {}) {
   const announce = () => {
     if (phase === 0) message('創作　' + stage.objective, 3.3);
     if (phase === 1) message('史実　' + stage.moment, 3.1);
-    if (phase === 2) message('創作　宵の主の光核を砕け', 2.9);
+    if (phase === 2) message('創作　敵隊長とその護衛を退けよ', 2.9);
   };
   announce();
   function spawn() {
@@ -88,10 +88,11 @@ export function rangedRun(stage, emit = () => {}) {
     const lane = (((seed + n * 3) % 5) - 2) * 0.135;
     const side = j % 2 ? -1 : 1;
     const x = boss ? 0.5 : seal ? 0.5 + (j - 1) * 0.25 : lead === 'flank' ? 0.5 + side * 0.32 : 0.5 + lane;
-    const y = boss ? 0.419 : seal ? (j === 1 ? 0.32 : 0.535) : 0.331 + ((seed + n * 5) % 4) * 0.066;
+    const y = boss ? 0.58 : 0.45 + ((seed + n) % 4) * 0.035;
     const rate = boss ? 3.61 : seal ? 5.2 + j * 0.84 : lead === 'storm' ? 3.7 : swift ? 4.15 : 5.1;
     targets.push({
       id: n,
+      role: boss ? 'captain' : seal ? 'guard' : scoped ? 'infantry' : swift ? 'runner' : 'archer',
       x,
       y,
       startX: x,
@@ -122,87 +123,44 @@ export function rangedRun(stage, emit = () => {}) {
   }
   // Different terrain changes the lines of approach. Scripted midpoints
   // interrupt the opening pattern, including an escort with a moving goal.
-  function fly(f, dt) {
+  function advance(f, dt) {
     f.alive += dt;
     f.age += dt;
     f.flash = max(0, f.flash - dt * 5.5);
-    const t = f.age,
-      theta = t * (f.swift ? 1.96 : 1.27) + f.seed;
-    let x = f.startX,
-      y = f.startY;
-    if (f.boss) {
-      x += 0.196 * sin(t * 1.24);
-      y += 0.076 * sin(t * 2.08);
-    } else if (f.seal) {
-      x += 0.034 * sin(theta);
-      y += 0.026 * cos(theta);
-    } else if (f.lead === 'flank') {
-      x += -f.side * 0.158 * (1 - cos(t * 1.7));
-      y += 0.083 * sin(t * 1.57);
-    } else if (f.lead === 'storm') {
-      x += 0.125 * sin(theta);
-      y = 0.3 + 0.21 * sin(t * 1.3) ** 2;
-    } else {
-      switch (stage.land) {
-        case 'pass':
-          x = 0.5 + (x - 0.5) * 0.52 + 0.107 * sin(theta);
-          y += 0.071 * cos(theta);
-          break;
-        case 'bridge':
-          x = 0.5 + 0.298 * sin(theta * 0.65);
-          y += 0.046 * cos(theta);
-          break;
-        case 'ridge':
-          x += 0.112 * sin(theta);
-          y = 0.44 + 0.33 * (0.5 - x) + 0.057 * sin(t + f.seed);
-          break;
-        case 'forest':
-          x += 0.047 * cos(theta);
-          y += 0.105 * sin(theta);
-          break;
-        case 'shore':
-          x = 0.5 + 0.305 * cos(theta * 0.68);
-          y = 0.486 + 0.101 * sin(theta * 1.26);
-          break;
-        case 'dunes':
-          x += 0.11 * cos(theta);
-          y += 0.054 * sin(2 * theta);
-          break;
-        case 'fort':
-          x += 0.106 * sin(theta);
-          y = 0.36 + 0.151 * sin(theta * 0.62) ** 2;
-          break;
-        default:
-          x += 0.1 * sin(theta);
-          y += 0.072 * cos(theta);
-      }
-    }
+    const t = f.age;
+    const lane = stage.land === 'bridge' || stage.land === 'pass' ? 0.78 : 1;
+    const pace = f.swift ? 1.95 : f.boss ? 1.34 : 1.1;
+    const stride = f.seal ? 0.034 : f.boss ? 0.19 : f.swift ? 0.117 : 0.076;
     f.cycle = t / f.rate;
     f.warn = clamp((t - f.rate + 1.32) / 0.91);
     f.dive = smooth(clamp((t - f.rate + 0.86) / 0.86));
-    const amount = f.dive * (f.boss || f.seal ? 0.31 : 1);
-    const cross = state.escort;
-    const oldX = f.x;
-    f.x = mix(clamp(x, 0.125, 0.875), cross?.x ?? 0.5, amount);
-    f.y = mix(clamp(y, 0.249, 0.631), cross?.y ?? 0.62, amount);
-    if (dt > 0) f.facing += (clamp((f.x - oldX) / dt, -0.48, 0.48) - f.facing) * (1 - exp(-dt * 9));
+    const flank = f.lead === 'flank' ? -f.side * 0.26 * sin(f.alive * 0.84) ** 2 : 0;
+    const x = 0.5 + lane * (f.startX - 0.5 + stride * sin(f.alive * pace + f.seed) + flank);
+    // Stay in formation. Sprinting units close the gap while archers
+    // and line infantry hold position. Never reset a soldier's position
+    // at the end of an attack cycle.
+    const approach = smooth(clamp(f.alive / 3.2));
+    const oldX = f.lane ?? x;
+    f.lane = x;
+    f.x = clamp(x, 0.136, 0.864);
+    f.y = f.startY - 0.075 * (1 - approach) + (f.swift ? 0.052 : 0.017) * approach;
+    if (dt > 0) f.facing += (clamp((x - oldX) / dt, -0.48, 0.48) - f.facing) * (1 - exp(-dt * 9));
     if (t < f.rate) return;
     if (state.evade > 0) {
       view.score += 90;
-      emit('dodge', f.x, f.y);
+      f.feedback = 'dodge';
     } else if (state.wound <= 0) {
       view.health = max(0, view.health - (f.boss ? 0.33 : 0.204));
       view.sound = 'hurt';
       state.wound = 0.58;
       combo = 0;
-      emit('hurt', f.x, f.y);
+      f.feedback = 'hurt';
     }
     f.age = 0;
     f.dive = f.warn = 0;
   }
-  // Keep the cores readable where paths cross. Separation is released
-  // in the last phase of a dive so the threat still reaches its goal.
-  function spaceFlock(dt) {
+  // Spread overlapping silhouettes before projecting onto the road.
+  function spaceRanks(dt) {
     for (const f of targets) {
       f.offsetX *= exp(-dt * 5);
       f.offsetY *= exp(-dt * 5);
@@ -214,7 +172,7 @@ export function rangedRun(stage, emit = () => {}) {
         const dx = (a.x + a.offsetX - b.x - b.offsetX) * state.aspect;
         const dy = a.y + a.offsetY - b.y - b.offsetY;
         const gap = hypot(dx, dy) || 0.001;
-        const radius = min(1, state.aspect) * (a.boss || b.boss ? 0.25 : 0.148);
+        const radius = min(1, state.aspect) * (a.boss || b.boss ? 0.225 : 0.135);
         if (gap >= radius) continue;
         const force = (0.5 * (1 - exp(-dt * 31)) * (radius - gap)) / gap;
         a.offsetX += (dx / state.aspect) * force;
@@ -223,8 +181,8 @@ export function rangedRun(stage, emit = () => {}) {
         b.offsetY -= dy * force;
       }
     for (const f of targets) {
-      f.x = clamp(f.x + f.offsetX * (1 - f.dive), 0.105, 0.895);
-      f.y = clamp(f.y + f.offsetY * (1 - f.dive), 0.25, 0.636);
+      f.x = clamp(f.x + f.offsetX, 0.105, 0.895);
+      f.y = clamp(f.y + f.offsetY, 0.35, 0.632);
     }
   }
   function distanceTo(f) {
@@ -273,7 +231,7 @@ export function rangedRun(stage, emit = () => {}) {
     }
   }
   function strike(f, damage, critical) {
-    // The final ward requires an intentional action, even if the player
+    // The captain’s guard requires an intentional action, even if the player
     // has relied on assisted aim up to this point.
     if (f.ward) {
       if (!critical && !state.concentration) {
@@ -283,8 +241,8 @@ export function rangedRun(stage, emit = () => {}) {
       f.ward = false;
       view.score += 440;
       view.sound = 'burst';
-      emit('shatter', f.x, f.y);
-      message('結界が砕けた　光核を狙え', 1.65);
+      emit('break', f.x, f.y);
+      message('隊長の守りが崩れた', 1.65);
     }
     f.flash = 1;
     f.hp -= damage;
@@ -296,13 +254,13 @@ export function rangedRun(stage, emit = () => {}) {
       f.age = 0;
       f.dive = f.warn = 0;
       view.health = min(1, view.health + 0.13);
-      message('結界　' + (scoped ? '心眼' : '星雨') + 'で攻撃、または手動で中央を狙え', Infinity);
+      message('隊長の守り　' + (scoped ? '集中' : '一斉射') + 'か手動で中央に合わせる', Infinity);
     }
     if (f.hp > 0) return;
     combo = comboTime > 0 ? combo + 1 : 1;
     comboTime = 2.25;
     view.score += (f.boss ? 1600 : 160) + min(12, combo) * 25;
-    emit('shatter', f.x, f.y);
+    emit('break', f.x, f.y);
     if (f.seal || combo === 6 || combo === 12) {
       view.health = min(1, view.health + 0.095);
       if (!view.sound || view.sound === 'hit') view.sound = 'pickup';
@@ -324,7 +282,7 @@ export function rangedRun(stage, emit = () => {}) {
     strike(selected, 1 + Number(crit) + Number(scoped && focused), crit);
     if (!scoped && focused) {
       // The bow fans out to nearby marks. Iterate backwards because
-      // a shattered mark immediately leaves the active list.
+      // a defeated soldier immediately leaves the active list.
       let extras = 2;
       for (let i = targets.length - 1; i >= 0 && extras; i--) {
         const f = targets[i];
@@ -352,7 +310,7 @@ export function rangedRun(stage, emit = () => {}) {
       view.sound = 'burst';
       charge = 8;
     }
-    // Evasion follows the flock's clock, including in slow motion.
+    // Evasion follows the company's clock, including in slow motion.
     const scale = state.concentration > 0 ? (scoped ? 0.31 : 0.68) : 1;
     state.evade = max(0, state.evade - dt * scale);
     if (input.dash && !dashDown && !recovery) {
@@ -375,8 +333,13 @@ export function rangedRun(stage, emit = () => {}) {
     }
     const limit = phase === 0 ? opening : phase === 1 ? bossWave : goal;
     if (count < limit && phaseTime >= next && targets.length < 6) spawn();
-    for (const f of targets) fly(f, dt * scale);
-    spaceFlock(dt * scale);
+    for (const f of targets) advance(f, dt * scale);
+    spaceRanks(dt * scale);
+    project?.(state, dt);
+    for (const f of targets) {
+      if (f.feedback) emit(f.feedback, f.x, f.y);
+      f.feedback = null;
+    }
     aim(dt, input);
     if (view.health <= 0) view.result = 'lost';
     else if (input.attack && !cooldown) attack();

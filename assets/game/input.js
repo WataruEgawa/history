@@ -89,7 +89,8 @@ export function controls(signal, playing, skip) {
   listen(window, 'keydown', (e) => {
     if (document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
     if (!playing()) {
-      if (e.code === 'Enter' || e.code === 'Space') {
+      // The briefing contains native disclosure controls and a return link.
+      if ((e.code === 'Enter' || e.code === 'Space') && !e.target.closest?.('summary, a, button')) {
         e.preventDefault();
         skip();
       }

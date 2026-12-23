@@ -498,6 +498,28 @@ export function landscape({ T, scene, stage, quality, reducedMotion }) {
   );
   dust.frustumCulled = false;
   scene.add(dust);
+  // Bring the screen-space formation into the same terrain and perspective
+  // as the road. Sample at the feet and project the chest for the cursor.
+  const center = new T.Vector3();
+  function placeRank(f, camera, d, at, ahead, runner) {
+    const k = 2 * Math.tan(camera.fov * PI / 360);
+    const depth = (runner ? 6.3 : 8.6 - 15 * (f.y - 0.5)) + (f.boss ? -1.2 : 0);
+    const z = d + depth;
+    const half = bridge ? 2.1 : coast || steep ? 3.1 : forest ? 3.75 : 4.4;
+    const width = Math.min(half * 2.38, depth * k * camera.aspect);
+    const axis = at + (ahead - at) * depth / 21;
+    const path = road(z);
+    const x = max(path - half, min(path + half, axis + width * (f.x - 0.5)));
+    const y = bridge ? 0 : height(x, z);
+    f.worldX = x;
+    f.worldY = y;
+    f.worldZ = -z;
+    f.size = runner ? 0.86 : f.boss ? 1.12 : f.seal ? 1.03 : f.swift ? 0.93 : 0.98;
+    center.set(x, y + 1.35 * f.size, -z).project(camera);
+    f.x = 0.5 + center.x * 0.5;
+    f.y = 0.5 - center.y * 0.5;
+    f.span = f.size / (k * depth);
+  }
   return function placeCamera(camera, state, dt, focus) {
     const t = state.time;
     clock.value = t * (reducedMotion ? 0.31 : 1);
@@ -505,27 +527,30 @@ export function landscape({ T, scene, stage, quality, reducedMotion }) {
     const at = road(d),
       ahead = road(d + 21);
     const bob = reducedMotion ? 0 : sin(t * 2.27) * 0.043;
-    const base = (bridge ? 0 : height(at, d)) + 3.54;
+    const base = (bridge ? 0 : height(at, d)) + 2.38;
     const ease = reducedMotion ? 0.19 : 1;
     const slide = state.slide * sin((PI * state.evade) / 0.72) * ease;
     const hit = state.wound * ease;
     const [aimX, aimY] = state.view.reticle;
     camera.position.set(
-      at + slide * 1.56 + (aimX - 0.5) * 0.64 * ease,
-      base + bob - 0.63 * abs(slide) + 0.13 * hit * cos(t * 52),
+      at + slide * 0.48 + (aimX - 0.5) * 0.24 * ease,
+      base + bob - 0.18 * abs(slide) + 0.13 * hit * cos(t * 52),
       -d,
     );
     camera.lookAt(
-      ahead + (aimX - 0.5) * 2.7 * ease,
-      base - 2.91 + slope * 17 - (aimY - 0.5) * 1.76 * ease,
-      -d - 24,
+      ahead + (aimX - 0.5) * 0.62 * ease,
+      base - 2.58 + slope * 23 - (aimY - 0.5) * 0.56 * ease,
+      -d - 21,
     );
     camera.rotateZ(slide * 0.092 + 0.014 * hit * sin(t * 53));
-    const fov = 54 - (state.scoped ? 13 : 5) * focus * ease + 3.4 * abs(slide) - 0.75 * state.kick * ease;
+    const fov = (camera.aspect < 0.8 ? 46 : 54) - (state.scoped ? 10 : 5) * focus * ease + 3.4 * abs(slide) - 0.75 * state.kick * ease;
     if (camera.fov !== fov) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
     }
+    camera.updateMatrixWorld();
+    for (const f of state.targets) placeRank(f, camera, d, at, ahead, false);
+    if (state.escort) placeRank(state.escort, camera, d, at, ahead, true);
     dome.position.copy(camera.position);
     dust.position.copy(camera.position);
     if (!reducedMotion)

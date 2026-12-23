@@ -48,7 +48,34 @@ let era = periods[initialEra] ? initialEra : 7,
   visible = [],
   noRecord = '';
 let battlesOnly = false,
+  realmsOnly = false,
   timer = null;
+const playLabel = $('playTime').innerHTML;
+const mapLabel = $('viewport').getAttribute('aria-label');
+function syncMarkers() {
+  // The battle directory always shows its flags. Playback only hides pins temporarily.
+  const hidden = realmsOnly && !battlesOnly;
+  document.body.classList.toggle('realms-only', hidden);
+  $('realmsOnly').setAttribute('aria-pressed', String(hidden));
+  $('realmsOnly').title = hidden ? '出来事のピンと戦場の旗を戻す' : '出来事のピンと戦場の旗を隠す';
+  $('pins').hidden = hidden;
+  $('pins').inert = hidden || timer !== null;
+  $('viewport').setAttribute('aria-label', hidden
+    ? '版図のみ。矢印キーで移動、プラスとマイナスで拡大縮小。'
+    : mapLabel);
+  $('guide').lastChild.textContent = battlesOnly
+    ? '旗を押すと戦いの史実と参加ボタンが表示されます。'
+    : hidden
+      ? '年代を動かして版図を比較できます。「版図のみ」をもう一度押すとピンと旗が戻ります。'
+      : '年代を選び、地図のピンを押して歴史をたどろう。';
+}
+$('realmsOnly').onclick = () => {
+  realmsOnly = !realmsOnly;
+  if (realmsOnly) realms.enable();
+  if (active || noRecord || !visible.length) return explore('stay');
+  syncMarkers();
+  map.update(visible, null, '', 'stay');
+};
 function stopTime() {
   if (timer === null) return;
   clearInterval(timer);
@@ -56,9 +83,9 @@ function stopTime() {
   document.body.classList.remove('playing-time');
   $('playTime').setAttribute('aria-pressed', 'false');
   $('playTime').setAttribute('aria-label', '版図を自動再生');
-  $('playTime').innerHTML = '<span>▶</span> 版図を再生';
+  $('playTime').innerHTML = playLabel;
   $('timeCaption').hidden = true;
-  $('pins').inert = false;
+  syncMarkers();
 }
 $('playTime').onclick = () => {
   if (timer !== null) return stopTime();
@@ -66,17 +93,16 @@ $('playTime').onclick = () => {
   realms.enable();
   document.body.classList.add('playing-time');
   $('playTime').setAttribute('aria-pressed', 'true');
-  $('playTime').setAttribute('aria-label', '停止して出来事を表示');
+  $('playTime').setAttribute('aria-label', '版図の自動再生を停止');
   $('playTime').innerHTML = '<span>Ⅱ</span> 停止';
-  $('pins').inert = true;
   if (era === periods.length - 1) era = 0;
-  explore('world');
-  $('timeCaption').hidden = false;
   timer = setInterval(() => {
     if (era === periods.length - 1) return stopTime();
     era++;
     explore('world');
   }, 3500);
+  explore('world');
+  $('timeCaption').hidden = false;
 };
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) stopTime();
@@ -98,7 +124,7 @@ const map = initMap({
   pick: (e) => select(e, 'stay'),
   chooseGroup: (items) => showList('近くの出来事', items),
   chooseCountry(code) {
-    if (battlesOnly) return;
+    if (battlesOnly || realmsOnly) return;
     if (timer !== null) return;
     const matches = visible.filter((e) => e.country === code);
     if (matches.length > 1) showList(country(code) + 'の出来事', matches);
@@ -110,7 +136,13 @@ const map = initMap({
     }
   },
 });
-const realms = createRealms({ map, dialog, show });
+const realms = createRealms({
+  map, dialog, show,
+  onHide() {
+    realmsOnly = false;
+    syncMarkers();
+  },
+});
 for (const name of regions) $('region').add(new Option(name, name));
 for (const name of themes) $('theme').add(new Option(name, name));
 
@@ -152,8 +184,8 @@ function setEra(index, requestedYear) {
   if (index < 0 || index >= periods.length) return;
   battlesOnly = false;
   era = index;
-  const mode = $('region').value ? 'area' : 'world';
-  if (requestedYear !== undefined) {
+  const mode = realmsOnly ? 'stay' : $('region').value ? 'area' : 'world';
+  if (requestedYear !== undefined && !realmsOnly) {
     const closest = filtered()
       .slice()
       .sort((a, b) => Math.abs(a.year - requestedYear) - Math.abs(b.year - requestedYear))[0];
@@ -163,6 +195,7 @@ function setEra(index, requestedYear) {
 }
 function select(item, mode, step = 1) {
   stopTime();
+  realmsOnly = false;
   if (battlesOnly) {
     battlesOnly = false;
     mode = 'world';
@@ -265,7 +298,9 @@ $('era').onclick = () => {
     '年代を選ぶ',
     '<form id="year-form"><select aria-label="紀元" id="ad"><option value="1">西暦</option><option value="-1">紀元前</option></select>' +
       '<input id="year" aria-label="年" type="number" inputmode="numeric" placeholder="例 1582" min="1" max="2025" required><button class="primary">この年を含む年代へ</button></form>' +
-      '<p class="note">その年に最も近い出来事を、選んだ年代の中から表示します。</p><div class="choices">' +
+      '<p class="note">' +
+      (realmsOnly ? '入力した年を含む年代の版図を表示します。' : 'その年に最も近い出来事を、選んだ年代の中から表示します。') +
+      '</p><div class="choices">' +
       periods
         .map(
           ([, , name], i) =>
@@ -552,7 +587,7 @@ $('detail').addEventListener('click', (e) => {
 $('detail').addEventListener('click', handleSelection);
 function renderDetail() {
   const exploring = !active && !noRecord;
-  $('detail').hidden = exploring && visible.length > 0;
+  $('detail').hidden = exploring && (realmsOnly || visible.length > 0);
   document.querySelector('.workspace').classList.toggle('exploring', $('detail').hidden);
   $('guide').hidden = !$('detail').hidden;
   $('flag-key').hidden = !visible.some(playable);
@@ -701,9 +736,7 @@ function render(mode) {
   visible = filtered();
   document.body.classList.toggle('battles-only', battlesOnly);
   $('returnMap').hidden = $('allEras').hidden = !battlesOnly;
-  $('guide').lastChild.textContent = battlesOnly
-    ? '旗を押すと戦いの史実と参加ボタンが表示されます。'
-    : '年代を選び、地図のピンを押して歴史をたどろう。';
+  syncMarkers();
   renderTime();
   realms.update(era, battlesOnly);
   renderDetail();
@@ -989,7 +1022,7 @@ $('help').onclick = () =>
       '<h3>年代を選ぶ</h3><p>年を押して西暦・紀元前を入力するか、目盛りを動かして年代を選びます。目盛りは時代ごとに間隔が異なります。</p>' +
       '<h3>地図を探索する</h3><p>ピンや国を押して解説を読みます。数字は近くの出来事の件数です。＋で拡大して地図を動かせます。地域とテーマの絞り込みは地図に適用されます。</p>' +
       '<h3>戦いに参加する</h3><p>赤地に金の旗が参戦できる場所です。「戦場一覧」から全時代の戦場だけを地図に表示したり、「出陣」で直接参加したりできます。地図の下の「歴史の旅」や上の人物一覧から、各地の前史を開くこともできます。「前史」「戦い」「その後」を押すと、歴史を順にたどれます。「戦いに参加」で、当時の人々をモデルにした架空の主人公としてゲームを始めます。</p>' +
-      '<h3>版図の再生</h3><p>「版図を再生」で選んだ年代から代表年ごとの地図が切り替わります。「停止」を押すと、その年代全体の出来事と参戦できる旗が現れます。現代から再生すると古代に戻ります。</p>' +
+      '<h3>版図を比べる</h3><p>「版図のみ」でピンと旗を隠せます。拡大したまま年代を動かし、同じ地域の変化を比較できます。もう一度押すとピンと旗が戻ります。「再生」で代表年ごとの地図が切り替わり、「停止」で再生前のピン表示に戻ります。</p>' +
       '<h3>重要度の目安</h3><p>★5は世界史の大きな転換点、★4は複数の地域や世代に及ぶ変化、★3は一国や一つの分野の節目、★2は背景を補う話題、★1は地域や個人に焦点を当てた記事です。史料の信頼性・人命の重みやゲームの難易度を表すものではありません。</p>' +
       '<h3>比べる・ふり返る</h3><p>「同時代と比較」で別の国の出来事を並べて読めます。しおりはこのブラウザに保存されます。「クイズ」では今の年代から5問出題します。</p>' +
       '<h3>収録範囲と資料</h3><p>紀元前3500年〜2025年の代表的な出来事を選んで収録しています。年は開始年や代表年を、地点は関連地の一例を示します。「版図」を開くと、代表年の主要な勢力と資料を確認できます。色は支配・影響が及んだおおよその範囲で、個々の出来事と年が異なる場合があります。国名や国ごとの記事検索は現代の位置を基準にしています。</p>' +
