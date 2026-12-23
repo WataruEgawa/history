@@ -36,6 +36,7 @@ export function rangedRun(stage, emit = () => {}, project) {
     reticle,
     skill: 1,
     dash: 1,
+    draw: 0,
   };
   const state = {
     view,
@@ -51,6 +52,10 @@ export function rangedRun(stage, emit = () => {}, project) {
     wound: 0,
     focus: null,
     aim: 0,
+    head: false,
+    draw: 0,
+    loading: 0,
+    shots: 0,
     travel: 0,
     escort: null,
   };
@@ -71,6 +76,7 @@ export function rangedRun(stage, emit = () => {}, project) {
     view.notice = line;
     memo = seconds;
   };
+  let mark = null;
   const announce = () => {
     if (phase === 0) message('創作　' + stage.objective, 3.3);
     if (phase === 1) message('史実　' + stage.moment, 3.1);
@@ -84,7 +90,7 @@ export function rangedRun(stage, emit = () => {}, project) {
     const boss = n === goal - 1,
       seal = lead === 'beacon';
     const swift = lead === 'storm' || (!boss && !seal && n % 3 === 2);
-    const hp = boss ? (scoped ? 19 : 27) : seal ? (scoped ? 6 : 9) : scoped ? (swift ? 1 : 2) : swift ? 2 : 3;
+    const hp = boss ? (scoped ? 19 : 27) : seal ? (scoped ? 6 : 8) : scoped ? 3 : swift ? 2 : 4;
     const lane = (((seed + n * 3) % 5) - 2) * 0.135;
     const side = j % 2 ? -1 : 1;
     const x = boss ? 0.5 : seal ? 0.5 + (j - 1) * 0.25 : lead === 'flank' ? 0.5 + side * 0.32 : 0.5 + lane;
@@ -192,24 +198,30 @@ export function rangedRun(stage, emit = () => {}, project) {
   function aim(dt, input) {
     const x = input.x || 0,
       z = input.z || 0;
+    const steady = state.draw > 0 ? 0.62 : 1;
     if (hypot(x, z) > 0.12) {
       offStick = 0;
-      reticle[0] = clamp(reticle[0] + x * dt * 0.87, 0.025, 0.975);
-      reticle[1] = clamp(reticle[1] + z * dt * 0.77, 0.12, 0.79);
+      // Slow down over a soldier so a thumb can settle on the mark.
+      const k = steady * (state.focus ? 0.6 : 1);
+      reticle[0] = clamp(reticle[0] + x * dt * 0.98 * k, 0.025, 0.975);
+      reticle[1] = clamp(reticle[1] + z * dt * 0.86 * k, 0.12, 0.79);
+    } else if (input.aiming && input.relative) {
+      // A finger drags the sight without having to cover the target.
+      if (input.dx || input.dy) offStick = 0;
+      else offStick += dt;
+      reticle[0] = clamp(reticle[0] + (input.dx || 0) * 1.25 * steady, 0.025, 0.975);
+      reticle[1] = clamp(reticle[1] + (input.dy || 0) * 1.25 * steady, 0.12, 0.79);
     } else if (input.aiming) {
       offStick = 0;
       reticle[0] = clamp(input.pointerX ?? 0.5);
       reticle[1] = clamp(input.pointerY ?? 0.5);
     } else offStick += dt;
-    // Once the player releases the stick, track the most urgent mark.
-    // Manual aim gives the precision bonus and is never overridden.
     let nearest = null,
       best = Infinity;
-    const assist = offStick > 0.34;
     const focused = state.concentration > 0;
     for (const f of targets) {
       if (f.alive < 0.25) continue;
-      const score = assist ? -f.cycle - 0.19 * (f === state.focus) : distanceTo(f) / (f.boss ? 1.85 : 1);
+      const score = distanceTo(f) / (f.boss ? 1.85 : 1);
       if (score < best) {
         best = score;
         nearest = f;
@@ -217,17 +229,27 @@ export function rangedRun(stage, emit = () => {}, project) {
     }
     state.focus = null;
     state.aim = 0;
+    state.head = false;
     if (!nearest) return;
-    if (assist) {
-      const k = 1 - exp(-dt * (focused ? 18 : 10));
+    const radius = (scoped ? 0.103 : 0.125) * (nearest.boss ? 1.68 : 1) * (focused ? 1.4 : 1);
+    // Aiming is the player's job. Once the sight rests on a soldier it only
+    // keeps pace with that soldier's steps; it never picks a target.
+    if (!offStick) mark = distanceTo(nearest) < radius * 1.1 ? nearest : null;
+    if (offStick > 0.1 && mark === nearest) {
+      const k = 1 - exp(-dt * (focused ? 7 : 3.2));
       reticle[0] = mix(reticle[0], nearest.x, k);
-      reticle[1] = mix(reticle[1], nearest.y, k);
+      reticle[1] = mix(reticle[1], nearest.y, k * 0.6);
     }
-    const radius = (scoped ? 0.103 : 0.135) * (nearest.boss ? 1.68 : 1) * (focused ? 1.54 : 1);
     const d = distanceTo(nearest);
-    if (d < radius || (assist && focused)) {
+    const span = nearest.span || 0.2;
+    const over = nearest.y - reticle[1];
+    state.head =
+      Math.abs(reticle[0] - nearest.x) * state.aspect < span * 0.17 &&
+      over > span * 0.16 &&
+      over < span * 0.52;
+    if (d < radius || state.head) {
       state.focus = nearest;
-      state.aim = assist ? 0.48 : clamp(1 - d / radius);
+      state.aim = state.head ? 1 : clamp(1 - d / radius);
     }
   }
   function strike(f, damage, critical) {
@@ -254,7 +276,14 @@ export function rangedRun(stage, emit = () => {}, project) {
       f.age = 0;
       f.dive = f.warn = 0;
       view.health = min(1, view.health + 0.13);
-      message('隊長の守り　' + (scoped ? '集中' : '一斉射') + 'か手動で中央に合わせる', Infinity);
+      message(
+        '隊長の守り　' +
+          (scoped ? '集中' : '一斉射') +
+          'か、十分に' +
+          (scoped ? '構えて' : '引いて') +
+          '急所を狙う',
+        Infinity,
+      );
     }
     if (f.hp > 0) return;
     combo = comboTime > 0 ? combo + 1 : 1;
@@ -269,20 +298,24 @@ export function rangedRun(stage, emit = () => {}, project) {
     view.progress++;
     if (f === state.focus) state.focus = null;
   }
-  function attack() {
+  function loose() {
     const selected = state.focus;
     const focused = state.concentration > 0;
-    const crit = state.aim > 0.71;
+    const full = state.draw > 0.96;
+    const crit = full && state.aim > 0.71;
     state.kick = 1;
-    cooldown = (scoped ? 0.52 : 0.34) * (focused ? 0.64 : 1);
+    state.shots++;
+    cooldown = (scoped ? 1.02 : 0.2) * (focused ? 0.6 : 1);
+    view.sound = scoped ? 'gunshot' : 'bowshot';
     if (!selected) {
       emit('miss', ...reticle);
       return;
     }
-    strike(selected, 1 + Number(crit) + Number(scoped && focused), crit);
+    const power = scoped ? 3 + Number(focused) : full ? 2 : 1;
+    strike(selected, power + (crit ? 2 : 0), crit);
     if (!scoped && focused) {
-      // The bow fans out to nearby marks. Iterate backwards because
-      // a defeated soldier immediately leaves the active list.
+      // Allied archers loose at the neighbouring ranks. Iterate backwards
+      // because a defeated soldier immediately leaves the active list.
       let extras = 2;
       for (let i = targets.length - 1; i >= 0 && extras; i--) {
         const f = targets[i];
@@ -292,6 +325,27 @@ export function rangedRun(stage, emit = () => {}, project) {
         }
       }
     }
+  }
+  // Hold to draw the bow or shoulder the rifle, release to shoot. Letting go
+  // too early lowers the weapon without wasting the shot.
+  function handle(dt, held) {
+    const wasLoading = state.loading > 0;
+    state.loading = cooldown;
+    if (scoped && wasLoading && !cooldown) view.sound ||= 'reload';
+    if (!dt) {
+      state.draw = 0;
+      return;
+    }
+    if (held && !cooldown) {
+      if (!state.draw && !view.sound && !scoped) view.sound = 'draw';
+      const time = (scoped ? 0.42 : 0.6) * (state.concentration > 0 ? 0.6 : 1);
+      state.draw = min(1, state.draw + dt / time);
+      if (state.draw === 1 && !state.shots && !memo) message('ボタンを離すと放つ', 1.6);
+    } else if (!held && state.draw) {
+      if (state.draw > 0.4) loose();
+      state.draw = 0;
+    }
+    view.draw = state.draw;
   }
   function update(dt, input = {}) {
     if (view.result) return view;
@@ -342,7 +396,7 @@ export function rangedRun(stage, emit = () => {}, project) {
     }
     aim(dt, input);
     if (view.health <= 0) view.result = 'lost';
-    else if (input.attack && !cooldown) attack();
+    else handle(dt, !!input.attack);
     if (view.progress === goal) view.result = 'clear';
     else if (view.progress === limit && !view.result) {
       phase++;

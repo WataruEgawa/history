@@ -1,23 +1,24 @@
 import { signals } from './naval-effects.js';
 import { coast } from './naval-coast.js';
-import { voyage, lane } from './naval-voyage.js';
+import { voyage, lane, armament } from './naval-voyage.js';
 import { sea } from './naval-sea.js';
 import { vessels } from './naval-vessels.js';
 
 export function controls(stage) {
+  const arms = armament(stage);
   const job = {
-    gates: '青い光の門をくぐろう。',
-    rescue: '金色の救難灯に近づこう。大波で近くの灯を引き寄せられる。',
-    ward: '紫の渦を光弾で消そう。',
-    pursuit: '赤紫の光を追い、影の船を退けよう。',
+    gates: '旗の立つ水路を通る。',
+    rescue: '漂流者に近づいて救助する。',
+    ward: arms.mines ? '浮遊機雷を撃って処理する。' : '流れてくる火船を沈める。',
+    pursuit: '敵船を狙って退ける。',
   }[stage.mission];
   return {
-    attack: '光弾',
-    skill: '大波',
-    dash: '加速',
+    attack: arms.attack,
+    skill: arms.skill,
+    dash: arms.dash,
     guide:
       job +
-      ' 自動で前進。左右で操船、上下で速度を調整。光弾は長押しで連射。加速で赤い波紋を抜け、大波で周囲を浄化する。',
+      `左右で操船、上下で速度を調整。${arms.attack}は長押しで射程を伸ばし、照準の輪が敵に重なって金色になったら離す。白い輪は敵の着弾点。${arms.dash}でかわし、${arms.skill}で周囲をまとめて攻撃。`,
   };
 }
 
@@ -29,8 +30,8 @@ export function create({ T, scene, camera, stage, quality, reducedMotion = false
   const shore = coast(T, scene, stage, light, ocean.tile);
   const effects = signals(T, scene, camera, stage, light, reducedMotion);
   const screen = new T.Vector3();
-  function project(target) {
-    screen.set(target.x, target.type === 'vortex' ? 1.1 : 2.36, -target.s).project(camera);
+  function project({ x, s }) {
+    screen.set(x, 0.8, -s).project(camera);
     screen.x = screen.x * 0.5 + 0.5;
     screen.y = 0.5 - screen.y * 0.5;
     return screen;
@@ -56,22 +57,20 @@ export function create({ T, scene, camera, stage, quality, reducedMotion = false
   follow();
   return {
     update(dt, input = {}) {
-      step(dt, input, (o) => {
-        const point = project(o);
-        return Math.hypot((input.pointerX ?? 0.5) - point.x, (input.pointerY ?? 0.5) - point.y);
-      });
+      step(dt, input);
       follow();
       const surface = ocean.update(v);
       fleet(v, surface, reducedMotion);
       shore(v);
       effects(v, surface);
       let reticle = null;
-      if (v.target?.hp) {
-        const p = project(v.target);
+      if (v.sight) {
+        const p = project(v.sight);
         if (p.x > 0.035 && p.x < 0.965 && p.y > 0.12 && p.y < 0.89 && p.z < 1) reticle = [p.x, p.y];
       }
+      const draw = v.sight?.ready ? 1 : 0.45;
       const { health, score, progress, goal, result, notice, sound, skill, dash } = v;
-      return { health, score, progress, goal, result, notice, reticle, sound, skill, dash };
+      return { health, score, progress, goal, result, notice, reticle, draw, sound, skill, dash };
     },
   };
 }

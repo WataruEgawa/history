@@ -28,7 +28,7 @@ function material(T, tile, uniforms, foe) {
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.flowTime = uniforms.time;
     shader.uniforms.fabric = { value: tile };
-    shader.uniforms.mark = { value: new T.Color(foe ? 0xdda0f5 : 0xffcc66) };
+    shader.uniforms.mark = { value: new T.Color(foe ? 0x3a2320 : 0xffcc66) };
     shader.vertexShader =
       `
       attribute vec4 weave;
@@ -184,10 +184,10 @@ export function sculpt(T) {
 
 function ship(T, kind, foe, light) {
   const { sheet, box, beam, build } = sculpt(T);
-  const [hull, flag, sail] = foe ? [0x261c2a, 0x7a2143, 0x391830] : palette[kind];
+  const [hull, flag, sail] = foe ? [0x2b211d, 0x8c241d, 0x9c8a6a] : palette[kind];
   const bronze = foe ? 0xb48872 : 0xe2b25c;
-  const deck = foe ? 0x493137 : 0xb37b4b;
-  const lantern = foe ? 0xff2c93 : 0xffbc54;
+  const deck = foe ? 0x6d4d35 : 0xb37b4b;
+  const lantern = foe ? 0xd98b3c : 0xffbc54;
   const dark = 0x231c20,
     rope = 0x473025,
     tar = 0x111a23;
@@ -355,7 +355,7 @@ function ship(T, kind, foe, light) {
   }
   if (steam) {
     const liner = kind === 'liner';
-    const ivory = foe ? 0x442434 : 0xd1c7ad;
+    const ivory = foe ? 0x8f8069 : 0xd1c7ad;
     for (const [y, z, w, h, d] of [
       [1.187, -0.64, 1.97, 0.47, 3.63],
       [1.653, -1.2, 1.64, 0.492, 1.66],

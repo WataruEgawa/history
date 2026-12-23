@@ -20,7 +20,45 @@ const recharge = 8,
   recover = 2.7;
 const life = { spray: 0.82, flare: 0.7, crest: 1.21, impact: 0.92, light: 1.04, boost: 0.71 };
 
+// Weapons of the period decide the rate of fire, the sound and the labels.
+export function armament({ year }) {
+  if (year < 1500)
+    return {
+      kind: 'arrow',
+      attack: '弓射',
+      skill: '一斉射',
+      dash: '全力で漕ぐ',
+      reload: 0.3,
+      power: 2,
+      blast: 5.4,
+      speed: 50,
+    };
+  if (year < 1860)
+    return {
+      kind: 'ball',
+      attack: '砲撃',
+      skill: '全砲斉射',
+      dash: '増速',
+      reload: 0.55,
+      power: 3,
+      blast: 5.6,
+      speed: 62,
+    };
+  return {
+    kind: 'shell',
+    mines: true,
+    attack: '砲撃',
+    skill: '全砲斉射',
+    dash: '増速',
+    reload: 0.5,
+    power: 3,
+    blast: 5.8,
+    speed: 78,
+  };
+}
+
 export function voyage(stage) {
+  const arms = armament(stage);
   const { mission, goal } = stage;
   const hunt = mission === 'pursuit',
     ward = mission === 'ward',
@@ -52,7 +90,7 @@ export function voyage(stage) {
     curses: [],
     notice: '',
     sound: null,
-    target: null,
+    sight: null,
   };
   let lastDash = false,
     lastSkill = false,
@@ -210,7 +248,7 @@ export function voyage(stage) {
         else if (o.type === 'lamp' && d < 22 && o.hp && !v.result) collect(o);
       }
       v.sound = 'burst';
-      announce('蒼海の波紋　周囲を浄化', 1.1);
+      announce(arms.skill, 1.1);
     }
     const steer = clamp((input.x || 0) + (input.dx || 0) * 18, -1, 1);
     const thrust = clamp(input.z || 0, -1, 1);
@@ -253,7 +291,7 @@ export function voyage(stage) {
         else if (ds < -5) {
           v.streak = 0;
           o.hp = 0;
-          announce('次の光を追おう', 1.1);
+          announce(race ? '次の水路の旗へ' : '次の漂流者へ', 1.1);
         }
       } else if (o.type === 'reef') {
         if (hypot(ds, dx) < o.radius + 1) {
@@ -262,61 +300,80 @@ export function voyage(stage) {
         }
       } else if (abs(dx) < 3.6 && abs(ds) < 3.1) {
         if (v.boost || v.shield) damage(o, 6);
-        else hurt(0.13, '潮流を抜けろ　加速で回避');
+        else hurt(0.13, arms.dash + 'で抜けろ');
       }
     }
     for (const h of v.curses) {
       h.age += dt / 1.41;
       if (h.age >= 1) {
         effect('spray', h.tx, h.ts, 2.35);
-        if (hypot(v.x - h.tx, v.s - h.ts) < 4.2) hurt(0.147, '赤い波紋から離れよう');
+        if (hypot(v.x - h.tx, v.s - h.ts) < 4.2) hurt(0.147, '着弾　水柱の輪から離れよう');
       }
     }
     v.curses = v.curses.filter((c) => c.age < 1);
     v.things = v.things.filter((o) => o.hp > 0 && o.s > v.s - 24);
     populate();
   }
-  function pulse(dt, input, aim) {
-    let best = Infinity;
-    v.target = null;
-    for (const o of v.things) {
-      if (o.type !== 'shade' && o.type !== 'vortex') continue;
-      const ds = o.s - v.s;
-      if (ds < -1.8 || ds > 52) continue;
-      let rank = ds + 0.41 * abs(o.x - v.x) + (ward && o.type !== 'vortex' ? 12 : 0);
-      if (input.aiming && aim) rank += min(1, aim(o)) * 29;
-      if (rank < best) {
-        best = rank;
-        v.target = o;
-      }
-    }
+  // Hold to reach further out, release to fire. The range runs to its limit
+  // and back, so a salvo is a matter of judging distance and lead, while the
+  // helm lays the guns left and right.
+  const near = 11,
+    far = 56;
+  let range = near,
+    sweep = 1,
+    shots = 0;
+  function gunnery(dt, input) {
     delay = max(0, delay - dt);
-    if (input.attack && !delay && !v.result) {
+    if (input.attack && !delay) {
+      if (!v.sight) {
+        range = near;
+        sweep = 1;
+        if (arms.kind === 'arrow' && !v.sound) v.sound = 'draw';
+        if (!shots) announce('長押しで射程を伸ばし、輪が金色のとき離す', 2.4);
+      }
+      range += sweep * dt * 40;
+      if (range > far || range < near) sweep = range > far ? -1 : 1;
+      range = clamp(range, near, far);
+      const s = v.s + range;
+      let x = v.x + (lane(stage, s).x - lane(stage, v.s).x) * 0.8 + v.vx * 0.3;
+      let best = 10,
+        ready = false;
+      for (const o of v.things) {
+        if (o.type !== 'shade' && o.type !== 'vortex') continue;
+        const reach = arms.blast + (o.elite ? 1.5 : 0);
+        const off = abs(o.s - s) * 1.1 + abs(o.x - x) * 0.55;
+        if (abs(o.s - s) < reach && abs(o.x - x) < 12 && off < best) {
+          best = off;
+          x += clamp(o.x - x, -9, 9);
+          ready = abs(o.x - x) < reach * 0.8;
+        }
+      }
+      v.sight = { x, s, ready, r: arms.blast };
+    } else if (v.sight) {
+      const { x, s } = v.sight;
+      const duration = 0.3 + (s - v.s) / (arms.speed * 1.5);
+      v.pulses.push({ x, s, fromX: v.x, fromS: v.s + 2.4, age: 0, duration });
+      v.sight = null;
       v.glint = 0.13;
-      delay = 0.295;
-      v.pulses.push({ x: v.x, s: v.s + 2.4, target: v.target, age: 0 });
+      delay = arms.reload;
+      shots++;
+      if (!v.sound) v.sound = arms.kind === 'arrow' ? 'arrows' : 'cannon';
     }
     for (const p of v.pulses) {
       p.age += dt;
-      const o = p.target;
-      if (o && !o.hp) {
-        p.age = 2;
-        continue;
+      if (p.age < p.duration) continue;
+      let struck = false;
+      for (const o of v.things) {
+        if (o.type !== 'shade' && o.type !== 'vortex') continue;
+        if (hypot(o.x - p.x, o.s - p.s) > arms.blast + (o.elite ? 1.5 : 0)) continue;
+        struck = true;
+        damage(o, arms.power);
       }
-      const dx = o ? o.x - p.x : 0,
-        ds = o ? o.s - p.s : 1;
-      const d = hypot(dx, ds);
-      if (o && d <= dt * 65 + 1.34) {
-        damage(o, 1);
-        p.age = 2;
-      } else {
-        p.x += (dx / max(0.01, d)) * 65 * dt;
-        p.s += (ds / max(0.01, d)) * 65 * dt;
-      }
+      if (!struck) effect('spray', p.x, p.s, arms.blast * 0.6);
     }
-    v.pulses = v.pulses.filter((p) => p.age < 1);
+    v.pulses = v.pulses.filter((p) => p.age < p.duration);
   }
-  function step(dt, input = {}, aim) {
+  function step(dt, input = {}) {
     if (v.result) return v;
     v.sound = null;
     v.time += dt;
@@ -326,7 +383,7 @@ export function voyage(stage) {
     v.flashes = v.flashes.filter((f) => (f.age += dt) < f.duration);
     helm(dt, input);
     opponents(dt);
-    pulse(dt, input, aim);
+    gunnery(dt, input);
     return v;
   }
   return { v, step };

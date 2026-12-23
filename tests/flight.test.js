@@ -22,7 +22,7 @@ test('flight records provide a sourced event and a complete reading path', () =>
       assert.ok(stage[key].length >= 50, stage.id + ' ' + key);
     assert.ok(stage.event.startsWith('史実') && stage.objective.length < 24);
     for (const [key, text] of Object.entries(controls(stage))) {
-      if (key !== 'guide') assert.ok(text.length >= 2 && text.length <= 3);
+      if (key !== 'guide') assert.ok(text.length >= 2 && text.length <= 4);
     }
   }
 });
@@ -40,14 +40,14 @@ test('every flight can be cleared by steering and timing abilities, including on
     for (let j = 0; j < 65 / dt; j++) {
       const t = j * dt;
       state = game.update(dt, {
-        attack: true,
+        attack: j % 60 < 42,
         x: Math.sin(t * 2.5),
         z: Math.cos(t * 1.4),
         dash: j % Math.round(3.15 / dt) === 0,
         skill: j % Math.round(7.5 / dt) === 0,
-        aiming: i % 4 === 0,
-        pointerX: 0.64,
-        pointerY: 0.4,
+        aiming: true,
+        pointerX: state?.lead?.[0],
+        pointerY: state?.lead?.[1],
       });
       if (state.notice === stage.event) history = true;
       if (state.notice.includes('隊長機')) signature = true;

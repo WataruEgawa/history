@@ -5,6 +5,23 @@ import chapters from '../data/ranged.js';
 import { controls, create } from '../assets/game/ranged.js';
 import { rangedRun } from '../assets/game/ranged-play.js';
 
+// Aim with the pointer, draw fully, then release, as a player would.
+function shooter(run, { aim = true, skill = true } = {}) {
+  let held = false;
+  return () => {
+    const target =
+      run.targets.find((f) => f.ward && f.alive > 0.3) ||
+      run.targets.filter((f) => f.alive > 0.3).sort((a, b) => b.cycle - a.cycle)[0];
+    held = !!target && run.draw < 1;
+    return {
+      attack: held,
+      skill: skill && run.view.skill === 1,
+      dash: run.targets.some((f) => f.dive > 0.03),
+      ...(aim && target ? { aiming: true, pointerX: target.x, pointerY: target.y } : {}),
+    };
+  };
+}
+
 test('ranged chapters distinguish the historical turning point and fictional task', () => {
   assert.equal(chapters.filter((x) => x.mode === 'bow').length, 12);
   assert.equal(chapters.filter((x) => x.mode === 'scope').length, 6);
@@ -21,11 +38,14 @@ test('ranged chapters distinguish the historical turning point and fictional tas
     const help = controls(chapter);
     assert.ok(help.guide.includes(help.skill));
     assert.ok(help.guide.length < 100);
-    assert.doesNotMatch([chapter.prologue, chapter.objective, help.guide].join(' '), /幻鳥|光弓|光核|光印|結界|翼ある影/);
+    assert.doesNotMatch(
+      [chapter.prologue, chapter.objective, help.guide].join(' '),
+      /幻鳥|光弓|光核|光印|結界|翼ある影/,
+    );
   }
 });
 
-test('all courses can be cleared on a phone and desktop with held fire and timed skills', () => {
+test('all courses can be cleared on a phone and desktop by aiming, drawing and releasing', () => {
   for (const stage of chapters) {
     for (const [aspect, hz] of [
       [0.46, 30],
@@ -34,6 +54,7 @@ test('all courses can be cleared on a phone and desktop with held fire and timed
       const game = rangedRun(stage);
       game.aspect = aspect;
       const view = game.view;
+      const pilot = shooter(game);
       const events = new Set();
       let boss = false,
         ward = false;
@@ -41,8 +62,7 @@ test('all courses can be cleared on a phone and desktop with held fire and timed
         const target = game.targets.find((f) => f.boss);
         boss ||= !!target;
         ward ||= !!target?.ward;
-        const fire = { attack: true, skill: view.skill === 1, dash: game.targets.some((f) => f.dive > 0.03) };
-        game.update(1 / hz, fire);
+        game.update(1 / hz, pilot());
         if (view.notice) events.add(view.notice);
         if (!view.reticle.every((x) => x >= 0 && x <= 1) || game.targets.length > 6) assert.fail(stage.id);
       }
@@ -64,17 +84,12 @@ test('idling cannot win and the captain’s guard can be broken by deliberate pr
     for (let i = 0; i < 600; i++) idle.update(0.05);
     assert.equal(idle.view.result, 'lost');
     const run = rangedRun(stage);
+    const pilot = shooter(run, { skill: false });
     let barrier = false;
     for (let i = 0; i < 1800 && !run.view.result; i++) {
       const target = run.targets[0];
       if (target?.ward) barrier = true;
-      run.update(0.05, {
-        attack: true,
-        aiming: !!target,
-        pointerX: target?.x,
-        pointerY: target?.y,
-        dash: run.targets.some((f) => f.dive > 0.1),
-      });
+      run.update(0.05, pilot());
     }
     assert.equal(run.view.result, 'clear', stage.id);
     assert.ok(barrier);
@@ -82,22 +97,36 @@ test('idling cannot win and the captain’s guard can be broken by deliberate pr
   }
 });
 
-test('fire assist alone cannot clear a captain’s guard and the on-screen hint describes both solutions', () => {
+test('the sight never picks a target and nothing is shot until the trigger is released', () => {
+  for (const stage of [chapters[0], chapters.at(-1)]) {
+    const run = rangedRun(stage);
+    for (let i = 0; i < 300 && !run.view.result; i++)
+      run.update(1 / 30, { attack: true, dash: i % 60 === 0 });
+    assert.equal(run.shots, 0);
+    assert.equal(run.view.progress, 0);
+    assert.ok(Math.hypot(run.view.reticle[0] - 0.5, run.view.reticle[1] - 0.45) < 0.12);
+    assert.equal(run.draw, 1);
+    run.update(1 / 30, {});
+    assert.equal(run.shots, 1);
+    assert.equal(run.draw, 0);
+    // A hasty tap lowers the weapon and keeps the shot.
+    for (let i = 0; i < 60; i++) run.update(1 / 30, {});
+    run.update(1 / 30, { attack: true });
+    run.update(1 / 30, {});
+    assert.equal(run.shots, 1);
+  }
+});
+
+test('the captain’s guard hint names the skill and the deliberate shot', () => {
   for (const stage of chapters) {
     const run = rangedRun(stage);
-    for (let i = 0; i < 2700 && !run.view.result; i++)
-      run.update(1 / 30, { attack: true, dash: run.targets.some((f) => f.dive > 0.12) });
-    assert.equal(run.view.result, null);
-    assert.ok(run.targets.some((f) => f.ward));
-    assert.ok(run.view.notice.includes(controls(stage).skill));
-    assert.ok(run.view.notice.includes('手動'));
-    for (let i = 0; i < 500 && !run.view.result; i++)
-      run.update(1 / 30, {
-        attack: true,
-        skill: run.view.skill === 1,
-        dash: run.targets.some((f) => f.dive > 0.12),
-      });
-    assert.equal(run.view.result, 'clear', stage.id);
+    const pilot = shooter(run, { skill: false });
+    let hint = '';
+    for (let i = 0; i < 2700 && !run.view.result && !hint; i++) {
+      run.update(1 / 30, pilot());
+      if (run.targets.some((f) => f.ward)) hint = run.view.notice;
+    }
+    assert.ok(hint.includes(controls(stage).skill) && hint.includes('急所'), stage.id);
   }
 });
 
@@ -128,7 +157,7 @@ test('the scene and the marching ranks remain finite through portrait rotation a
     for (let i = 0; i < 110; i++) {
       camera.aspect = i < 50 ? 0.5 : 2.1;
       camera.updateProjectionMatrix();
-      game.update(0.05, { attack: true, skill: i === 50, dash: i === 49 });
+      game.update(0.05, { attack: i % 16 < 13, skill: i === 50, dash: i === 49 });
     }
     scene.updateMatrixWorld();
     const rank = scene.getObjectByName('Warriors · ranged · ' + chapters[index].id);
@@ -159,13 +188,10 @@ test('each chapter fields soldiers and a captain, with a separate friendly messe
   for (const stage of chapters) {
     const game = rangedRun(stage);
     const roles = new Set();
+    const pilot = shooter(game);
     let messenger = false;
     for (let i = 0; i < 1800 && !game.view.result; i++) {
-      game.update(0.05, {
-        attack: true,
-        skill: game.view.skill === 1,
-        dash: game.targets.some((f) => f.dive > 0.03),
-      });
+      game.update(0.05, pilot());
       if (game.escort) {
         messenger = true;
         assert.ok(!game.targets.includes(game.escort));

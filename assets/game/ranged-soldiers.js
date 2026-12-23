@@ -115,7 +115,7 @@ function uniform(shape, stage, n) {
 
 // Nonfunctional stage silhouettes. The same lacquer, stitched wrap and brass
 // ornaments appear on the foreground illustration and the troops' props.
-function ornament(shape, modern, trim) {
+function ornament(shape, modern, trim, front = false) {
   const { cord, oval } = shape;
   const name = 'ornament';
   if (modern) {
@@ -130,7 +130,7 @@ function ornament(shape, modern, trim) {
       const curve = [[0,0,0,0.039],[0.014,s*0.21,0,0.034],[-0.026,s*0.434,0,0.034],[-0.143,s*0.696,0,0.027],[-0.196,s*0.842,0,0.02],[-0.162,s*0.935,0,0.009]];
       cord(name, 0x713216, rosewood, curve, 9);
       cord(name, brass, gold, curve.map(([x,y,z,r])=>[x+r*0.95,y,z,r*0.22]), 5);
-      cord(name, 0xf0ddaf, braid, [[-0.16,0,0,0.0038],[-0.162,s*0.931,0,0.0038]], 4);
+      if (!front) cord(name, 0xf0ddaf, braid, [[-0.16,0,0,0.0038],[-0.162,s*0.931,0,0.0038]], 4);
       for (let j = 0; j < 15; j++) {
         const y = 0.024 * j;
         oval(name, j % 4 ? trim : brass, j % 4 ? braid : gold, 0.009, s*y, 0, 0.045, 0.014, 0.044, 8, 3);
@@ -147,11 +147,28 @@ export function soldiers({ T, scene, stage, camera, quality, reducedMotion }) {
   ornament(shape, modern, trim);
   const ranks = shape.build(scene, 'ranged · ' + stage.id, 7);
   const front = sculpt(14);
-  ornament(front, modern, brass);
+  ornament(front, modern, brass, true);
+  if (modern) {
+    // Open sights: a notch above the breech and a blade at the muzzle.
+    for (const s of sides) front.cord('ornament', 0x22262c, lacquer, [[-0.02, 0.108, s * 0.022, 0.011], [-0.02, 0.146, s * 0.022, 0.011]], 5);
+    front.cord('ornament', 0x22262c, lacquer, [[0.94, 0.1, 0, 0.007], [0.94, 0.14, 0, 0.006]], 5);
+  } else {
+    // The string, the arrow and the drawing hand each move on their own bone.
+    for (const s of sides) front.cord('string' + s, 0xf0ddaf, braid, [[0, 0, 0, 0.0042], [0, 1, 0, 0.0042]], 4);
+    front.cord('arrow', 0x8a6238, rosewood, [[0, 0, 0, 0.0095], [1.02, 0, 0, 0.009]], 6);
+    front.cord('arrow', 0xb9bfc4, gold, [[1.01, 0, 0, 0.011], [1.05, 0, 0, 0.026], [1.15, 0, 0, 0.001]], 4);
+    for (let i = 0; i < 3; i++) {
+      const a = (i * 2 * Math.PI) / 3 + 0.5;
+      front.cord('arrow', i ? 0xe9e2d0 : trim, braid, [[0.05, 0.012 * cos(a), 0.012 * sin(a), 0.004], [0.09, 0.042 * cos(a), 0.042 * sin(a), 0.006], [0.23, 0.012 * cos(a), 0.012 * sin(a), 0.003]], 4);
+    }
+    front.cord('pull', 0x273549, quilt, [[-1.5, -1.25, 0.42, 0.24], [-0.62, -0.38, 0.12, 0.15], [-0.34, -0.17, 0.05, 0.105], [-0.12, -0.05, 0.015, 0.068]], 10);
+    front.oval('pull', 0x8f5b41, skin, -0.055, -0.02, 0.01, 0.075, 0.066, 0.055);
+    for (let i = 0; i < 3; i++) front.oval('pull', 0xa56a4c, skin, 0.004, 0.034 - i * 0.034, 0.014, 0.036, 0.017, 0.044);
+  }
   // A stitched sleeve and glove anchor the foreground to the lower edge.
   const palm = modern ? 0.212 : -0.039;
   front.cord('glove', 0x273549, quilt, [
-    [-0.31, -0.43, 0.18, 0.14], [-0.15, -0.242, 0.11, 0.101], [0, -0.105, 0.064, 0.073],
+    [-0.8, -1.35, 0.5, 0.2], [-0.31, -0.43, 0.18, 0.14], [-0.15, -0.242, 0.11, 0.101], [0, -0.105, 0.064, 0.073],
   ], 10);
   front.oval('glove', 0x56362a, leather, 0, -0.064, 0.033, 0.098, 0.119, 0.075);
   for (let i = 0; i < 4; i++)
@@ -234,14 +251,44 @@ export function soldiers({ T, scene, stage, camera, quality, reducedMotion }) {
     ranks.apply();
     const h = 2 * Math.tan(camera.fov * Math.PI / 360);
     const unit = h * min(1, camera.aspect);
-    const recoil = reducedMotion ? 0 : state.kick;
+    const recoil = reducedMotion ? state.kick * 0.3 : state.kick;
+    const ready = state.draw * state.draw * (3 - 2 * state.draw);
+    const [aimX, aimY] = state.view.reticle;
+    const lerp = (a, b) => a + (b - a) * ready;
     const bob = reducedMotion ? 0 : 0.009 * sin(state.time * 3.1);
     const y = h * (-0.376 - focus * 0.041 - recoil * 0.031 + bob);
-    place(hand.rigs[0].ornament, camera.matrixWorld,
-      unit * (modern ? 0.185 : -0.214), y, -1, modern ? 0.52 : -0.14,
-      modern ? 2.19 : 0.44, modern ? 0.248 : 0.295 + recoil * 0.097, unit * (modern ? 0.55 : 0.413));
-    place(hand.rigs[0].glove, hand.rigs[0].ornament, palm, modern ? -0.028 : 0, 0,
-      0, modern ? -1.52 : 0, modern ? 0.31 : 0);
+    const b = hand.rigs[0];
+    const wide = h * camera.aspect;
+    const sightX = (aimX - 0.5) * wide,
+      sightY = (0.5 - aimY) * h;
+    if (modern) {
+      // From the hip to the shoulder. At full aim the notch, the blade and the
+      // mark line up; the barrel climbs with the shot and dips to reload.
+      const size = unit * 0.55,
+        lowered = state.loading > 0.12 ? sin(min(1, state.loading / 0.9) * Math.PI) : 0;
+      place(b.ornament, camera.matrixWorld,
+        lerp(unit * 0.185, sightX * 0.8), lerp(y, sightY * 0.8 - 0.137 * size - recoil * 0.012) - lowered * unit * 0.07, lerp(-1, -0.8),
+        0, lerp(2.19, Math.PI / 2 + 0.012), lerp(0.248, 0) + recoil * 0.1 - lowered * 0.22, size);
+      place(b.glove, b.ornament, palm, -0.028, 0, 0, -1.52, 0.31);
+    } else {
+      const size = unit * lerp(0.413, 0.5);
+      place(b.ornament, camera.matrixWorld,
+        lerp(unit * -0.214, sightX * 0.78 - unit * 0.035), lerp(y, sightY * 0.78 - unit * 0.1), lerp(-1, -0.92),
+        lerp(-0.14, 0), lerp(0.44, 1.27), lerp(0.295, 0.05) + recoil * 0.06, size);
+      place(b.glove, b.ornament, palm, 0, 0);
+      const nocked = !state.loading;
+      const nock = -0.162 - 0.5 * ready + 0.03 * recoil;
+      const tipX = -0.162, tipY = 0.931;
+      for (const s of sides) {
+        // Each half of the string runs from the limb tip to the fingers.
+        const dx = tipX - nock, dy = s * tipY;
+        q.setFromEuler(euler.set(0, 0, Math.atan2(-dx, dy)));
+        local.compose(point.set(nock, 0, 0), q, scale.set(1, Math.hypot(dx, dy), 1));
+        b['string' + s].multiplyMatrices(b.ornament, local);
+      }
+      place(b.arrow, b.ornament, nock, 0.03, 0.045, 0, 0.02, 0, nocked ? 1 : blank);
+      place(b.pull, b.ornament, nock, 0.02, 0.03, 0, 0, 0, nocked ? 1 : blank);
+    }
     hand.count = 1;
     hand.apply();
   }

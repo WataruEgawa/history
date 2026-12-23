@@ -107,14 +107,14 @@ function how(back) {
     back,
   );
 }
-function leave() {
+function leave(list) {
   close();
   match?.dispose();
   match = null;
   sounds.stop();
   sounds.pause(false);
   $('play').hidden = true;
-  location.replace(journal(stages[index]));
+  location.replace(list === true ? './assets/game/atlas.html?battles=1' : journal(stages[index]));
 }
 function logbook(log) {
   return log
@@ -160,7 +160,7 @@ function pause() {
     ${button('helpPlay', 'game', '操作方法')}
     ${button('readLog', 'book', '会話と人物')}
     </div>
-    <div class="exitRow">${button('retry', 'retry', 'やり直す')}${button('back', 'map', '歴史地図へ')}</div>
+    <div class="exitRow">${button('retry', 'retry', 'やり直す')}${button('back', 'map', '歴史地図へ')}${button('battleList', 'book', '戦場一覧へ')}</div>
     </div>`,
       resume,
     );
@@ -188,18 +188,19 @@ function pause() {
     $('helpPlay').onclick = () => how(pause);
     $('retry').onclick = () => confirmExit(true);
     $('back').onclick = () => confirmExit(false);
+    $('battleList').onclick = () => confirmExit(false, true);
   };
-  function confirmExit(retry) {
+  function confirmExit(retry, list = false) {
     popup(
-      retry ? '最初からやり直す？' : '歴史地図に戻る？',
+      retry ? '最初からやり直す？' : list ? '戦場一覧に戻る？' : '歴史地図に戻る？',
       '<p>今の戦闘の進み具合は失われます。</p><div class="exitRow"><button class="return" id="cancelExit">キャンセル</button><button id="confirmExit">' +
-        (retry ? 'やり直す' : '地図に戻る') +
+        (retry ? 'やり直す' : list ? '戦場一覧に戻る' : '地図に戻る') +
         '</button></div>',
       pause,
     );
     $('cancelExit').onclick = dismiss;
     $('cancelExit').focus({ preventScroll: true });
-    $('confirmExit').onclick = retry ? () => start(true) : leave;
+    $('confirmExit').onclick = retry ? () => start(true) : () => leave(list);
   }
   showMenu();
 }
@@ -232,7 +233,8 @@ function finish(game) {
       actions: won ? after + again : again + after,
       more: `<p class="technique">見切り ${game.perfects}　反撃 ${game.counters}　体勢崩し ${game.breaks}　道具 ${game.used}</p>
         <p class="technique">連携 ${game.links}回　空中連携 ${game.aerials}回　副任務「${game.orders.title}」${game.orders.bonus ? '達成 ＋1,200' : '未達成'}</p>
-        ${ending}<h3>史実の記録</h3><p>${chapter(s).aftermath}</p>`,
+        ${ending}<h3>史実の記録</h3><p>${chapter(s).aftermath}</p>
+        <div class="stack"><a class="outline" href="./assets/game/atlas.html?battles=1">戦場一覧へ</a></div>`,
     }),
     () => location.replace(journal(s, 'after')),
   );

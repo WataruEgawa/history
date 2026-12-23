@@ -17,12 +17,12 @@ export default [
     aftermath:
       'ペルシア王は本国へ戻ったが、ギリシャに残った部隊との戦いは翌年も続いた。海戦の日だけを切り取ると、なお長く避難生活を送った人々の時間が見えにくくなる。',
     hero: 'アテネの渡し守',
-    objective: '金色の救難灯を拾え',
+    objective: '漂流する味方の水夫を救助せよ',
     hull: 'galley',
     weather: 'dawn',
     mission: 'rescue',
     goal: 8,
-    pivot: '海峡の向こうで救難灯が一斉に点いた',
+    pivot: '味方の三段櫂船が衝突した。水夫を救え',
     course: [
       [0, 29],
       [6, 24],
@@ -52,12 +52,12 @@ export default [
     aftermath:
       '翌年、アントニウスとクレオパトラは没し、エジプトはローマの支配下に入った。勝者オクタウィアヌスがアウグストゥスの称号を受けるのは紀元前２７年のことだ。',
     hero: 'エジプト船の書記',
-    objective: '青い光の門を通過せよ',
+    objective: '旗の立つ水路を通り抜けよ',
     hull: 'galley',
     weather: 'amber',
     mission: 'gates',
     goal: 7,
-    pivot: '岬の灯が消えた。青い道しるべを追え',
+    pivot: '岬の見張りが風向きの変化を知らせた',
     course: [
       [0, 31],
       [-12, 41],
@@ -87,12 +87,12 @@ export default [
     aftermath:
       '曹操による南方の一挙の制圧は実現せず、各勢力はあらためて地盤を固めた。のちの三国が成立するまでには十年以上の隔たりがある。物語と年表を見比べてみよう。',
     hero: '長江の水先案内人',
-    objective: '影の船団を追い払え',
+    objective: '敵の船団を退けよ',
     hull: 'junk',
     weather: 'cinder',
     mission: 'pursuit',
     goal: 12,
-    pivot: '川面の霧が赤く染まり、影の船団が現れた',
+    pivot: '火の手が上がり、煙の中から曹操軍の船が現れた',
     course: [
       [0, 22],
       [14, 16],
@@ -122,12 +122,12 @@ export default [
     aftermath:
       '合戦は後に『平家物語』で語り継がれた。下関には安徳天皇をしのぶ場所と、海峡を見渡す公園がある。勝者の記録だけでは伝わらない記憶が今も岸辺に残る。',
     hero: '関門海峡の舟子',
-    objective: '金色の救難灯を拾え',
+    objective: '漂流する味方の水夫を救助せよ',
     hull: 'junk',
     weather: 'storm',
     mission: 'rescue',
     goal: 7,
-    pivot: '潮目が変わった。流される灯を拾え',
+    pivot: '潮目が変わった。流される武者を拾え',
     course: [
       [0, 23],
       [-6, 19],
@@ -157,12 +157,12 @@ export default [
     aftermath:
       '英仏の争いはこの後も世代を越えて続いた。現在の地図でスロイスを探すと海岸から離れている。土砂の堆積や干拓を経て、かつての入り江は大きく姿を変えた。',
     hero: 'フランドルの商船乗り',
-    objective: '青い光の門を通過せよ',
+    objective: '旗の立つ水路を通り抜けよ',
     hull: 'cog',
     weather: 'storm',
     mission: 'gates',
     goal: 8,
-    pivot: '浅瀬に霧が立った。水道の灯が頼りだ',
+    pivot: '浅瀬に霧が立った。水路の旗が頼りだ',
     course: [
       [0, 27],
       [8, 22],
@@ -192,12 +192,12 @@ export default [
     aftermath:
       'ポルトガルはインド洋の各地に拠点を広げ、翌年にはゴアを占領した。海に新たな強国が現れても、長い時間をかけて結ばれてきたアジアとアフリカの商人の往来は続いた。',
     hero: 'グジャラートの通訳',
-    objective: '紫の渦を消し航路を守れ',
+    objective: '流れてくる火船を沈めよ',
     hull: 'cog',
     weather: 'noon',
     mission: 'ward',
     goal: 9,
-    pivot: '荷船の前に渦が開いた。青い波で守れ',
+    pivot: '荷船に向かって火船が流れてくる',
     course: [
       [0, 36],
       [-9, 26],
@@ -227,12 +227,12 @@ export default [
     aftermath:
       'オスマン帝国は艦隊を再建し、キプロスの支配を維持した。海戦の勝利がそのまま戦争の目的の実現や、地中海の勢力図の逆転を意味したわけではない。',
     hero: 'イオニアの水夫',
-    objective: '影の船団を追い払え',
+    objective: '敵の船団を退けよ',
     hull: 'galley',
     weather: 'amber',
     mission: 'pursuit',
     goal: 14,
-    pivot: '夕日を背に大きな影が湾口を塞いだ',
+    pivot: '敵の大型ガレーが湾口を塞いだ',
     course: [
       [0, 42],
       [7, 38],
@@ -262,12 +262,12 @@ export default [
     aftermath:
       '北方を回る帰路では嵐などにより多くの船が失われたが、帰国を果たした船も多い。翌年のイングランド側の遠征も失敗した。勝利を描く肖像画にはどんな意図があっただろう。',
     hero: '英仏海峡の伝令船員',
-    objective: '青い光の門を通過せよ',
+    objective: '旗の立つ水路を通り抜けよ',
     hull: 'galleon',
     weather: 'storm',
     mission: 'gates',
     goal: 7,
-    pivot: '北海から風が強まった。灯列を追え',
+    pivot: '北海から風が強まった。水路の旗を追え',
     course: [
       [0, 29],
       [8, 37],
@@ -297,12 +297,12 @@ export default [
     aftermath:
       '海峡での勝利の後も朝鮮半島での戦争は続き、日本軍の撤退は翌年のことだった。李舜臣の記憶は韓国で語り継がれ、海戦を題材とした映画も作られている。',
     hero: '珍島の船頭',
-    objective: '紫の渦を消し航路を守れ',
+    objective: '流れてくる火船を沈めよ',
     hull: 'junk',
     weather: 'dawn',
     mission: 'ward',
     goal: 10,
-    pivot: '潮のうねりに紛れて渦が次々に開く',
+    pivot: '潮流に乗って火船が次々に迫る',
     course: [
       [0, 27],
       [-12, 19],
@@ -332,12 +332,12 @@ export default [
     aftermath:
       '海からの援助を得られなかったコーンウォリスは、米仏軍の包囲を受けて１０月に降伏した。カリブ海方面から移動したフランス艦隊と陸の戦いのつながりが見えてくる。',
     hero: 'バージニアの湾内案内人',
-    objective: '青い光の門を通過せよ',
+    objective: '旗の立つ水路を通り抜けよ',
     hull: 'clipper',
     weather: 'dawn',
     mission: 'gates',
     goal: 8,
-    pivot: '湾内から連絡が入った。新しい灯列へ',
+    pivot: '湾内から連絡が入った。新しい水路へ',
     course: [
       [0, 42],
       [11, 37],
@@ -367,12 +367,12 @@ export default [
     aftermath:
       '海路を支える艦隊を失い、エジプトにいるフランス軍と本国との連絡は困難になった。イギリスとフランスの帝国間の争いが、エジプトで暮らす人々をも巻き込んだ。',
     hero: 'アレクサンドリアの港務員',
-    objective: '金色の救難灯を拾え',
+    objective: '漂流する味方の水夫を救助せよ',
     hull: 'clipper',
     weather: 'cinder',
     mission: 'rescue',
     goal: 9,
-    pivot: '沖の赤い光に照らされて救難灯が見える',
+    pivot: '燃える艦の明かりで漂流者が見える',
     course: [
       [0, 40],
       [-8, 39],
@@ -402,12 +402,12 @@ export default [
     aftermath:
       'この勝利はイギリスの海上での優位を印象づけた。だがヨーロッパ大陸での戦争は終わらず、同じ年の１２月にはナポレオンがアウステルリッツの戦いに勝利した。',
     hero: 'カディスの見習い航海士',
-    objective: '影の船団を追い払え',
+    objective: '敵の船団を退けよ',
     hull: 'clipper',
     weather: 'noon',
     mission: 'pursuit',
     goal: 15,
-    pivot: '沖の黒雲が二つに割れ、影の本隊が現れた',
+    pivot: '煙が晴れ、敵の本隊が現れた',
     course: [
       [0, 42],
       [6, 48],
@@ -437,7 +437,7 @@ export default [
     aftermath:
       '三国の介入はギリシャの独立へ向かう転機の一つになった。ただし、海戦の時点で列強が協議していた自治案と、のちに認められる独立国の姿は同じではなかった。',
     hero: 'ペロポネソスの漁師',
-    objective: '金色の救難灯を拾え',
+    objective: '漂流する味方の水夫を救助せよ',
     hull: 'clipper',
     weather: 'amber',
     mission: 'rescue',
@@ -472,12 +472,12 @@ export default [
     aftermath:
       'この二隻の戦いでは明確な勝敗がつかなかった。モニターは同年末に嵐で沈んだが、後世に船体の一部が引き揚げられ、乗組員の暮らしを探る資料になっている。',
     hero: '河口の連絡艇員',
-    objective: '紫の渦を消し航路を守れ',
+    objective: '浮遊機雷を処理し航路を守れ',
     hull: 'steamer',
     weather: 'storm',
     mission: 'ward',
     goal: 9,
-    pivot: '煙の切れ間で黒い渦が浮き上がった',
+    pivot: '煙の切れ間に浮遊機雷が見えた',
     course: [
       [0, 30],
       [-7, 19],
@@ -507,12 +507,12 @@ export default [
     aftermath:
       '敗れた船の艦長プラットはチリで英雄として記憶されるようになった。同年１０月にはワスカルがチリ側に捕獲された。ひとつの戦いと、その後の海上の形勢を分けて考えよう。',
     hero: '港の救助艇員',
-    objective: '金色の救難灯を拾え',
+    objective: '漂流する味方の水夫を救助せよ',
     hull: 'steamer',
     weather: 'noon',
     mission: 'rescue',
     goal: 7,
-    pivot: '港外から知らせが届いた。灯が流れてくる',
+    pivot: '港外から知らせが届いた。水夫が流されてくる',
     course: [
       [0, 39],
       [7, 35],
@@ -542,12 +542,12 @@ export default [
     aftermath:
       'この後、アメリカの仲介で講和交渉が始まり、９月にポーツマス条約が結ばれた。海戦での勝敗と、戦争継続の負担を抱えた両国の外交を並べてたどってみよう。',
     hero: '対馬の無線連絡船員',
-    objective: '青い光の門を通過せよ',
+    objective: '旗の立つ水路を通り抜けよ',
     hull: 'liner',
     weather: 'storm',
     mission: 'gates',
     goal: 9,
-    pivot: '霧が海面まで下りた。青い灯列を頼れ',
+    pivot: '霧が海面まで下りた。水路の旗を頼れ',
     course: [
       [0, 38],
       [14, 29],
@@ -578,12 +578,12 @@ export default [
     aftermath:
       'イギリス側の損失はドイツ側を上回ったが、北海でのイギリスの優位は続いた。両国が勝利を主張した背景には、何をもって勝敗とするのかという尺度の違いがある。',
     hero: '北海の気象観測員',
-    objective: '影の船団を追い払え',
+    objective: '敵の船団を退けよ',
     hull: 'liner',
     weather: 'moon',
     mission: 'pursuit',
     goal: 16,
-    pivot: '雲が月を覆い、北海に影の列が伸びる',
+    pivot: '雲が月を覆い、北海に敵の艦列が現れた',
     course: [
       [0, 49],
       [-8, 52],
@@ -613,12 +613,12 @@ export default [
     aftermath:
       '日本軍はポートモレスビーへの海路からの上陸を取りやめた。しかしニューギニアをめぐる戦闘はその後も続いた。ひと月後には中部太平洋でミッドウェー海戦が起こる。',
     hero: '珊瑚海の救難船員',
-    objective: '紫の渦を消し航路を守れ',
+    objective: '浮遊機雷を処理し航路を守れ',
     hull: 'liner',
     weather: 'noon',
     mission: 'ward',
     goal: 11,
-    pivot: '海面に黒い渦が広がり、救難航路が途切れた',
+    pivot: '浮遊機雷が流れ込み、救難航路が塞がれた',
     course: [
       [0, 47],
       [4, 39],
