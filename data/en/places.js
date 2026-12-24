@@ -1,33 +1,33 @@
 // English names in the order of data/nations/places.js.
 export default `
-CN Liangzhu;Erlitou;Sanxingdui;Yinxu;Haojing;Luoyang;Kuiqiu;Qufu;Xianyang;Linzi;Miluo;Dujiangyan;Ordos;Mount Li;Suzhou (Anhui);Chang'an;Datong;Kaifeng;Dunhuang;Hohhot;Kucha;Ye;Xuchang;Chengdu;Nanjing;Shaoxing;Jiujiang;Longmen;Zibo;Yangzhou;Turpan;Lhasa;Beijing;Heze;Puyang;Hangzhou;Chifeng;Yinchuan;Harbin;Yanshan;Quanzhou;Dadu;Jingdezhen;Fuyang;Huailai;Xiuwen;Ningbo;Xinbin;Fengxin;Shenyang;Kunming;Dolon Nor;Xining;Kashgar;Guangzhou;Xiangyang;Humen;Guiping;Shanghai;Yan'an;Wuhan;Ji'an;Dunhua
+CN Liangzhu;Erlitou;Sanxingdui;Yinxu;Haojing;Luoyang;Kuiqiu;Qufu;Xianyang;Linzi;Miluo;Dujiangyan;Ordos;Mount Li;Suzhou (Anhui);Chang'an;Datong;Kaifeng;Dunhuang;Hohhot;Kucha;Ye;Xuchang;Chengdu;Nanjing;Shaoxing;Jiujiang;Longmen;Zibo;Yangzhou;Turpan;Lhasa;Beijing;Heze;Puyang;Hangzhou;Chifeng;Yinchuan;Harbin;Yanshan;Quanzhou;Dadu;Jingdezhen;Fuyang;Huailai;Xiuwen;Ningbo;Xinbin;Fengxin;Shenyang;Kunming;Dolon Nor;Xining;Kashgar;Guangzhou;Xiangyang;Humen;Guiping;Shanghai;Yan'an;Wuhan;Ji'an;Dunhua;Taosi;Zhengzhou;Qishan;Xinzheng;Ju;Xiuwu;Zhao County;Shangjing (Liao);Shangjing (Jin);Caizhou;Lop Nor;Sanggyeong
 TW Tainan;Taipei
 HK Hong Kong
 VN Rinan;Oc Eo;Hanoi;Hai Phong
 KG Talas
 RU Tyr;Nerchinsk;Kyakhta;Moscow;Kaluga;Tobolsk;Orenburg;St Petersburg;Tula;Vladivostok;Volgograd;Konigsberg
 KZ Astana;Almaty;Baikonur
-JP Tokamachi;Fukuoka;Nara Basin;Sakurai;Osaka;Sakai;Asuka;Ikaruga;Nara;Dazaifu;Oshu;Kochi;Kyoto;Kamakura;Shizuoka;Tanegashima;Omihachiman;Nagasaki;Oyamazaki;Tokyo;Hirosaki;Matsusaka;Yokohama
-KR Buyeo;Gongju;Gyeongju;Ganghwa;Seoul;Jeonju;Gwangju
+JP Tokamachi;Fukuoka;Nara Basin;Sakurai;Osaka;Sakai;Asuka;Ikaruga;Nara;Dazaifu;Oshu;Kochi;Kyoto;Kamakura;Shizuoka;Tanegashima;Omihachiman;Nagasaki;Oyamazaki;Tokyo;Hirosaki;Matsusaka;Yokohama;Seikan Tunnel
+KR Buyeo;Gongju;Gyeongju;Ganghwa;Seoul;Jeonju;Gwangju;Ganghwa Island;Jeju Island;Gunwi
 KP Pyongyang;Kaesong
-MN Kharkhorin
+MN Kharkhorin;Noin-Ula
 UZ Samarkand;Moynaq
 AF Kabul
-PK Mohenjo-daro;Lahore;Peshawar
-IN Bodh Gaya;Patna;Nalanda;Bhinmal;Chennai;Delhi;Varanasi;Agra;Surat;Raigad;Kolkata;Mumbai;Amritsar
-ID Palembang;Mojokerto;Jakarta;Bandung
+PK Mohenjo-daro;Lahore;Peshawar;Harappa;Shalatura
+IN Bodh Gaya;Patna;Nalanda;Bhinmal;Chennai;Delhi;Varanasi;Agra;Surat;Raigad;Kolkata;Mumbai;Amritsar;Lothal;Hastinapur;Amritsar;Ayodhya;Kannauj;Konark;Hampi
+ID Palembang;Mojokerto;Jakarta;Bandung;Trowulan
 KH Siem Reap;Phnom Penh
 MY Malacca
 TH Bangkok
 PH Manila
 MM Yangon
-IQ Ur;Baghdad;Nineveh;Basra;Ctesiphon;Babylon
+IQ Ur;Baghdad;Nineveh;Basra;Ctesiphon;Babylon;Girsu;Larsa;Nimrud;Dur-Sharrukin;Karbala;Hatra
 IL Jerusalem;Nazareth
 PS Gaza
 SA Medina;Riyadh
 CH Basel
-IR Behistun;Susa;Mashhad;Hamadan;Isfahan;Tabriz;Tehran
-TR Hattusa;Sardis;Istanbul;Bursa;Van;Ankara;Gaziantep
+IR Behistun;Susa;Mashhad;Hamadan;Isfahan;Tabriz;Tehran;Gundeshapur
+TR Hattusa;Sardis;Istanbul;Bursa;Van;Ankara;Gaziantep;Kultepe
 EG Cairo;Memphis;Saqqara;Luxor;Deir el-Bahari;Amarna;Abu Simbel;Alexandria;Aswan
 TN Carthage
 MA Fez
@@ -145,4 +145,7 @@ HR Dubrovnik
 RO Targoviste
 RS Orasac
 BA Sarajevo
+NP Kathmandu
+TM Nisa
+AZ Ganja
 `;
