@@ -158,6 +158,7 @@ python3 tests/saga.py
 - `data/en/ui.js`: 画面の文言。`日本語|English`、変わる部分は `{}`
 - `data/en/*.js`（国別）: `slug|題名|本文`。`data/nations` の同名ファイルの記事に対応
 - `data/en/articles.js`: それ以外の記事。`id|場所|題名|本文`
+- `data/en/battles.js`: 戦場の物語、会話、操作説明。`日本語|English`
 - `data/en/nations.js`, `places.js`, `realms.js`: 国と時代、地名、版図
 
 年表ノートは日本語版だけに収録しています。記事を追加したら英語も同じ slug で追加してください。

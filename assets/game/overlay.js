@@ -1,3 +1,4 @@
+import { english, tr } from './i18n.js';
 import { REFLEX, ITEMS } from './actions.js';
 import { threatens, HOLD_SECONDS } from './encounters.js';
 import { Vector3 } from './three.js';
@@ -232,7 +233,7 @@ export function drawOverlay(ctx, camera, game, w, h) {
       ctx.fillStyle = tint;
       ctx.textAlign = 'center';
       ctx.font = 'bold 13px sans-serif';
-      ctx.fillText({ mend: '命', ward: '守', haste: '速' }[item.item], 0, 4.5);
+      ctx.fillText((english ? { mend: '+', ward: 'W', haste: 'S' } : { mend: '命', ward: '守', haste: '速' })[item.item], 0, 4.5);
       ctx.restore();
       return;
     }
@@ -265,7 +266,7 @@ export function drawOverlay(ctx, camera, game, w, h) {
       ctx.textAlign = 'center';
       ctx.lineWidth = 3;
       ctx.strokeStyle = '#1d1410';
-      const text = a.ordering ? '号令' : '隊長';
+      const text = tr(a.ordering ? '号令' : '隊長');
       ctx.strokeText(text, x, top - 6);
       ctx.fillText(text, x, top - 6);
     }
