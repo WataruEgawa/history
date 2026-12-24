@@ -244,4 +244,9 @@ jin-falls|Jin is destroyed by the Mongols and Song|Driven from Kaifeng, its last
 huizi|Southern Song issues paper money|The government took over notes used by merchants and circulated them in place of copper. They were handy, but overprinting to pay for war cut their value.
 lop-nor|China tests its first atomic bomb|An explosion in the Xinjiang desert made it the fifth nuclear power. Testing went on until 1996, and effects on people nearby remain an issue.
 change4|A probe lands on the far side of the Moon|China's Chang'e 4 touched down where Earth is never seen. A relay satellite had been sent ahead, and a rover returned pictures and soundings of the ground.
+wang-jing|Wang Jing tames the Yellow River|After decades of flooding hundreds of thousands of workers built long dykes with gates to steady the flow. The river is said to have kept its main course for some 800 years.
+kaiyuan-coin|Tang casts a new coin, the Kaiyuan Tongbao|Coins of even size and weight with a square hole replaced older ones named for their weight. They were the model for later Chinese money and for Japan's Wado Kaichin.
+cloisonne|Blue cloisonne of the Jingtai era|Palace workshops perfected bronze vessels patterned with fine wire and coloured glass. The blue of this reign was so famed that the Chinese name of the craft comes from it.
+tsinghua|A school to prepare students for America|It was funded by part of the Boxer indemnity that the United States gave back. Young people who studied abroad led many fields, and the school became Tsinghua University.
+land-law|The Communists divide landlords' fields|In villages still at war land was to be seized and shared out equally. It won wide support among peasants, but violence went too far and people were killed.
 `;

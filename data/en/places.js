@@ -1,21 +1,21 @@
 // English names in the order of data/nations/places.js.
 export default `
-CN Liangzhu;Erlitou;Sanxingdui;Yinxu;Haojing;Luoyang;Kuiqiu;Qufu;Xianyang;Linzi;Miluo;Dujiangyan;Ordos;Mount Li;Suzhou (Anhui);Chang'an;Datong;Kaifeng;Dunhuang;Hohhot;Kucha;Ye;Xuchang;Chengdu;Nanjing;Shaoxing;Jiujiang;Longmen;Zibo;Yangzhou;Turpan;Lhasa;Beijing;Heze;Puyang;Hangzhou;Chifeng;Yinchuan;Harbin;Yanshan;Quanzhou;Dadu;Jingdezhen;Fuyang;Huailai;Xiuwen;Ningbo;Xinbin;Fengxin;Shenyang;Kunming;Dolon Nor;Xining;Kashgar;Guangzhou;Xiangyang;Humen;Guiping;Shanghai;Yan'an;Wuhan;Ji'an;Dunhua;Taosi;Zhengzhou;Qishan;Xinzheng;Ju;Xiuwu;Zhao County;Shangjing (Liao);Shangjing (Jin);Caizhou;Lop Nor;Sanggyeong
+CN Liangzhu;Erlitou;Sanxingdui;Yinxu;Haojing;Luoyang;Kuiqiu;Qufu;Xianyang;Linzi;Miluo;Dujiangyan;Ordos;Mount Li;Suzhou (Anhui);Chang'an;Datong;Kaifeng;Dunhuang;Hohhot;Kucha;Ye;Xuchang;Chengdu;Nanjing;Shaoxing;Jiujiang;Longmen;Zibo;Yangzhou;Turpan;Lhasa;Beijing;Heze;Puyang;Hangzhou;Chifeng;Yinchuan;Harbin;Yanshan;Quanzhou;Dadu;Jingdezhen;Fuyang;Huailai;Xiuwen;Ningbo;Xinbin;Fengxin;Shenyang;Kunming;Dolon Nor;Xining;Kashgar;Guangzhou;Xiangyang;Humen;Guiping;Shanghai;Yan'an;Wuhan;Ji'an;Dunhua;Taosi;Zhengzhou;Qishan;Xinzheng;Ju;Xiuwu;Zhao County;Shangjing (Liao);Shangjing (Jin);Caizhou;Lop Nor;Sanggyeong;Xibaipo;Xingyang
 TW Tainan;Taipei
 HK Hong Kong
 VN Rinan;Oc Eo;Hanoi;Hai Phong
 KG Talas
 RU Tyr;Nerchinsk;Kyakhta;Moscow;Kaluga;Tobolsk;Orenburg;St Petersburg;Tula;Vladivostok;Volgograd;Konigsberg;Yasnaya Polyana;Irkutsk
 KZ Astana;Almaty;Baikonur
-JP Tokamachi;Fukuoka;Nara Basin;Sakurai;Osaka;Sakai;Asuka;Ikaruga;Nara;Dazaifu;Oshu;Kochi;Kyoto;Kamakura;Shizuoka;Tanegashima;Omihachiman;Nagasaki;Oyamazaki;Tokyo;Hirosaki;Matsusaka;Yokohama;Seikan Tunnel
+JP Tokamachi;Fukuoka;Nara Basin;Sakurai;Osaka;Sakai;Asuka;Ikaruga;Nara;Dazaifu;Oshu;Kochi;Kyoto;Kamakura;Shizuoka;Tanegashima;Omihachiman;Nagasaki;Oyamazaki;Tokyo;Hirosaki;Matsusaka;Yokohama;Seikan Tunnel;Ise;Ako;Mito;Choshi;Sapporo;Yokkaichi
 KR Buyeo;Gongju;Gyeongju;Ganghwa;Seoul;Jeonju;Gwangju;Ganghwa Island;Jeju Island;Gunwi
 KP Pyongyang;Kaesong
 MN Kharkhorin;Noin-Ula
 UZ Samarkand;Moynaq
 AF Kabul
-PK Mohenjo-daro;Lahore;Peshawar;Harappa;Shalatura
-IN Bodh Gaya;Patna;Nalanda;Bhinmal;Chennai;Delhi;Varanasi;Agra;Surat;Raigad;Kolkata;Mumbai;Amritsar;Lothal;Hastinapur;Amritsar;Ayodhya;Kannauj;Konark;Hampi
-ID Palembang;Mojokerto;Jakarta;Bandung;Trowulan
+PK Mohenjo-daro;Lahore;Peshawar;Harappa;Shalatura;Debal
+IN Bodh Gaya;Patna;Nalanda;Bhinmal;Chennai;Delhi;Varanasi;Agra;Surat;Raigad;Kolkata;Mumbai;Amritsar;Lothal;Hastinapur;Ayodhya;Kannauj;Konark;Hampi;Anandpur
+ID Palembang;Mojokerto;Jakarta;Bandung;Trowulan;Prambanan
 KH Siem Reap;Phnom Penh
 MY Malacca
 TH Bangkok
@@ -28,21 +28,21 @@ SA Medina;Riyadh
 CH Basel
 IR Behistun;Susa;Mashhad;Hamadan;Isfahan;Tabriz;Tehran;Gundeshapur
 TR Hattusa;Sardis;Istanbul;Bursa;Van;Ankara;Gaziantep;Kultepe
-EG Cairo;Memphis;Saqqara;Luxor;Deir el-Bahari;Amarna;Abu Simbel;Alexandria;Aswan;Giza;Philae;Karnak
+EG Cairo;Memphis;Saqqara;Luxor;Deir el-Bahari;Amarna;Abu Simbel;Alexandria;Aswan;Giza;Philae;Karnak;Wadi al-Jarf;Avaris
 TN Carthage
 MA Fez
-DZ Frenda
+DZ Frenda;Timgad
 AT Vienna
 RS Sremski Karlovci;Belgrade
-GR Knossos;Athens;Antikythera;Heraklion;Patras;Mount Olympus;Vergina;Delphi;Samothrace;Epidaurus;Mystras
+GR Knossos;Athens;Antikythera;Heraklion;Patras;Mount Olympus;Vergina;Delphi;Samothrace;Epidaurus;Mystras;Santorini;Corinth
 IT Rome;Syracuse;Capua;Milan;Monte Cassino;Canossa;Pisa;Assisi;Ravenna;Florence;Vatican;Padua;Marsala;Croton;Bologna;Genoa;Busseto
-FR Nimes;Reims;Verdun;Paris;Avignon;Villers-Cotterets;Versailles;Fontainebleau;Normandy;Cannes;Lyon;Le Havre;Annonay
+FR Nimes;Reims;Verdun;Paris;Avignon;Villers-Cotterets;Versailles;Fontainebleau;Normandy;Cannes;Lyon;Le Havre;Annonay;Saint-Denis
 GB Colchester;Armagh;Lindisfarne;London;Winchester;Blackburn;Berkeley;Manchester;Cambridge;Liverpool;Belfast;Oxford;Bath;Coalbrookdale;Canterbury Cathedral
 IE Cork;Dublin
-DE Bingen;Lubeck;Nuremberg;Constance;Muhlhausen;Augsburg;Leipzig;Berlin;Cologne;Mannheim;Weimar;Munich;Munster;Dresden
+DE Bingen;Lubeck;Nuremberg;Constance;Muhlhausen;Augsburg;Leipzig;Berlin;Cologne;Mannheim;Weimar;Munich;Munster;Dresden;Speyer
 CZ Prague;Brno
 PL Warsaw;Zelazowa Wola
-ES Strait of Gibraltar;Toledo;Cordoba;Tordesillas;Madrid;Valladolid;Altamira
+ES Strait of Gibraltar;Toledo;Cordoba;Tordesillas;Madrid;Valladolid;Altamira;Bilbao
 PT Lisbon;Sagres;Coimbra
 UA Kyiv;Sevastopol;Kharkiv;Pripyat
 FI Uusikaupunki;Helsinki
@@ -62,7 +62,7 @@ TZ Songea;Kilimanjaro
 ZA Kimberley;Johannesburg;Cape Town
 CD Lubumbashi
 KE Nairobi
-US Chaco Canyon;Hampton;Plymouth;Salem;Boston;Philadelphia;New Orleans;Chattanooga;Sacramento;Seneca Falls;Washington;Promontory;Menlo Park;New York;Kitty Hawk;Highland Park;Manzanar;Alamogordo;Murray Hill;Montgomery;Los Angeles;San Francisco;Chicago;Honolulu;Yellowstone;St Louis;Cape Canaveral;Anaheim;Pittsburgh;Brunswick, Maine;Coloma
+US Chaco Canyon;Hampton;Plymouth;Salem;Boston;Philadelphia;New Orleans;Chattanooga;Sacramento;Seneca Falls;Washington;Promontory;Menlo Park;New York;Kitty Hawk;Highland Park;Manzanar;Alamogordo;Murray Hill;Montgomery;Los Angeles;San Francisco;Chicago;Honolulu;Yellowstone;St Louis;Cape Canaveral;Anaheim;Pittsburgh;Brunswick, Maine;Coloma;Sitka
 MX San Lorenzo;Chichen Itza;Mexico City;Acapulco;Dolores Hidalgo;Tapachula;Palenque;Veracruz
 GT Tikal
 HN Copan
@@ -136,7 +136,7 @@ ES Santiago de Compostela;Granada;Valencia;Cadiz;Barcelona
 RU Novgorod
 IS Reykholt
 DK Copenhagen
-NO Oslo;Bergen
+NO Oslo;Bergen;Tonsberg
 NL Rotterdam
 BG Pliska;Sofia
 MK Skopje
@@ -144,11 +144,12 @@ XK Kosovo Polje;Pristina
 HR Dubrovnik
 RO Targoviste
 RS Orasac
-BA Sarajevo
+BA Sarajevo;Mostar
 NP Kathmandu
 TM Nisa
 AZ Ganja
 JM Kingston
 WS Apia
 VU Port Vila
+YE Mocha
 `;

@@ -86,6 +86,12 @@ function shaped(text, depth) {
 }
 // "Date　Country・Place" and other lists are read piece by piece.
 function joined(text, depth) {
+  // A date already in English stays in one piece.
+  const dated = text.match(/^((?:c\. )?[\d,]+(?: BC)?(?: – (?:c\. )?[\d,]+(?: BC)?)?) ・? ?(.+)$/);
+  if (dated) {
+    const rest = convert(dated[2], depth + 1);
+    if (rest !== null) return dated[1] + ' · ' + rest;
+  }
   for (const [mark, glue] of [[' ／ ', ' / '], [' ・ ', ' · '], [' ', ' · '], ['・', ' · '], ['、', ', '], ['／', ' / ']])
     for (let at = text.indexOf(mark); at > 0; at = text.indexOf(mark, at + 1)) {
       const left = convert(text.slice(0, at).trim(), depth + 1);

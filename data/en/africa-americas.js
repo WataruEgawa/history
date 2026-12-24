@@ -188,4 +188,12 @@ darwin-galapagos|Darwin studies the creatures of the Galapagos|The young man abo
 stevenson|The author of Treasure Island settles in Samoa|Stevenson came for his health and was known to the villagers as the teller of tales. He wrote in support of islanders caught up in the rivalry of the great powers.
 hillary|Two men stand on top of Everest|Edmund Hillary of New Zealand and the Sherpa Tenzing Norgay made the first ascent of the world's highest mountain. Asked who was first, they long answered: together.
 vanuatu|Islands ruled by two empires become Vanuatu|Joint rule by Britain and France, with two police forces and two school systems, ended after seventy-odd years. The new country has spoken out against nuclear arms and on climate change.
+merer|The logbook of a man who shipped pyramid stone|At an old harbour on the Red Sea lay the oldest inscribed papyri known. They record how Merer and his team carried limestone by boat for the Great Pyramid.
+pyramid-texts|Words for the afterlife on a king's walls|Inside the pyramid of Unas are spells to help the dead king rise to the stars and the gods. They are among the oldest bodies of religious writing in the world.
+avaris|Hyksos kings in the Nile Delta|From Avaris, a town of people from western Asia, foreign kings ruled Lower Egypt. The use of horse and chariot is held to have spread in Egypt around this time.
+merneptah|A king's stone that names Israel|On a stele boasting of his victories King Merneptah lists Israel among those he had beaten. It is held to be the oldest mention of the name outside the Bible.
+timgad|A Roman grid city on an African plateau|Trajan had Timgad built for veterans of his army. Its theatre, library and arch came out of the sand, and the neat streets can still be followed.
+mocha|Yemen's mystics drink coffee|Sufis are said to have boiled the beans to stay awake through night prayers. A plant from Ethiopia went out to the world through the port of Mocha.
+alaska|The United States buys Alaska from Russia|The price was 7.2 million dollars, and some mocked it as a useless icebox. The people who lived there were not consulted, and gold and oil were found later.
+liberty|The Statue of Liberty stands in New York Harbor|Paid for by gifts from the French people, she came by ship in pieces. Americans raised money for the base, and she became a symbol of welcome to immigrants.
 `;

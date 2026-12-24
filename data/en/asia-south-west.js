@@ -189,4 +189,14 @@ tulip-era|Tulips fill the Ottoman court|In a lull between wars pavilions, founta
 midhat|The first Ottoman constitution|Drafted by Midhat Pasha and others, it brought a parliament of two houses. Sultan Abdulhamid II closed it within two years and shelved the constitution for some thirty.
 orient-express|The Orient Express runs through from Paris|With the line complete, trains of sleeping and dining cars reached the city without a change. Royalty, merchants and writers rode it, and it became a setting for novels.
 turkey-2016|Citizens block an attempted coup|Part of the army attacked bridges and parliament, but people went out into the streets and it failed overnight. The government then dismissed or detained officials and journalists in great numbers.
+punch-coins|India's early coins of stamped silver|In the states of the Ganges trimmed pieces of silver were punched with signs such as suns and trees. They speak of an age when towns and merchants were growing strong.
+sindh|An Umayyad army takes the lower Indus|The young general Muhammad bin Qasim captured the port of Debal and conquered Sindh, an early case of Muslim rule in South Asia.
+khalsa|The Khalsa, a community of Sikhs, is born|The tenth Guru, Gobind Singh, initiated believers of every rank. They keep signs such as uncut hair and are bound to defend the faith and the weak.
+prambanan|Prambanan, a Hindu temple reaching for the sky|Temples around a tall tower to Shiva rose in central Java. Scenes from the Ramayana run along the walls, not far from Buddhist Borobudur.
+vultures|A stone that records a war over water and land|King Eannatum of Lagash marked his victory over neighbouring Umma. It shows soldiers behind a wall of shields and the oath to respect the border, one of the oldest records of war.
+ziggurat|The ziggurat of Ur climbs towards the moon god|King Ur-Nammu had a sacred tower built in three stages of brick. A temple is thought to have stood on top, and its great stairs have been restored.
+diaries|Sky, river and prices noted day by day|Scholars of Babylon kept writing down the places of moon and planets, the weather, the river's height and the price of grain. Centuries of records let them predict eclipses.
+persepolis-party|A lavish party for 2,500 years of Persia|The shah hosted heads of state in silk tents before the ruins of Persepolis. The cost was condemned in a country with many poor people, and resentment grew.
+constitution-1908|The Young Turks bring back the constitution|Officers who wanted parliament reopened rose up, and the sultan restored a constitution shelved for thirty years. People of different faiths embraced in the streets, but the hope did not last.
+caliphate-ends|Turkey abolishes the caliphate|The last Ottoman caliph left the country, and religious schools and courts were reformed. The separation of state and religion was debated by Muslims around the world.
 `;

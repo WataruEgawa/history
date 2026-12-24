@@ -343,4 +343,17 @@ vasa|The warship Vasa sinks on her first voyage|Top-heavy with guns and carving,
 ibsen|Ibsen's A Doll's House is first performed|Nora, treated by her husband like a doll, walks out in the end. The questions it asks about marriage and women's lives caused fierce argument everywhere.
 munch|Munch paints The Scream|A figure covers its ears on a bridge beneath a blood-red sky. From a walk on which he felt a scream pass through nature the painter gave a shape to anxiety.
 mihai|Michael the Brave of Wallachia|He fought the Ottomans and in 1600 briefly held Transylvania and Moldavia too. Murdered the next year, he was later made a symbol of Romanian unity.
+thera|A volcano buries a town of the Aegean|A vast eruption blew out the middle of the island and laid the town of Akrotiri under ash. Bright paintings of swallows and ships survive. Its date is still debated.
+epicurus|Epicurus opens a school in a garden|He taught that peace of mind is happiness and is said to have welcomed women and slaves. Around that time Zeno began to teach the Stoic life of reason in a colonnade.
+corinth-falls|Rome destroys Corinth|A league of Greek cities was beaten, the rich port was burned and its art carried off. It was the same year as the end of Carthage, and the Mediterranean was becoming Rome's.
+plautus|Romans laugh at the comedies of Plautus|Clever slaves and greedy old men caused uproar on festival stages. Based on Greek plays, his plots were later taken up by Shakespeare.
+dagobert|King Dagobert is buried at Saint-Denis|He had given richly to an abbey north of Paris and was laid to rest there. The church became the burial place of the kings of France.
+canning|How to keep food for years|The confectioner Appert published his way of heating food in sealed jars and won a prize from a government that needed to feed its armies. Tin cans soon followed in Britain.
+pension|The state pays pensions to people over 70|A pension paid from taxes let poor old people live outside the workhouse. Insurance for sickness and unemployment followed, and taxing the rich was fiercely fought over.
+speyer|Speyer Cathedral, tomb of emperors|Begun by Conrad II, the giant stone church was consecrated under his grandson. With its rows of round arches it is a masterpiece of Romanesque, and emperors lie in its crypt.
+nuclear-exit|Germany shuts its last nuclear plants|The exit decided after the Fukushima accident was completed in April. Renewable energy was growing, but with prices high opinion was divided.
+barcelona-92|Summer Olympics in Barcelona|A shore blocked by factories and railway lines was remade into beaches and streets. It was a year in which Spain showed the world how it had moved from dictatorship to democracy.
+bilbao|A curving museum transforms an industrial town|Frank Gehry's Guggenheim rose on a river bank where steel and shipbuilding had declined. Visitors poured in, and it became a famous case of renewal through culture.
+oseberg|The Oseberg ship, grave of two women|A ship carved with beasts was buried with sledges, a wagon and textiles. Dug out in 1904, it shows how high a rank a woman of the Viking Age could hold.
+mostar|A single stone arch at Mostar|The Ottoman architect Hayruddin completed a high, curving bridge. Destroyed in the war in 1993, it was rebuilt with help from many countries in 2004.
 `;
