@@ -133,4 +133,15 @@ soviet-afghan|The Soviet Union invades Afghanistan|Troops sent to prop up an all
 mongolia-democracy|Mongolia turns to democracy|Young people held a hunger strike in the square, and one-party rule ended without bloodshed. Free elections and a market economy followed.
 kazakh-independence|Five Central Asian states become independent|The end of the USSR made Kazakhstan, Uzbekistan and their neighbours sovereign. Kazakhstan gave up the nuclear weapons left on its soil.
 afghan-2001|The United States attacks Afghanistan|It toppled the Taliban for sheltering those behind the September 11 attacks. The war lasted twenty years, and the Taliban returned to power in 2021.
+gukhak|Silla opens a national academy|Following Tang, a school was set up in the capital where young nobles studied the classics. Later officials were chosen by the books they could read.
+sanggyeong|Balhae moves to its upper capital|King Mun laid out a grid city modelled on Chang'an in what is now northeast China. Balhae sent envoys to Japan and Tang and traded furs and ginseng.
+ganghwa-capital|Goryeo moves its capital to an island|The military rulers chose Ganghwa because the Mongols were weak at sea. On the mainland people suffered through years of invasion.
+sambyeolcho|The Sambyeolcho hold out on Jeju|Troops who rejected peace with the Mongols fought on from island to island. Goryeo and Yuan forces beat them, and Jeju came under direct Yuan rule.
+samguk-yusa|The monk Iryeon compiles the Samguk yusa|In hard times he gathered old legends and songs at his temple. It is among the oldest surviving books to tell the myth of Dangun, founder of Korea.
+daedong-map|Kim Jeong-ho prints a map of all Korea|Its 22 folding books join into a sheet nearly seven metres tall. Marks every ten li along the roads let travellers judge distance.
+an-junggeun|An Jung-geun shoots Ito Hirobumi|The former Japanese resident-general of Korea was killed at Harbin station. An was executed the next year. Korea honours him as a hero of independence, while Japan has seen him differently.
+noin-ula|Western cloth and Han silk in Xiongnu tombs|Graves of the powerful in the Mongolian hills held rugs with fighting beasts, Han silk and lacquer, and cloth showing western people. The steppe drew in goods from east and west.
+astana|Kazakhstan moves its capital to the steppe|From Almaty in the far southeast the government moved to a town nearer the centre. Tall buildings by architects from around the world rose on the grassland.
+jr|Japan's national railway is split and privatised|Deep in debt, it was divided into six passenger companies, a freight company and others. Many lightly used country lines were closed.
+seikan|Honshu and Hokkaido are joined beneath the sea|More than forty years after the first surveys trains entered a tunnel 53.9 kilometres long. A ferry disaster had spurred the plan, and its building cost lives.
 `;

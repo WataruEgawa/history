@@ -155,4 +155,38 @@ latin-turkish|Turkish is written in the Latin alphabet|Mustafa Kemal replaced Ar
 women-turkey|Turkish women gain the national vote|They could vote and stand before women in France or Italy. Seventeen women won seats the next year.
 bosphorus|A bridge spans the Bosphorus|For the republic's fiftieth year a great suspension bridge joined Asia and Europe. A rail tunnel beneath the strait followed later.
 quake-2023|The Turkey-Syria earthquake|A magnitude 7.8 shock struck before dawn and buildings collapsed across the region. Over 50,000 people died, and aid came from around the world.
+lothal|A port town with a great brick basin|At Lothal in western India a brick-lined basin over 200 metres long was found. Many think that it was a dock, and there were workshops making beads.
+indus-seals|Seals with a script no one can read|Short lines of signs were cut on small stones beside bulls and one-horned beasts. Such seals turn up in Mesopotamia too, but the writing is still a mystery.
+iron-ganges|Iron tools and the move to the Ganges|People of north India began to use iron and spread into the wooded Ganges basin. Fine grey pottery with painted lines marks the sites of their villages.
+panini|Panini sets out the grammar of Sanskrit|Some 4,000 short rules describe how words and sentences are built. Its compact use of symbols still impresses modern linguists.
+iron-pillar|An iron pillar that barely rusts|About seven metres tall, it bears words in praise of a king. The iron is rich in phosphorus, and a film on its surface is thought to have protected it.
+bana|The poet Bana writes a life of King Harsha|Invited to court, he told of the king's youth in dazzling prose. Villages and marching armies in it give a view of society at the time.
+rupee|Sher Shah issues the silver rupee|The king who had driven out the Mughals struck coins of even weight. He improved roads and inns as well, and the Mughals later took over his system.
+ramcharitmanas|The story of Rama in everyday speech|The poet Tulsidas began to retell the Sanskrit epic in a language of north India. Sung and acted out, it is still recited at festivals.
+golden-temple|Sikh scripture is placed in the temple at Amritsar|The fifth Guru gathered hymns of his forerunners and of poets of many backgrounds. The temple in its pool has doors on all four sides, open to everyone.
+red-fort|Shah Jahan moves into the Red Fort|A new city was built at Delhi, with a palace inside red sandstone walls. After independence in 1947 the national flag was raised above it.
+calcutta|English merchants settle at Calcutta|Job Charnock of the East India Company set up a base on the Hooghly. It grew rich shipping cotton cloth and later became the capital of British India.
+nagarakretagama|A court poet sings of an island empire|Prapanca's poem tells of royal journeys, rites and the islands that paid homage to Majapahit. Written on palm leaf, it pictures a realm across much of today's Indonesia.
+urukagina|A king's reform to protect the weak|Urukagina of Lagash had it written in clay that he stopped officials taking too much and freed people bound by debt. It is among the earliest known records of reform.
+enheduanna|Enheduanna, the first poet known by name|A daughter of King Sargon who served the moon god at Ur left hymns to the gods. No earlier author is known by name.
+kultepe|Assyrian merchants write home|Traders living in an Anatolian town recorded deals in cloth, tin and silver on clay. More than 20,000 tablets survive, with letters from wives who ran the household.
+plimpton|Right triangles on a clay tablet|A small tablet by a Babylonian scribe lists numbers that fit the sides of right triangles, more than a thousand years before Pythagoras.
+nimrud-feast|A feast for seventy thousand in a new capital|Ashurnasirpal II claimed on a stone that he fed 69,574 guests for ten days. His palace walls were carved with winged spirits and hunts.
+khorsabad|A king's own city, guarded by winged bulls|Huge bulls with human faces stood at the gates of Sargon II's new capital. He died in battle the next year, and the city was soon abandoned.
+basra|The garrison city of Basra|Under the caliph Umar a town for Arab soldiers and their families was founded near the Gulf. It grew into a city of learning and sea trade.
+quran|The text of the Quran is settled|Tradition says that the caliph Uthman fixed a standard copy of the words revealed to Muhammad and sent it out to the provinces. It is the base of recitation and calligraphy.
+karbala|Husayn falls at Karbala|The Prophet's grandson, who refused to accept the Umayyad succession, was surrounded and killed with a few companions. Shia Muslims mourn him every year.
+arabic-coins|Gold coins with Arabic words alone|Abd al-Malik struck dinars bearing words of faith in place of portraits. He made Arabic the language of government too, binding a vast empire.
+susa-palace|A palace built from the whole empire|Darius I boasts of cedar from Lebanon, silver from Egypt and ivory from India, worked by craftsmen of many lands. Its archers in coloured brick survive.
+nisa-wine|Wine receipts on Parthian potsherds|Over 2,000 sherds from storerooms at the early capital Nisa record wine brought in by villages. Greek-style statues and ivory cups were kept there too.
+hatra|Hatra, a walled holy city in the desert|Great temples to the sun god and others mixed styles of east and west in this caravan town. It held off two Roman emperors but later fell to the Sasanians.
+gundeshapur|Doctors gather at Gundeshapur|Under Khosrow I medical learning in Syriac and Greek and from India is held to have met in this town. Its doctors were later called to the court at Baghdad.
+nizami|Nizami's poem of a king and princess in love|His Khosrow and Shirin is one of five long poems counted among the masterpieces of Persian. Later painters returned to its scenes again and again.
+hittite-laws|Hittite laws that favour compensation|Some 200 clauses on clay settle most injuries and thefts with silver or work. Some say outright that an older, heavier penalty has been reduced.
+theodosian-walls|The walls that guarded a city for a thousand years|New walls were built west of growing Constantinople. With a moat and triple line added later, they threw back enemies again and again until 1453.
+nika|The Nika riots at the chariot races|A brawl of rival fans became a revolt that burned the heart of the city. Empress Theodora is said to have talked Justinian out of flight, and he crushed it.
+tulip-era|Tulips fill the Ottoman court|In a lull between wars pavilions, fountains and gardens went up beside the water. Rare tulips fetched high prices, and there was new interest in western Europe.
+midhat|The first Ottoman constitution|Drafted by Midhat Pasha and others, it brought a parliament of two houses. Sultan Abdulhamid II closed it within two years and shelved the constitution for some thirty.
+orient-express|The Orient Express runs through from Paris|With the line complete, trains of sleeping and dining cars reached the city without a change. Royalty, merchants and writers rode it, and it became a setting for novels.
+turkey-2016|Citizens block an attempted coup|Part of the army attacked bridges and parliament, but people went out into the streets and it failed overnight. The government then dismissed or detained officials and journalists in great numbers.
 `;

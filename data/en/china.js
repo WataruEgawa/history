@@ -216,4 +216,32 @@ beijing-olympics|The Beijing Olympics|Athletes of 204 nations and regions met in
 belt-road|The Belt and Road plan is announced|Xi Jinping proposed linking countries by land and sea. Ports and railways have followed, along with debate over partners' debts.
 wuhan|A new coronavirus is found in Wuhan|Doctors reported patients with an unexplained pneumonia, and by the next year it was worldwide. Wuhan was sealed off, and travel stopped almost everywhere.
 population|China's population begins to shrink|Births fell, and for the first time in about sixty years numbers declined. The one-child policy had ended in 2015, but families stayed small.
+taosi|Sunrise watched at Taosi|At a large settlement of the middle Yellow River pillars stood in a half circle. The sun rising between them is thought to have told people the season.
+zhengzhou|An early Shang capital and its long wall|Beneath today's Zhengzhou lies a wall of rammed earth about seven kilometres round. Workshops for bronze, pottery and bone tools stood about it.
+maogong|A bronze cauldron with nearly 500 characters|A king's charge to his kinsman, the Duke of Mao, was cast inside a vessel. It is the longest inscription known on a Chinese bronze.
+zichan|Zichan of Zheng makes the law public|The statesman of a small state had its penal rules cast on a bronze vessel for all to see. Some nobles objected that the people would now argue from the law.
+three-articles|Liu Bang promises three simple laws|Entering the Qin capital he swept away its harsh code and swore to punish only murder, injury and theft. The people, it is said, were glad and wanted him as king.
+weiyang|Weiyang Palace rises at Chang'an|Chancellor Xiao He built a splendid palace in the new capital. Liu Bang was angry at the cost, says the history, until told that it would show the majesty of the throne.
+salt-debate|The great debate on salt and iron|Scholars were called to court to argue with officials over whether the state should go on trading in them. A book based on the debate preserves the economic ideas of the time.
+red-eyebrows|Rebels with red eyebrows|Starving farmers of Shandong rose up and painted their brows red to know one another. Revolt spread, and Wang Mang's dynasty fell after some fifteen years.
+white-tiger|Scholars settle the meaning of the classics|The emperor gathered them in the White Tiger Hall and gave the final word himself. The results come down in a book ascribed to Ban Gu.
+bamboo-grove|Seven sages in the bamboo grove|In an age of deadly politics Ji Kang, Ruan Ji and others are said to have enjoyed wine, music and free talk. They came to stand for a natural life over stiff manners.
+shu-falls|Shu Han surrenders to Wei|When the Wei general Deng Ai came over the mountains to Chengdu, Liu Bei's son gave in. Twenty-nine years after Zhuge Liang's death one of the Three Kingdoms was gone.
+jianchu|An early Buddhist temple in the south|Kang Senghui, a monk of Central Asian family, reached the capital of Wu. Sun Quan is said to have built him a temple, a foothold for Buddhism below the Yangtze.
+sanguozhi|Chen Shou writes the Records of the Three Kingdoms|A former official of Shu told the history of Wei, Shu and Wu through lives of its people. The famous novel of later times grew from this work.
+yungang|Giant Buddhas carved at Yungang|At the wish of the monk Tanyao five great caves were opened west of the capital. The Buddhas are said to stand for past emperors, and carving went on for decades.
+kaihuang|Sui issues a concise code of law|Emperor Wen cut cruel punishments and duplicate rules, leaving 500 articles. Tang took over its shape, and it became a model for East Asian law.
+zhaozhou-bridge|The stone arch of Zhaozhou Bridge|The engineer Li Chun spanned a river with one shallow arch over 37 metres wide. Small arches in its shoulders lighten the bridge and let floods through.
+yijing-return|Yijing returns from India by sea|After nearly 25 years away the monk reached Luoyang with some 400 texts. Wu Zetian came out to meet him, and he set about translating.
+printed-classics|The state prints the Confucian classics|Blocks for the Nine Classics, begun by Feng Dao, were finished after 21 years. The work outlived several dynasties and opened an age of wider reading.
+taiping-yulan|An encyclopedia of a thousand volumes|By order of Emperor Taizong scholars gathered passages by subject from books old and new. Many of the works quoted are lost, so it is a precious source.
+jingdezhen|A porcelain town named after an era|The court had its wares marked with the era name Jingde, and the town is said to have taken it. It grew into a kiln city that supplied the world.
+sea-alliance|Song makes an alliance across the sea|Envoys crossed the Yellow Sea and agreed with Jin to attack Liao from both sides. Liao fell, but Jin had seen how weak Song was and turned south.
+khitan-script|The Khitan create their own script|By order of Abaoji a large script was made, modelled on Chinese. A small script followed, and neither has yet been fully deciphered.
+xixia-falls|Western Xia falls to the Mongols|Genghis Khan's army surrounded the capital, and he himself died during the siege. The writing and sutras of a state nearly two centuries old were left in the sand.
+jurchen-script|A script for the Jurchen language|The founder of Jin had Wanyan Xiyin devise it from Khitan and Chinese models. It was taught in schools and used on monuments and in offices.
+jin-falls|Jin is destroyed by the Mongols and Song|Driven from Kaifeng, its last emperors died at Caizhou. Southern Song had beaten its old enemy but now shared a border with the Mongols.
+huizi|Southern Song issues paper money|The government took over notes used by merchants and circulated them in place of copper. They were handy, but overprinting to pay for war cut their value.
+lop-nor|China tests its first atomic bomb|An explosion in the Xinjiang desert made it the fifth nuclear power. Testing went on until 1996, and effects on people nearby remain an issue.
+change4|A probe lands on the far side of the Moon|China's Chang'e 4 touched down where Earth is never seen. A relay satellite had been sent ahead, and a rover returned pictures and soundings of the ground.
 `;
