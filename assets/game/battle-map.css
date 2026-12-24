@@ -871,3 +871,12 @@
     padding-inline: 2px;
   }
 }
+
+.english #grain::before {
+  content: 'Scale';
+}
+@media (max-width: 600px) {
+  .english #realms::before {
+    content: 'Borders';
+  }
+}

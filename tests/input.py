@@ -283,7 +283,7 @@ def interruptions(page):
 
 def run(browser, phone):
     size = {"width": 390, "height": 844} if phone else {"width": 1280, "height": 720}
-    context = browser.new_context(viewport=size, is_mobile=phone, has_touch=phone)
+    context = browser.new_context(locale="ja-JP", viewport=size, is_mobile=phone, has_touch=phone)
     page = context.new_page()
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))

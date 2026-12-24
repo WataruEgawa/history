@@ -133,6 +133,7 @@ python3 -m pip install playwright
 python3 -m playwright install chromium
 python3 tests/browser.py
 python3 tests/books.py
+python3 tests/english.py
 python3 tests/routes.py
 python3 tests/input.py
 python3 tests/pause.py
@@ -148,6 +149,18 @@ python3 tests/saga.py
 ```
 
 `tests/journey.py` はテスト内で入力を自動化し、実時間より速く戦闘を進めて地図からの往復を確認します。対象は既定で文永の役とアドワの戦いです。環境変数 `STAGES` で対象の出来事IDを空白区切りで指定できます。
+
+## 英語版
+
+画面右上（タイトルでは左下）のボタンで日本語と英語を切り替えます。`?lang=en` でも開けます。
+データと画面は日本語で書き、`assets/game/i18n.js` が表示の直前に英語へ置き換えます。
+
+- `data/en/ui.js`: 画面の文言。`日本語|English`、変わる部分は `{}`
+- `data/en/*.js`（国別）: `slug|題名|本文`。`data/nations` の同名ファイルの記事に対応
+- `data/en/articles.js`: それ以外の記事。`id|場所|題名|本文`
+- `data/en/nations.js`, `places.js`, `realms.js`: 国と時代、地名、版図
+
+年表ノートは日本語版だけに収録しています。記事を追加したら英語も同じ slug で追加してください。
 
 ## データの追加
 

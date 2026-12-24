@@ -17,7 +17,7 @@ with sync_playwright() as pw:
             "--use-angle=swiftshader",
         ],
     )
-    page = b.new_page(
+    page = b.new_page(locale="ja-JP", 
         viewport={"width": 720, "height": 430}, has_touch=True, is_mobile=True
     )
     page.set_default_timeout(60000)

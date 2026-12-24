@@ -26,6 +26,15 @@
     <link rel="stylesheet" href="./reader.css" />
     <link rel="stylesheet" href="./battle-map.css" />
     <link rel="stylesheet" href="./books.css" />
+    <script>
+      // Hold the first paint for English readers until the words are ready.
+      try {
+        const asked = new URLSearchParams(location.search).get('lang') || localStorage.getItem('echoes:lang');
+        if ((asked || navigator.language || 'ja').slice(0, 2) !== 'ja') document.documentElement.classList.add('waiting');
+      } catch {}
+      setTimeout(() => document.documentElement.classList.remove('waiting'), 6000);
+    </script>
+    <script type="module" src="./i18n.js"></script>
     <script type="module" src="../../app.js"></script>
     <script type="module" src="./atlas-score.js"></script>
     <script type="module" src="./notice.js"></script>
@@ -54,6 +63,7 @@
           <button data-icon="save" aria-label="保存した出来事" id="saved" title="保存した出来事">
             <span>保存済み</span>
           </button>
+          <button data-language class="language" lang="en" aria-label="English" title="English"><b>EN</b></button>
           <button data-icon="help" aria-label="使い方" id="help" title="使い方"></button>
         </div>
       </div>

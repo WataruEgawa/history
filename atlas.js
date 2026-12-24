@@ -1,3 +1,5 @@
+import { english, tr } from './assets/game/i18n.js';
+import { local } from './data/country-names.js';
 import japan from './data/japan.js';
 import { snapshots } from './data/realms.js';
 import { realms } from './data/realms/index.js';
@@ -26,8 +28,13 @@ export const events = [
   ...variantEvents,
   ...japan,
   ...chapters(themes),
-  ...notes(themes),
+  // The chronicle notes exist only in Japanese.
+  ...(english ? [] : notes(themes)),
 ].sort((a, b) => a.year - b.year);
+// English readers are sent to the English encyclopedia.
+if (english)
+  for (const e of events)
+    if (e.lookup) e.source = 'https://en.wikipedia.org/w/index.php?search=' + encodeURIComponent(tr(e.title));
 export const byId = new Map(events.map((item) => [item.id, item]));
 export const periods = [
   [-3500, -501, '古代文明'],
@@ -48,15 +55,21 @@ export const periods = [
   [1990, 2025, '現代'],
 ];
 export const periodOf = (year) => periods.findIndex(([a, b]) => year >= a && year <= b && year !== 0);
-export const yearLabel = (year) => (year < 0 ? '紀元前' : '') + Math.abs(year);
-export const dateLabel = (item) => yearLabel(item.year) + '年' + (item.approx ? 'ごろ' : '');
-export const rangeLabel = (i) => yearLabel(periods[i][0]) + ' – ' + Math.abs(periods[i][1]) + '年';
-const names = new Intl.DisplayNames(['ja'], { type: 'region' });
+export const yearLabel = (year) =>
+  english ? Math.abs(year) + (year < 0 ? ' BC' : '') : (year < 0 ? '紀元前' : '') + Math.abs(year);
+export const dateLabel = (item) =>
+  english
+    ? (item.approx ? 'c. ' : '') + yearLabel(item.year)
+    : yearLabel(item.year) + '年' + (item.approx ? 'ごろ' : '');
+const spanName = (from, to) =>
+  english
+    ? (from < 0 && to < 0 ? -from : yearLabel(from)) + ' – ' + yearLabel(to)
+    : yearLabel(from) + ' – ' + Math.abs(to) + '年';
+export const rangeLabel = (i) => spanName(...periods[i]);
+const own = local[english ? 'en' : 'ja'];
+const names = new Intl.DisplayNames([english ? 'en' : 'ja'], { type: 'region' });
 export function country(code) {
-  return (
-    { US: 'アメリカ', GB: 'イギリス', AE: 'アラブ首長国連邦', TR: 'トルコ', KR: '韓国' }[code] ||
-    names.of(code)
-  );
+  return own[code] || names.of(code);
 }
 
 const codes = (entries) => new Set(entries.map((e) => e.country));
@@ -96,9 +109,13 @@ export const grains = [
   ['decade', '10年'],
   ['year', '1年'],
 ];
+const ordinal = (from) => {
+  const n = from < 0 ? Math.ceil(-from / 100) : Math.floor(from / 100) + 1;
+  const end = (n > 10 && n < 14 ? '' : { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10]) || 'th';
+  return n + end + ' century' + (from < 0 ? ' BC' : '');
+};
 const century = (from) =>
-  (from < 0 ? '紀元前' + Math.ceil(-from / 100) : Math.floor(from / 100) + 1) + '世紀';
-const spanName = (from, to) => yearLabel(from) + ' – ' + Math.abs(to) + '年';
+  english ? ordinal(from) : (from < 0 ? '紀元前' + Math.ceil(-from / 100) : Math.floor(from / 100) + 1) + '世紀';
 const scales = new Map();
 export function stepsOf(grain) {
   if (scales.has(grain)) return scales.get(grain);
@@ -131,11 +148,11 @@ export function stepsOf(grain) {
         to = Math.min(2025, to);
         const label =
           size === 1
-            ? yearLabel(from) + '年'
+            ? yearLabel(from) + (english ? '' : '年')
             : size === 100
               ? century(from)
               : size === 10 && from > 9
-                ? from + '年代'
+                ? from + (english ? 's' : '年代')
                 : spanName(from, to);
         return { from, to, name: '', year: size === 1 ? from : Math.round((from + to) / 2) || 1, label };
       })
@@ -191,6 +208,7 @@ export function search(query, items = events) {
         item.text,
         dateLabel(item),
         item.year,
+        ...(english ? [item.title, item.place, item.theme, item.text].map(tr) : []),
       ].join(' '),
     );
     return parts.every((part) => terms.includes(part));

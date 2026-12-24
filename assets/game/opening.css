@@ -422,3 +422,8 @@
     display: none;
   }
 }
+
+/* English pages stay blank until their words are ready. */
+.waiting body {
+  visibility: hidden;
+}

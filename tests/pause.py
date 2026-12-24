@@ -15,7 +15,7 @@ export function run(options){
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get("CHROMIUM"))
     for w, h in [(390, 844), (844, 390), (320, 568), (568, 320), (1280, 720)]:
-        page = browser.new_page(
+        page = browser.new_page(locale="ja-JP", 
             viewport={"width": w, "height": h}, has_touch=True, is_mobile=w < 1000
         )
         errors = []

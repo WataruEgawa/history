@@ -87,7 +87,7 @@ def main():
                 "--use-angle=swiftshader",
             ],
         )
-        page = browser.new_page(has_touch=True, is_mobile=True)
+        page = browser.new_page(locale="ja-JP", has_touch=True, is_mobile=True)
         page.set_default_timeout(14000)
         page.add_init_script(
             "localStorage.setItem('echoes:mute','1');"

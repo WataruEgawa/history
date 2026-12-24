@@ -35,7 +35,7 @@ def verify(browser, width, height, stage):
     mobile = width < 900
     melee = stage == "jp-honnoji"
     name = "森蘭丸" if melee else "周瑜"
-    page = browser.new_page(
+    page = browser.new_page(locale="ja-JP", 
         viewport={"width": width, "height": height},
         has_touch=mobile,
         is_mobile=mobile,

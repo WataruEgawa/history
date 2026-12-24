@@ -25,7 +25,7 @@ BATTLES = [
 
 def opening(browser):
     """Advance the real opening timers without waiting for wall-clock delays."""
-    page = browser.new_page(viewport={"width": 1280, "height": 720})
+    page = browser.new_page(locale="ja-JP", viewport={"width": 1280, "height": 720})
     page.clock.install()
     try:
         page.goto(ROOT)
@@ -51,7 +51,7 @@ def opening(browser):
 
 def read_without_playing(browser):
     """Reading from a map pin never requires starting WebGL or counting a play."""
-    page = browser.new_page(
+    page = browser.new_page(locale="ja-JP", 
         viewport={"width": 390, "height": 844},
         has_touch=True,
         is_mobile=True,
@@ -94,7 +94,7 @@ def read_without_playing(browser):
 
 def verify(browser, width, height):
     mobile = width < 950
-    page = browser.new_page(
+    page = browser.new_page(locale="ja-JP", 
         viewport={"width": width, "height": height},
         is_mobile=mobile,
         has_touch=mobile,

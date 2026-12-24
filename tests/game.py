@@ -176,7 +176,7 @@ def mobile(page):
 
 def check(browser, width, height, stage):
     phone = stage != 0
-    page = browser.new_page(
+    page = browser.new_page(locale="ja-JP", 
         viewport={"width": width, "height": height}, is_mobile=phone, has_touch=phone
     )
     page.set_default_timeout(90000)
