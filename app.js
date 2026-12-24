@@ -25,6 +25,7 @@ import {
   search,
   art,
 } from './atlas.js';
+import { initBooks } from './assets/game/books.js';
 import { initPeople } from './assets/game/people.js';
 import { createRealms } from './assets/game/realms.js';
 import { initMap, project } from './map.js';
@@ -132,6 +133,19 @@ document.addEventListener('keydown', (e) => {
 });
 window.addEventListener('pagehide', stopTime);
 const journeys = initJourneys({ show, select, cover, playable, compare });
+const books = initBooks({
+  show, select, dialog, content, cover, playable,
+  focus: () => active?.year ?? focusYear,
+  goTo(year) {
+    battlesOnly = false;
+    clearFilters();
+    moveTo(stepAt(grain, year), year);
+    explore('world');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  },
+});
+$('nations').onclick = () => books.open('home');
+$('dynasties').onclick = () => books.open('parallel');
 const openPeople = initPeople({ show, select, dialog });
 const map = initMap({
   pick: (e) => select(e, 'stay'),
@@ -476,7 +490,8 @@ function source(item) {
   return (
     '<a class="source" href="' +
     item.source +
-    '" target="_blank" rel="noopener noreferrer">参考資料' +
+    '" target="_blank" rel="noopener noreferrer">' +
+    (item.lookup ? 'Wikipediaで調べる' : '参考資料') +
     icon('external') +
     '</a>'
   );
@@ -834,6 +849,7 @@ function render(mode) {
   realms.update(steps[era], grain, battlesOnly);
   renderDetail();
   journeys(active);
+  if (active) books.mount(active, $('detail').querySelector('.reading'));
   map.update(visible, active, noRecord, mode);
   $('count').textContent = (battlesOnly ? '戦場 ' : '出来事 ') + visible.length + '件';
   const all = inPeriod(here());
@@ -1119,7 +1135,8 @@ $('quiz').onclick = quiz;
 $('help').onclick = () =>
   show(
     'ECHOES OF WAR の遊び方',
-    '<h3>日本史と世界史を順に読む</h3><p>地図の下で通史を選ぶと、目次から主な転換点を開けます。解説の最後で別の地域と比較したり、次の出来事に進んだりできます。読んだ位置はブラウザに保存します。</p>' +
+    '<h3>国ごとの歴史を読む</h3><p>上の「国の歴史」で国を選ぶと、王朝、皇帝や政権の時代、出来事の順に詳しくなります。各時代には版図の移り変わりを示す地図があります。「王朝比較」では、各国の王朝をひとつの時間軸に並べて見られます。</p>' +
+      '<h3>日本史と世界史を順に読む</h3><p>地図の下で通史を選ぶと、目次から主な転換点を開けます。解説の最後で別の地域と比較したり、次の出来事に進んだりできます。読んだ位置はブラウザに保存します。</p>' +
       '<h3>年代を選ぶ</h3><p>年を押して西暦・紀元前を入力するか、目盛りを動かして年代を選びます。「目盛り」で時代・世紀・25年・10年・1年を切り替えると、ピンと版図も同じ細かさで分かれます。記録のない年は飛ばします。</p>' +
       '<h3>地図を探索する</h3><p>ピンや国を押して解説を読みます。数字は近くの出来事の件数です。＋で拡大して地図を動かせます。地域を選ぶと、右隣で現在の国・地域まで絞り込めます。年代を動かしても、拡大した場所はそのままです。</p>' +
       '<h3>戦いに参加する</h3><p>赤地に金の旗が参戦できる場所です。「戦場一覧」から全時代の戦場だけを地図に表示したり、「出陣」で直接参加したりできます。地図の下の「歴史の旅」や上の人物一覧から、各地の前史を開くこともできます。「前史」「戦い」「その後」を押すと、歴史を順にたどれます。「戦いに参加」で、当時の人々をモデルにした架空の主人公としてゲームを始めます。</p>' +
@@ -1141,3 +1158,5 @@ else {
   explore();
   if (params.get('battles') === '1') showBattles();
 }
+// A link to a page of the history book opens it over the map.
+if (params.get('book')) books.open(params.get('book'));

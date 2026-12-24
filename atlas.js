@@ -2,6 +2,7 @@ import japan from './data/japan.js';
 import { snapshots } from './data/realms.js';
 import { realms } from './data/realms/index.js';
 import { notes } from './data/chronology/index.js';
+import { chapters } from './data/nations/index.js';
 import { campaigns } from './data/campaigns.js';
 import { variantEvents } from './assets/game/variants.js';
 import leadIns from './data/lead-ins.js';
@@ -24,6 +25,7 @@ export const events = [
   ...campaigns,
   ...variantEvents,
   ...japan,
+  ...chapters(themes),
   ...notes(themes),
 ].sort((a, b) => a.year - b.year);
 export const byId = new Map(events.map((item) => [item.id, item]));
