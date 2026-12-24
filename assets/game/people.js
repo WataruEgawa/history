@@ -57,6 +57,15 @@ function chapter(route) {
   </div>`;
 }
 
+// Faces of the figures a text names, for pages without a painting of their own.
+const faces = new Map();
+for (const route of routes)
+  for (const { name, face: src } of historicalCast(route.stage))
+    if (name.replace(/[・=]/g, '').length > 2 && !faces.has(name)) faces.set(name, face(src));
+export function faceIn(text) {
+  for (const [name, src] of faces) if (text.includes(name)) return { name, src };
+}
+
 export function initPeople({ show, select, dialog }) {
   const content = dialog.querySelector('#content');
   const people = new Map();
