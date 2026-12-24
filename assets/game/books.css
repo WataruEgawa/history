@@ -744,3 +744,90 @@
     display: none;
   }
 }
+
+/* The way back stays in view however far the page is scrolled. */
+.way {
+  position: sticky;
+  top: -17px;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: -17px -24px 14px;
+  padding: 7px 24px;
+  background: #0f222d;
+  border-bottom: 1px solid #c79e5c66;
+  box-shadow: 0 4px 12px #0006;
+}
+.way .back {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 42px;
+  padding: 0 14px 0 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #1a1710;
+  background: #ebc989;
+  border-radius: 21px;
+}
+.way .crumbs,
+.lanes .crumbs {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  white-space: nowrap;
+  scrollbar-width: none;
+}
+.way .crumbs button,
+.way .crumbs b {
+  flex: none;
+}
+.way .crumbs button {
+  min-height: 42px;
+}
+.book-ribbon {
+  position: fixed;
+  z-index: 30;
+  left: 50%;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  max-width: calc(100vw - 24px);
+  color: #1a1710;
+  background: #f0d299;
+  border-radius: 25px;
+  box-shadow: 0 4px 18px #000b;
+}
+.book-ribbon[hidden] {
+  display: none;
+}
+.book-ribbon button {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px 0 16px;
+  font-size: 14px;
+  font-weight: 700;
+  min-width: 0;
+}
+.book-ribbon button:last-child {
+  flex: none;
+  padding: 0 14px 0 8px;
+}
+.book-ribbon span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 740px) {
+  .way {
+    top: -14px;
+    margin: -14px -16px 12px;
+    padding: 6px 16px;
+  }
+}

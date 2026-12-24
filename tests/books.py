@@ -35,8 +35,16 @@ with sync_playwright() as p:
         title("雍正帝")
         press('.links [data-article="cn-junjichu"]')
         title("軍機処が置かれる")
-        a.go_back()
+        # The way back is on screen at the foot of a long page, and returns
+        # to the line that was being read.
+        content = a.locator("#content")
+        content.evaluate("(c) => { c.scrollTop = c.scrollHeight; }")
+        for part in [".way .back", ".way .crumbs"]:
+            box = a.locator(part).bounding_box()
+            assert 0 < box["y"] < 160, (w, part, box)
+        press(".way .back")
         title("雍正帝")
+        assert content.evaluate("(c) => c.scrollTop") > 100
         a.go_back()
         title("清")
         press('.reigns [data-book$="cn-kangxi"]')
@@ -46,8 +54,14 @@ with sync_playwright() as p:
         expect(a.locator("#dialog")).to_be_hidden()
         assert "台湾" in a.locator(".reading h2").inner_text()
         a.wait_for_url(lambda u: "book=" not in u)
-        press(".in-book")
+        assert "康熙帝" in a.locator(".book-ribbon span").inner_text()
+        press(".book-ribbon button")
         title("康熙帝")
+        expect(a.locator(".book-ribbon")).to_be_hidden()
+        press(".way .back")
+        title("清")
+        press('.crumbs [data-book="china"]')
+        title("中国の歴史")
         press("#close")
         a.wait_for_url(lambda u: "book=" not in u)
 

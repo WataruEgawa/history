@@ -178,7 +178,7 @@ export function initBooks({ show, select, dialog, content, cover, playable, goTo
     return chain;
   };
   const crumbs = (chain) =>
-    '<nav class="crumbs" aria-label="現在の場所">' +
+    `<div class="way"><button class="back" data-back="${chain.at(-2)?.[0] ?? ''}">${icon('prev')}戻る</button><nav class="crumbs" aria-label="現在の場所">` +
     chain
       .map(([path, name], i) =>
         i === chain.length - 1
@@ -186,7 +186,7 @@ export function initBooks({ show, select, dialog, content, cover, playable, goTo
           : `<button data-book="${path}">${name}</button><i>›</i>`,
       )
       .join('') +
-    '</nav>';
+    '</nav></div>';
   const row = (e) =>
     `<button class="moment" data-article="${e.id}">${picture(e)}<span><small>${dateLabel(e)}${playable(e) ? '　⚑ 参戦可' : ''}</small><b>${e.title}</b></span>${icon('next')}</button>`;
   const article = (e, own) =>
@@ -302,7 +302,7 @@ export function initBooks({ show, select, dialog, content, cover, playable, goTo
       .filter((x) => !x.revision && region(x.country) !== region(e.country))
       .sort((a, b) => Math.abs(a.year - e.year) - Math.abs(b.year - e.year) || importance(b) - importance(a))
       .slice(0, 4);
-    const chain = page ? [...trail(page), ['', e.title]] : [['', '国ごとの歴史'], ['', e.title]];
+    const chain = page ? [...trail(page), ['article/' + e.id, e.title]] : [['', '国ごとの歴史'], ['article/' + e.id, e.title]];
     const [x, y] = project(e.lon, e.lat);
     const side = (item, label) =>
       item ? `<button data-article="${item.id}"><small>${label}　${dateLabel(item)}</small>${item.title}</button>` : '<span></span>';
@@ -377,6 +377,7 @@ export function initBooks({ show, select, dialog, content, cover, playable, goTo
   };
   let turning = false;
   function draw(path, options = {}) {
+    shown = path;
     turning = true;
     used = new Set();
     if (path === 'parallel') {
@@ -386,6 +387,7 @@ export function initBooks({ show, select, dialog, content, cover, playable, goTo
         year: options.year ?? focus(),
         lane: options.lane,
         goTo(year) {
+          leave();
           dialog.close();
           goTo(year);
         },
@@ -400,17 +402,59 @@ export function initBooks({ show, select, dialog, content, cover, playable, goTo
       wire(page);
     }
     turning = false;
+    ribbon.hidden = true;
+    const trail = content.querySelector('.crumbs');
+    trail.scrollLeft = trail.scrollWidth;
   }
   // Each page is a step in the browser's history, so the phone's back
   // gesture returns to the chapter before.
   function open(path, options) {
     path = path === 'home' ? '' : path;
-    history.pushState({ book: path }, '', url(path));
+    // Steps taken inside the book can be undone one by one.
+    const depth = dialog.open && content.querySelector('.book') ? (history.state?.depth ?? 0) + 1 : 0;
+    remember();
+    history.pushState({ book: path, depth }, '', url(path));
     draw(path, options);
   }
+  // Going back returns to the same line of the page, not to its top.
+  const spots = new Map();
+  let shown = null;
+  function remember() {
+    if (shown !== null && content.querySelector('.book')) spots.set(shown, content.scrollTop);
+  }
+  function back(parent) {
+    if (history.state?.depth > 0) history.back();
+    else if (shown === '') dialog.close();
+    else {
+      history.replaceState({ book: parent, depth: 0 }, '', url(parent));
+      draw(parent);
+    }
+  }
+  // After a jump to the map this ribbon keeps the way back to the page.
+  const ribbon = document.createElement('div');
+  ribbon.className = 'book-ribbon';
+  ribbon.hidden = true;
+  ribbon.innerHTML = `<button>${icon('prev')}<span></span></button><button aria-label="戻るボタンを消す">${icon('close')}</button>`;
+  document.body.append(ribbon);
+  let left = '';
+  ribbon.firstElementChild.onclick = () => {
+    open(left);
+    content.scrollTop = spots.get(left) || 0;
+  };
+  ribbon.lastElementChild.onclick = () => (ribbon.hidden = true);
+  function leave() {
+    remember();
+    left = shown || '';
+    const page = left.startsWith('article/') ? byId.get(left.slice(8)) : find(left);
+    ribbon.querySelector('span').textContent =
+      left === 'parallel' ? '王朝比較に戻る' : `「${page ? page.title || page.name : '国ごとの歴史'}」に戻る`;
+    ribbon.hidden = false;
+  }
   content.addEventListener('click', (e) => {
-    const link = e.target.closest('[data-book],[data-article],[data-map]');
+    const link = e.target.closest('[data-back],[data-book],[data-article],[data-map]');
     if (!link || !content.querySelector('.book')) return;
+    if ('back' in link.dataset) return back(link.dataset.back);
+    if (link.dataset.map) leave();
     if (link.dataset.map) return select(byId.get(link.dataset.map), 'world');
     if (link.dataset.article) return open('article/' + link.dataset.article);
     open(link.dataset.book, {
@@ -423,7 +467,11 @@ export function initBooks({ show, select, dialog, content, cover, playable, goTo
   });
   window.addEventListener('popstate', () => {
     const path = new URLSearchParams(location.search).get('book');
-    if (path) draw(path === 'home' ? '' : path);
+    if (path) {
+      const page = path === 'home' ? '' : path;
+      draw(page);
+      content.scrollTop = spots.get(page) || 0;
+    }
     else if (dialog.open && content.querySelector('.book')) dialog.close();
   });
   return {
