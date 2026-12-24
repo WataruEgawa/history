@@ -64,8 +64,13 @@ function dates(text) {
   if (m) return (m[3] ? 'c. ' : '') + m[2] + (m[1] || / BC/.test(text) ? ' BC' : '');
   m = text.match(/^(c\. )?([\d,]+(?: BC)?)年(ごろ)?$/);
   if (m) return (m[1] || m[3] ? 'c. ' : '') + m[2];
-  m = text.match(/^((?:紀元前)?[\d,]+(?: BC)?)年? – (現在|[\d,]+(?: BC)?年?)$/);
-  if (m) return dates(m[1]) + ' – ' + (m[2] === '現在' ? 'today' : m[2].replace('年', ''));
+  m = text.match(/^(.+?) – (.+)$/);
+  if (m) {
+    const [from, to] = [m[1], m[2]].map((part) =>
+      part === '現在' ? 'today' : japanese.test(part) || /年/.test(part) ? (dates(part) ?? exact.get(part)) : part,
+    );
+    return from && to ? from + ' – ' + to : null;
+  }
   m = text.match(/^前(\d+)$/);
   if (m) return m[1] + ' BC';
   return null;
@@ -97,10 +102,10 @@ export function tr(text) {
   const core = tidy(text.replaceAll('　', ' '));
   const found = convert(core, 0);
   if (found === null) return text;
-  return (/^[ \n\t\r]/.test(text) ? ' ' : '') + found + (/[ \n\t\r]$/.test(text) ? ' ' : '');
+  return (/^\s/.test(text) ? ' ' : '') + found + (/\s$/.test(text) ? ' ' : '');
 }
 
-const spoken = ['aria-label', 'title', 'placeholder', 'alt', 'aria-valuetext', 'label', 'content'];
+const spoken = ['aria-label', 'title', 'placeholder', 'alt', 'aria-valuetext', 'label', 'content', 'data-label'];
 function word(node) {
   if (node.parentElement?.closest('[data-language]')) return;
   const next = tr(node.data);

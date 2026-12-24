@@ -8,6 +8,7 @@ import pages from './nations.js';
 import places from './places.js';
 import articles from './articles.js';
 import { powers, changes } from './realms.js';
+import battles from './battles.js';
 import * as sheets from './sources.js';
 
 const rows = (text) => text.split('\n').filter(Boolean).map((line) => line.split('|'));
@@ -60,4 +61,5 @@ export function teachAll({ learn, teach, nameCountry }) {
     if (line) teach(line, note);
   }
   learn(changes);
+  learn(battles);
 }

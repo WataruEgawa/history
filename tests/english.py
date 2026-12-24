@@ -40,13 +40,18 @@ def check(browser, phone):
         left = page.evaluate(LEFT)
         assert not left, (path, left[:8])
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), path
-    for button in ["#help", "#chronology", "#quiz", "#saved", "#realms", "#era"]:
+    for button in ["#help", "#chronology", "#quiz", "#saved", "#realms", "#era", "#battleList", "#campaigns", "#people"]:
         page.goto("about:blank")
         page.goto(ATLAS)
         page.locator(button).click()
         expect(page.locator("#dialog")).to_be_visible()
         left = page.evaluate(LEFT)
         assert not left, (button, left[:8])
+    for battle in ["jp-honnoji", "cn-guandu", "gr-salamis", "fr-crecy", "gb-britain-air"]:
+        page.goto("about:blank")
+        page.goto(ATLAS + "#" + battle)
+        expect(page.locator("#detail .enlist")).to_be_visible()
+        assert not page.evaluate(LEFT), (battle, page.evaluate(LEFT)[:8])
     page.goto("about:blank")
     page.goto(ATLAS)
     page.locator("#search").click()
