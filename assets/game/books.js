@@ -6,6 +6,7 @@ import { project } from '../../map.js';
 import { icon } from '../../icons.js';
 import { importance, starLabel } from './importance.js';
 import { parallel } from './parallel.js';
+import { faceIn } from './people.js';
 import world from '../../data/world.js';
 
 export { nations };
@@ -103,6 +104,20 @@ const join = (a, b) => [
   Math.max(a[2], b[2]),
   Math.max(a[3], b[3]),
 ];
+// A small chart of the place an article speaks of, with its realms that year.
+export function chart(e) {
+  const [x, y] = project(e.lon, e.lat);
+  const w = 132,
+    h = 88;
+  const left = Math.max(0, Math.min(1440 - w, x - w / 2)),
+    top = y - h / 2;
+  const near = worldAt(e.year).filter((s) => {
+    const b = box(s.area);
+    return b[2] > left && b[0] < left + w && b[3] > top && b[1] < top + h;
+  });
+  const side = x - left > w * 0.62 ? -1 : 1;
+  return `<svg class="chart" viewBox="${left.toFixed(1)} ${top.toFixed(1)} ${w} ${h}" aria-hidden="true"><use href="#land" class="ground"/><g stroke-width=".35">${near.map(paint).join('')}</g><circle cx="${x}" cy="${y}" r="5.5"/><circle class="spot" cx="${x}" cy="${y}" r="2.4"/><text x="${(x + side * 7.5).toFixed(1)}" y="${(y + 2.6).toFixed(1)}" text-anchor="${side > 0 ? 'start' : 'end'}">${e.place}</text></svg>`;
+}
 export function territory(page) {
   const age = page.age || page;
   const own = (age.realms || []).map((name) => byName.get(name)).filter(Boolean);
@@ -153,7 +168,23 @@ export function territory(page) {
 }
 
 export function initBooks({ show, select, dialog, content, cover, playable, goTo, focus }) {
-  const picture = (e) => `<span class="plate">${cover(e)}</span>`;
+  // A portrait joins the scene when the text names someone in the gallery.
+  const scene = (e) => {
+    const sitter = !art(e) && !playable(e) && faceIn(e.title + e.text);
+    return cover(e) + (sitter ? `<img class="sitter" src="${sitter.src}" alt="" loading="lazy">` : '');
+  };
+  const picture = (e) => `<span class="plate">${scene(e)}</span>`;
+  // Scenes are shared by many articles: on one page a repeat becomes a chart.
+  const fresh = (e) => {
+    const view = scene(e);
+    const again = printed.has(view);
+    printed.add(view);
+    if (!again) return `<span class="plate">${view}</span>`;
+    if (printed.has(e.place)) return '';
+    printed.add(e.place);
+    return `<span class="plate">${chart(e)}</span>`;
+  };
+  let printed = new Set();
   // Chapters on one page show different scenes, set in the country itself.
   let used = new Set();
   const face = (p) => {
@@ -189,10 +220,12 @@ export function initBooks({ show, select, dialog, content, cover, playable, goTo
     '</nav></div>';
   const row = (e) =>
     `<button class="moment" data-article="${e.id}">${picture(e)}<span><small>${dateLabel(e)}${playable(e) ? '　⚑ 参戦可' : ''}</small><b>${e.title}</b></span>${icon('next')}</button>`;
-  const article = (e, own) =>
-    `<article class="entry"><button class="look" data-article="${e.id}" aria-label="${e.title}を詳しく">${picture(e)}</button>
+  const article = (e, own) => {
+    const plate = fresh(e);
+    return `<article class="entry${plate ? '' : ' plain'}">${plate && `<button class="look" data-article="${e.id}" aria-label="${e.title}を詳しく">${plate}</button>`}
       <div><small>${dateLabel(e)}　${country(e.country)}・${e.place}</small><h4>${e.title}</h4><p>${linked(e.text, own)}</p>
       <div class="links"><button data-article="${e.id}">詳しく</button><button data-map="${e.id}">地図で見る</button></div></div></article>`;
+  };
   const records = (page) => {
     const list = page.age || !page.reigns ? page.notes : [...page.notes, ...page.reigns.flatMap((r) => r.notes)];
     if (!list.length) return '';
@@ -380,6 +413,7 @@ export function initBooks({ show, select, dialog, content, cover, playable, goTo
     shown = path;
     turning = true;
     used = new Set();
+    printed = new Set();
     if (path === 'parallel') {
       show('王朝を並べて見る', '<div class="book lanes"></div>');
       parallel(content.querySelector('.lanes'), {
