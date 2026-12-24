@@ -23,6 +23,18 @@ export function panelFor(e) {
   const y = e.year,
     c = e.country,
     t = e.title + e.text;
+  // Places now in Russia that belong to the story of Ming and Qing.
+  const northern = { 'ru-nurgan': 53, 'ru-nerchinsk': 55, 'ru-kyakhta': 59 }[e.id];
+  if (northern) return northern;
+  if (e.lookup && c === 'CN' && y < 1912) {
+    if (/モンゴル|チベット|青海|新疆|契丹|ジュンガル|外モンゴル/.test(e.title)) return 59;
+    if (y < -770) return 48;
+    if (e.theme === '戦争・紛争' || /の乱|長城|兵馬俑|反乱/.test(e.title)) return y < 600 ? 49 : 54;
+    if (/船|海|港|運河|台湾/.test(e.title)) return y >= 1840 ? 56 : /運河/.test(e.title) ? 52 : 53;
+    if (e.theme === '交易・交流') return y >= 1840 ? 56 : y < 600 ? 32 : y < 1000 ? 51 : 52;
+    if (['文化・宗教', '科学・技術'].includes(e.theme)) return 50;
+    return y >= 1636 ? 55 : y >= 1200 ? 54 : y >= 600 ? 51 : 50;
+  }
   const japanese = c === 'JP';
   if (japanese) {
     if (y < 620 && /仏|寺|飛鳥/.test(t)) return 3;
