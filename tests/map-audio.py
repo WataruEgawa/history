@@ -82,7 +82,7 @@ def check_map(pw, autoplay):
         executable_path=os.environ.get("CHROMIUM"),
         args=["--autoplay-policy=" + policy, "--no-sandbox"],
     )
-    page = browser.new_page(
+    page = browser.new_page(locale="ja-JP", 
         viewport=(
             {"width": 1280, "height": 720}
             if autoplay
@@ -158,7 +158,7 @@ def check_score(pw):
     browser = pw.chromium.launch(
         executable_path=os.environ.get("CHROMIUM"), args=["--no-sandbox"]
     )
-    page = browser.new_page()
+    page = browser.new_page(locale="ja-JP")
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.add_init_script("window.AudioContext=window.webkitAudioContext=undefined")

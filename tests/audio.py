@@ -136,7 +136,7 @@ with sync_playwright() as playwright:
         executable_path=os.environ.get("CHROMIUM"),
         args=["--autoplay-policy=no-user-gesture-required", "--no-sandbox"],
     )
-    page = browser.new_page()
+    page = browser.new_page(locale="ja-JP")
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     result = check_engine(page)

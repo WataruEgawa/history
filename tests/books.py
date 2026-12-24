@@ -8,7 +8,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.environ.get("CHROMIUM"), args=["--disable-gpu"])
     for w, h in [(390, 844), (320, 667), (1280, 860)]:
         phone = w < 700
-        a = b.new_page(viewport={"width": w, "height": h}, is_mobile=phone, has_touch=phone)
+        a = b.new_page(locale="ja-JP", viewport={"width": w, "height": h}, is_mobile=phone, has_touch=phone)
         a.set_default_timeout(12000)
         errs = []
         a.on("pageerror", lambda e: errs.append(e))

@@ -11,7 +11,7 @@ ATLAS = ROOT + "assets/game/atlas.html"
 
 def verify(browser, width, height):
     touch = width < 950
-    page = browser.new_page(
+    page = browser.new_page(locale="ja-JP", 
         viewport={"width": width, "height": height},
         is_mobile=touch,
         has_touch=touch,

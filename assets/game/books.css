@@ -702,13 +702,13 @@
   font: 700 17px var(--number);
 }
 @media (max-width: 740px) {
-  nav[aria-label='地図と年表'] {
+  header nav[aria-label] {
     justify-content: space-between;
   }
-  nav[aria-label='地図と年表'] button {
+  header nav[aria-label] button {
     padding: 0 3px;
   }
-  nav[aria-label='地図と年表'] .icon {
+  header nav[aria-label] .icon {
     display: none;
   }
   .book .crumbs {
@@ -732,7 +732,7 @@
 
 /* Five entries need room beside the tools. */
 @media (min-width: 741px) and (max-width: 1500px) {
-  nav[aria-label='地図と年表'] {
+  header nav[aria-label] {
     gap: 4px;
   }
   .tools button span {
@@ -740,7 +740,7 @@
   }
 }
 @media (min-width: 741px) and (max-width: 1150px) {
-  nav[aria-label='地図と年表'] .icon {
+  header nav[aria-label] .icon {
     display: none;
   }
 }
@@ -879,4 +879,57 @@
 
 .entry.plain {
   grid-template-columns: 1fr;
+}
+
+/* English pages wait for their words, then set them a little tighter. */
+.waiting body {
+  visibility: hidden;
+}
+.tools .language b {
+  font: 700 0.8rem/1 system-ui, sans-serif;
+  letter-spacing: 0.02em;
+}
+.english .lane-heads button {
+  overflow-wrap: anywhere;
+  font-size: 0.7rem;
+  line-height: 1.15;
+}
+.english #epochs button {
+  letter-spacing: 0;
+}
+@media (max-width: 740px) {
+  .english #epochs button {
+    font-size: 0.66rem;
+  }
+}
+@media (min-width: 741px) and (max-width: 1500px) {
+  .english .brand small {
+    display: none;
+  }
+  .english nav button {
+    padding-inline: 7px;
+    white-space: nowrap;
+  }
+  .english nav {
+    gap: 6px;
+  }
+  .english .tools button {
+    min-width: 38px;
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 740px) {
+  .english header nav button {
+    gap: 4px;
+    padding-inline: 3px;
+    font-size: 11.5px;
+  }
+  .english header nav .icon {
+    display: none;
+  }
+}
+@media (min-width: 741px) and (max-width: 1023px) {
+  .english .brand span {
+    display: none;
+  }
 }

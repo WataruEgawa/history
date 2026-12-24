@@ -10,7 +10,7 @@ URL = ROOT + "assets/game/atlas.html"
 
 def verify(browser, w, h):
     mobile = w < 950
-    page = browser.new_page(
+    page = browser.new_page(locale="ja-JP", 
         viewport={"width": w, "height": h}, is_mobile=mobile, has_touch=mobile
     )
     page.set_default_timeout(12000)

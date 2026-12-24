@@ -4,6 +4,7 @@ import { realms, worldAt, extent } from '../../data/realms/index.js';
 import { paint } from './realms.js';
 import { project } from '../../map.js';
 import { icon } from '../../icons.js';
+import { english, tr } from './i18n.js';
 import { importance, starLabel } from './importance.js';
 import { parallel } from './parallel.js';
 import { faceIn } from './people.js';
@@ -62,11 +63,16 @@ export function find(path) {
 const terms = new Map();
 for (const n of nations)
   for (const p of n.ages.flatMap((a) => [a, ...a.reigns]))
-    if (/^[^・、とのから（]{3,}$/.test(p.name) && !/時代$|植民地/.test(p.name)) terms.set(p.name, p.path);
-const pattern = new RegExp([...terms.keys()].sort((a, b) => b.length - a.length).join('|'), 'g');
+    if (/^[^・、とのから（]{3,}$/.test(p.name) && !/時代$|植民地/.test(p.name)) {
+      const name = tr(p.name).replace(/^The /, '');
+      // English prose needs whole names, not single common words.
+      if (!english || /^[A-Z].{4,}$/.test(name)) terms.set(name, p.path);
+    }
+const names = [...terms.keys()].sort((a, b) => b.length - a.length).join('|');
+const pattern = new RegExp(english ? `\\b(?:${names.replace(/[()]/g, '\\$&')})\\b` : names, 'g');
 export function linked(text, own = '') {
   const used = new Set([own]);
-  return text.replace(pattern, (name) => {
+  return tr(text).replace(pattern, (name) => {
     const path = terms.get(name);
     if (used.has(path)) return name;
     used.add(path);
@@ -144,8 +150,8 @@ export function territory(page) {
     const label = (s, main) => {
       const [x, y] = project(s.lon, s.lat);
       const size = w / (main ? 21 : 32);
-      const name = s.name.replace(/（.*?）/g, '');
-      const half = (name.length * size) / 2;
+      const name = tr(s.name.replace(/（.*?）/g, ''));
+      const half = (name.length * size * (english ? 0.56 : 1)) / 2;
       if (x - half < view[0] || x + half > view[0] + w || y < view[1] + size || y > view[1] + h - size) return '';
       if (placed.some((b) => Math.abs(b.x - x) < b.half + half && Math.abs(b.y - y) < size * 1.15)) return '';
       placed.push({ x, y, half });

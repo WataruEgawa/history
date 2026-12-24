@@ -9,7 +9,7 @@ with sync_playwright() as p:
     )
     for w, h in [(1440, 920), (390, 844), (320, 667), (1024, 768)]:
         phone = w < 700
-        a = b.new_page(
+        a = b.new_page(locale="ja-JP", 
             viewport={"width": w, "height": h}, is_mobile=phone, has_touch=phone
         )
         a.set_default_timeout(12000)

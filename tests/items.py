@@ -52,7 +52,7 @@ with sync_playwright() as pw:
         (1280, 720),
     ]:
         phone = w < 1000
-        page = browser.new_page(
+        page = browser.new_page(locale="ja-JP", 
             viewport={"width": w, "height": h}, is_mobile=phone, has_touch=phone
         )
         page.route(
