@@ -20,7 +20,7 @@ LEFT = """() => {
 }"""
 PAGES = [
     "", "?book=home", "?book=china", "?book=china/cn-qing-dynasty", "?book=china/cn-qing-dynasty/cn-kangxi",
-    "?book=article/jp-daibutsu", "?book=parallel", "?grain=century&year=1450", "?grain=year&year=1945", "#it-rome-treaties",
+    "?book=article/jp-daibutsu", "?book=article/gr-thera", "?book=parallel", "?grain=century&year=1450", "?grain=year&year=1945", "#it-rome-treaties",
 ]
 
 
@@ -39,6 +39,7 @@ def check(browser, phone):
         page.wait_for_timeout(400)
         left = page.evaluate(LEFT)
         assert not left, (path, left[:8])
+        assert "c. ·" not in page.inner_text("body"), path
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), path
     for button in ["#help", "#chronology", "#quiz", "#saved", "#realms", "#era", "#battleList", "#campaigns", "#people"]:
         page.goto("about:blank")
