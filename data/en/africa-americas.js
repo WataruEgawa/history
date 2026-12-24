@@ -168,4 +168,24 @@ nuclear-free-nz|New Zealand becomes nuclear-free by law|It banned ships that car
 apology|Australia apologises to the Stolen Generations|In Parliament Prime Minister Rudd said sorry to Indigenous children taken from their families, a key step towards reconciliation.
 marshall-stick|Island states press for a 1.5-degree goal|The Marshall Islands and others facing rising seas urged tougher limits on warming. The target was written into the Paris Agreement.
 tonga-eruption|An undersea volcano erupts near Tonga|Its plume rose over fifty kilometres, and pressure waves circled the Earth. The islands' cable was cut, and they lost contact for a time.
+giza-khafre|The Great Sphinx is carved from the rock|Near Khafre's pyramid lies a giant with a lion's body and a human face, about 73 metres long. Many think that it bears the king's own features.
+moscow-papyrus|Problems in arithmetic on papyrus|Scribes copied exercises on the volume of granaries, the area of fields and the sharing of loaves. One gives the correct volume of a pyramid with its top cut off.
+tutankhamun-king|A boy king restores the old gods|Coming to the throne after his father's religious revolution, Tutankhamun took the god Amun's name into his own and repaired the temples. He died at about 19.
+necho-canal|A canal from the Nile to the Red Sea|Herodotus says that King Necho II had it dug and gave up. Darius I of Persia later completed it and set up stones to mark the work.
+philae|The last great temple of Isis is closed|Worshippers had kept coming to this southern island long after Egypt turned Christian. Justinian ordered it shut, and the age of the old gods was over.
+kilimanjaro|A torch on the mountain on independence night|To mark the freedom of Tanganyika a torch was lit on Africa's highest peak. Its first leader, Nyerere, hoped to build a nation on the village community.
+lewis-clark|Lewis and Clark head west|Sent by the president, they went up the rivers, over the mountains and reached the Pacific. Sacagawea, a Shoshone interpreter, and other Native people made the journey possible.
+stowe|Uncle Tom's Cabin stirs the nation|Harriet Beecher Stowe's novel showed enslaved families torn apart. It is said to have sold 300,000 copies in a year, strengthening the case against slavery and enraging the South.
+yellowstone|The world's first national park|A land of geysers and vivid hot springs was set aside for the enjoyment of the people. The Native nations who had long used it were gradually shut out.
+carnegie|The steel king Carnegie sells his company|A poor immigrant who had built a giant of steel, he gave away most of his fortune to libraries and schools. Yet men had died in a strike at his works.
+hollywood|The Jazz Singer, a film with a voice|Audiences were amazed to hear people on screen sing and speak. Silent films soon had their day, and Hollywood became the world's centre of entertainment.
+disneyland|A park of dreams opens in California|Visitors could walk through the world of the films, and the opening was shown on national television. Families came by car, a picture of postwar prosperity.
+shuttle|The Space Shuttle flies for the first time|Columbia, a winged craft that could be used again, returned to land on a runway. Shuttles flew 135 times, but two disasters killed 14 astronauts.
+olmec-writing|Sixty-two signs on a stone|A slab found near the Gulf coast bears rows of signs shaped like maize and insects. Some hold it to be the oldest writing in the Americas. It has not been read.
+santa-anna|The Pastry War with France|Citing, among others, a pastry cook whose shop was wrecked in a riot, France demanded damages and shelled the port. Mexico promised to pay.
+marley|Bob Marley takes reggae to the world|Music from poor streets of Jamaica began to be heard widely through an album on an overseas label. Its songs of resistance and peace spoke to the young everywhere.
+darwin-galapagos|Darwin studies the creatures of the Galapagos|The young man aboard the survey ship Beagle noticed that birds and tortoises differed a little from island to island. His specimens later helped to form his idea of evolution.
+stevenson|The author of Treasure Island settles in Samoa|Stevenson came for his health and was known to the villagers as the teller of tales. He wrote in support of islanders caught up in the rivalry of the great powers.
+hillary|Two men stand on top of Everest|Edmund Hillary of New Zealand and the Sherpa Tenzing Norgay made the first ascent of the world's highest mountain. Asked who was first, they long answered: together.
+vanuatu|Islands ruled by two empires become Vanuatu|Joint rule by Britain and France, with two police forces and two school systems, ended after seventy-odd years. The new country has spoken out against nuclear arms and on climate change.
 `;

@@ -288,4 +288,59 @@ ceausescu|The fall of Ceausescu|Romanians rose against a dictator who had forced
 sarajevo-siege|The siege of Sarajevo begins|The capital of newly independent Bosnia endured shells and snipers for nearly four years. Over 10,000 died, and the UN's limits were exposed.
 eu-romania|Romania and Bulgaria join the EU|It came some seventeen years after the end of socialist rule. Many went west to work, while corruption remained a challenge at home.
 kosovo-2008|Kosovo declares independence|After war, NATO bombing and years of UN administration it proclaimed itself a state. Serbia, Russia and others still do not recognise it.
+linear-b|The oldest Greek, in a palace's accounts|Clay tablets listing sheep and oil lay in the burned palace. In 1952, more than 3,000 years later, the architect Michael Ventris deciphered Linear B and showed that it was Greek.
+epidaurus|A stone theatre where voices carry|In a sanctuary of the healing god a half-circle of seats was cut into a hillside. Voices reach the top row, and ancient plays are still staged there in summer.
+vergina|King Philip II is murdered|The Macedonian who had mastered Greece was stabbed by a bodyguard at his daughter's wedding, and Alexander, aged 20, took over. A golden chest thought to be Philip's was found in 1977.
+nike|Victory alights on a ship's prow|A marble goddess, thought to mark a naval victory, was set up in an island sanctuary. Known for her wings and windblown dress, she was found in the 19th century and stands in the Louvre.
+athens-2004|The Olympics come home|Athens held the summer games 108 years after the first modern ones. Ancient Olympia was a venue too, but the cost weighed on the country's finances.
+pythagoras|Pythagoras founds a community in southern Italy|He is said to have seen the order of the world in numbers, and his followers lived and studied together. The theorem on right triangles bears his name, though nothing he wrote survives.
+claudius-aqueduct|The Claudian aqueduct brings water to Rome|A channel some 69 kilometres long came in on rows of arches. It fed baths and fountains, and its tall stone line still crosses the countryside.
+caracalla-baths|The Baths of Caracalla open|Hot and cold rooms, exercise yards and libraries filled a gigantic complex. People of every rank came to relax and meet.
+jerome|The Bible is put into Latin|The scholar Jerome made a new translation from Hebrew and Greek texts. Known as the Vulgate, it became the standard of medieval western Europe.
+genoa-bank|A bank takes on a city's debts|Creditors of seafaring Genoa formed the Bank of Saint George. It collected taxes and even ran colonies, and it is seen as a forerunner of modern banking.
+savonarola|Lorenzo, patron of the arts, dies|Lorenzo de' Medici had supported the young Michelangelo and kept Italy's states in balance. His family was soon driven out, and the friar Savonarola came to lead the city.
+bassi|Laura Bassi teaches at the university|With a degree in philosophy at 20 she became one of the first women in Europe to hold a university post. For years she also taught Newton's physics in a laboratory at home.
+galvani|A twitching frog's leg and electricity in life|The anatomist Galvani saw frogs' legs jerk when touched with metal. His dispute with Volta over the cause led on to the invention of the battery.
+verdi|Verdi's Nabucco triumphs|Its chorus of captives longing for home won over the audience. The composer's name later came to be tied to the hope of a united Italy.
+marconi|Marconi sends signals by radio|At 21 he sent a wireless signal from the family garden to beyond a hill. Within years it crossed the Atlantic and became a lifeline for ships in distress.
+euro-italy|From the lira to the euro|Euro notes and coins came into use in twelve countries, Italy among them. Shopping across borders grew easier, but each country gave up setting its own interest rate.
+lugdunum|Rome builds a chief city for Gaul|Lugdunum was founded on a hill where two rivers meet. Roads ran out from it on every side, and a theatre and arena followed. It is the beginning of today's Lyon.
+pippin|Pippin, mayor of the palace, becomes king|He sent the last powerless Merovingian to a monastery and took the crown. The pope's backing gave the new royal house its legitimacy.
+rollo|The Viking leader Rollo is given land|The West Frankish king granted him the lower Seine if he would stop raiding and defend it. The land of the Northmen came to be called Normandy.
+descartes|Descartes's Discourse on the Method|Doubting everything, he argued that his own existence as a thinker was certain. He also showed how to express shapes in equations, shaping modern philosophy and mathematics.
+de-gaulle|De Gaulle calls for resistance by radio|As France moved to surrender the general spoke over the BBC from London, urging the fight to go on. Few heard it, but it was the start of the Free French.
+cannes|The Cannes Film Festival begins|Put off by war, the festival at last opened on the south coast. Films from many countries gathered, and it grew into a place to talk of cinema as an art.
+bath|Romans build baths at a hot spring|They worshipped the local goddess Sulis together with Minerva and led the water into great baths. Lead tablets cursing thieves have been found in the spring.
+becket|Archbishop Becket is murdered in his cathedral|At odds with King Henry II over the rights of the church, he was cut down by royal knights. Pilgrims flocked to the saint's tomb, as The Canterbury Tales describes.
+agincourt-oxford|A college of scholars to pray for the war dead|All Souls was founded at Oxford for study and for prayer for those who fell in the Hundred Years' War. New colleges went on rising in the university town.
+utopia|Thomas More writes Utopia|His imaginary island without private property was a criticism of farmers driven off the land for sheep. The title, a word for nowhere, came to mean an ideal society.
+globe|The Globe rises beside the Thames|Shakespeare's company carried timbers from an old playhouse to build a round new one. For a penny to stand, people of every rank enjoyed the plays.
+readmission|Jews live openly in England again|More than 360 years after they were expelled the Dutch rabbi Menasseh ben Israel pleaded for them. Cromwell's government tacitly allowed settlement and worship.
+coalbrookdale|Iron made with coke|Abraham Darby smelted ore with baked coal in place of charcoal. Iron could now be made without cutting forests, and seventy years later the first great iron bridge rose nearby.
+scott|Scott's party dies on the way back from the Pole|They arrived in January to find the flag of Norway's Amundsen. All five perished from cold and hunger on the return, leaving diaries and rock samples.
+beveridge|A plan to protect people from cradle to grave|Issued in the midst of war, Beveridge's report proposed insurance for all against illness and unemployment. It laid the base of the postwar welfare state and health service.
+thatcher|Thatcher becomes Britain's first woman prime minister|She sold state industries and curbed the unions. Some credit her with reviving the economy, while others blame her for unemployment and inequality.
+dolly|Dolly the cloned sheep is born|A lamb with the same genes grew from the udder cell of an adult sheep. The power to copy life set off a worldwide debate over its use on people.
+magdeburg-otto|Magdeburg becomes an archbishopric|In a town Otto I loved an archbishop was charged with missions to the Slavs beyond the Elbe. The city's law later served as a model for many towns of eastern Europe.
+barbarossa|Emperor Barbarossa drowns on crusade|Red-bearded Frederick I died crossing a river in Asia Minor. A legend grew that he sleeps inside a mountain and will return to save his country.
+werther|Goethe's Sorrows of Young Werther|A novel in the letters of a young man in hopeless love gripped its readers. People even copied his clothes, and the author was suddenly famous across Europe.
+dietrich|The Blue Angel, an early sound film|With Marlene Dietrich singing, it is a landmark of early German talking pictures. The free culture of Berlin flourished, but within three years many film makers had to leave.
+dresden|Dresden burns in the air raids|From 13 February Allied bombing set fire to a city crowded with refugees. About 25,000 people died, and whether it was militarily needed is still debated.
+coimbra|Portugal's first university|King Denis founded it with the pope's approval. It moved several times between Lisbon and Coimbra, where it settled in the 16th century.
+altamira|A girl finds painted bison in a cave|Visiting with her father, eight-year-old Maria noticed animals on the ceiling. Doubted as fakes at first, they were later accepted as work more than 10,000 years old.
+gaudi|Gaudi takes on the Sagrada Familia|The 31-year-old architect was given a church just begun. He reshaped it after trees and shells and gave it over forty years, until his death. Building still goes on.
+clara|Women win the vote in Spain|In parliament Clara Campoamor argued that women's rights should not have to wait. Equal suffrage entered the constitution, and women voted two years later.
+primary-chronicle|The Primary Chronicle takes shape|Long ascribed to Nestor, a monk of Kyiv, it tells of the beginnings of Rus and its princes. Legend is mixed in, but it is a basic source for the East Slavs.
+fedorov|A dated book is printed in Moscow|Ivan Fyodorov printed the Acts of the Apostles with movable type. He later went west and opened a press in Lviv, in today's Ukraine.
+dostoevsky|Dostoevsky's Crime and Punishment|A poor former student kills a pawnbroker and is crushed by what he has done. Its deep search of the mind has influenced literature around the world.
+nep|Markets are partly allowed after hunger and revolt|Civil war and grain seizures had worn the country out, and sailors mutinied. Lenin's New Economic Policy let farmers sell their surplus, and output recovered.
+solzhenitsyn|A novel of one day in a labour camp|Solzhenitsyn's story brought Stalin's camps into print in the Soviet Union for the first time. The author was later expelled from the country.
+perestroika|Gorbachev pursues reform and disarmament|He promised restructuring and openness, and agreed with the United States to scrap all medium-range nuclear missiles. Freer speech also raised doubts about the Union itself.
+putin|Putin is elected president|After the turmoil of the 1990s he promised to restore a strong state. Exports of oil and gas brought growth, while pressure on the press and opposition increased.
+knarr|Norse ships find islands in the northern sea|In supple ships that rode the waves people crossed by the Faroes to Iceland. They brought families and animals and within decades had shared out the land.
+bergen-hansa|Dried cod and the Hansa at Bergen|German merchants shipped dried fish from the northern seas across Europe. The wooden houses of Bryggen by the harbour have been rebuilt after every fire.
+vasa|The warship Vasa sinks on her first voyage|Top-heavy with guns and carving, she was tipped over by a gust soon after leaving. Raised 333 years later, most of her hull was intact.
+ibsen|Ibsen's A Doll's House is first performed|Nora, treated by her husband like a doll, walks out in the end. The questions it asks about marriage and women's lives caused fierce argument everywhere.
+munch|Munch paints The Scream|A figure covers its ears on a bridge beneath a blood-red sky. From a walk on which he felt a scream pass through nature the painter gave a shape to anxiety.
+mihai|Michael the Brave of Wallachia|He fought the Ottomans and in 1600 briefly held Transylvania and Moldavia too. Murdered the next year, he was later made a symbol of Romanian unity.
 `;

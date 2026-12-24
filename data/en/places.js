@@ -5,7 +5,7 @@ TW Tainan;Taipei
 HK Hong Kong
 VN Rinan;Oc Eo;Hanoi;Hai Phong
 KG Talas
-RU Tyr;Nerchinsk;Kyakhta;Moscow;Kaluga;Tobolsk;Orenburg;St Petersburg;Tula;Vladivostok;Volgograd;Konigsberg
+RU Tyr;Nerchinsk;Kyakhta;Moscow;Kaluga;Tobolsk;Orenburg;St Petersburg;Tula;Vladivostok;Volgograd;Konigsberg;Yasnaya Polyana;Irkutsk
 KZ Astana;Almaty;Baikonur
 JP Tokamachi;Fukuoka;Nara Basin;Sakurai;Osaka;Sakai;Asuka;Ikaruga;Nara;Dazaifu;Oshu;Kochi;Kyoto;Kamakura;Shizuoka;Tanegashima;Omihachiman;Nagasaki;Oyamazaki;Tokyo;Hirosaki;Matsusaka;Yokohama;Seikan Tunnel
 KR Buyeo;Gongju;Gyeongju;Ganghwa;Seoul;Jeonju;Gwangju;Ganghwa Island;Jeju Island;Gunwi
@@ -28,22 +28,22 @@ SA Medina;Riyadh
 CH Basel
 IR Behistun;Susa;Mashhad;Hamadan;Isfahan;Tabriz;Tehran;Gundeshapur
 TR Hattusa;Sardis;Istanbul;Bursa;Van;Ankara;Gaziantep;Kultepe
-EG Cairo;Memphis;Saqqara;Luxor;Deir el-Bahari;Amarna;Abu Simbel;Alexandria;Aswan
+EG Cairo;Memphis;Saqqara;Luxor;Deir el-Bahari;Amarna;Abu Simbel;Alexandria;Aswan;Giza;Philae;Karnak
 TN Carthage
 MA Fez
 DZ Frenda
 AT Vienna
 RS Sremski Karlovci;Belgrade
-GR Knossos;Athens;Antikythera;Heraklion;Patras
-IT Rome;Syracuse;Capua;Milan;Monte Cassino;Canossa;Pisa;Assisi;Ravenna;Florence;Vatican;Padua;Marsala
-FR Nimes;Reims;Verdun;Paris;Avignon;Villers-Cotterets;Versailles;Fontainebleau;Normandy
-GB Colchester;Armagh;Lindisfarne;London;Winchester;Blackburn;Berkeley;Manchester;Cambridge;Liverpool;Belfast
+GR Knossos;Athens;Antikythera;Heraklion;Patras;Mount Olympus;Vergina;Delphi;Samothrace;Epidaurus;Mystras
+IT Rome;Syracuse;Capua;Milan;Monte Cassino;Canossa;Pisa;Assisi;Ravenna;Florence;Vatican;Padua;Marsala;Croton;Bologna;Genoa;Busseto
+FR Nimes;Reims;Verdun;Paris;Avignon;Villers-Cotterets;Versailles;Fontainebleau;Normandy;Cannes;Lyon;Le Havre;Annonay
+GB Colchester;Armagh;Lindisfarne;London;Winchester;Blackburn;Berkeley;Manchester;Cambridge;Liverpool;Belfast;Oxford;Bath;Coalbrookdale;Canterbury Cathedral
 IE Cork;Dublin
-DE Bingen;Lubeck;Nuremberg;Constance;Muhlhausen;Augsburg;Leipzig;Berlin;Cologne;Mannheim;Weimar;Munich
+DE Bingen;Lubeck;Nuremberg;Constance;Muhlhausen;Augsburg;Leipzig;Berlin;Cologne;Mannheim;Weimar;Munich;Munster;Dresden
 CZ Prague;Brno
-PL Warsaw
-ES Strait of Gibraltar;Toledo;Cordoba;Tordesillas;Madrid;Valladolid
-PT Lisbon
+PL Warsaw;Zelazowa Wola
+ES Strait of Gibraltar;Toledo;Cordoba;Tordesillas;Madrid;Valladolid;Altamira
+PT Lisbon;Sagres;Coimbra
 UA Kyiv;Sevastopol;Kharkiv;Pripyat
 FI Uusikaupunki;Helsinki
 DK Jelling
@@ -51,19 +51,19 @@ BE Bruges;Brussels
 NL The Hague;Haarlem;Amsterdam;Delft
 SE Uppsala;Stockholm
 BG Preslav
-RO Bucharest
+RO Bucharest;Bran
 NG Jos;Sokoto;Lagos
 ET Aksum
 GN Niani
 ML Timbuktu
 BJ Ouidah
 SL Freetown
-TZ Songea
+TZ Songea;Kilimanjaro
 ZA Kimberley;Johannesburg;Cape Town
 CD Lubumbashi
 KE Nairobi
-US Chaco Canyon;Hampton;Plymouth;Salem;Boston;Philadelphia;New Orleans;Chattanooga;Sacramento;Seneca Falls;Washington;Promontory;Menlo Park;New York;Kitty Hawk;Highland Park;Manzanar;Alamogordo;Murray Hill;Montgomery;Los Angeles;San Francisco;Chicago;Honolulu
-MX San Lorenzo;Chichen Itza;Mexico City;Acapulco;Dolores Hidalgo
+US Chaco Canyon;Hampton;Plymouth;Salem;Boston;Philadelphia;New Orleans;Chattanooga;Sacramento;Seneca Falls;Washington;Promontory;Menlo Park;New York;Kitty Hawk;Highland Park;Manzanar;Alamogordo;Murray Hill;Montgomery;Los Angeles;San Francisco;Chicago;Honolulu;Yellowstone;St Louis;Cape Canaveral;Anaheim;Pittsburgh;Brunswick, Maine;Coloma
+MX San Lorenzo;Chichen Itza;Mexico City;Acapulco;Dolores Hidalgo;Tapachula;Palenque;Veracruz
 GT Tikal
 HN Copan
 CU Havana
@@ -96,7 +96,7 @@ CA Montreal
 MX Oaxaca;Bonampak;Queretaro;San Cristobal
 HT Cap-Haitien;Port-au-Prince
 PE Ayacucho;Lima
-EC Quito
+EC Quito;Galapagos Islands
 PY San Ignacio
 BO Potosi
 BR Manaus
@@ -136,7 +136,7 @@ ES Santiago de Compostela;Granada;Valencia;Cadiz;Barcelona
 RU Novgorod
 IS Reykholt
 DK Copenhagen
-NO Oslo
+NO Oslo;Bergen
 NL Rotterdam
 BG Pliska;Sofia
 MK Skopje
@@ -148,4 +148,7 @@ BA Sarajevo
 NP Kathmandu
 TM Nisa
 AZ Ganja
+JM Kingston
+WS Apia
+VU Port Vila
 `;
