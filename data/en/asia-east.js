@@ -52,10 +52,10 @@ kojikiden|Motoori Norinaga finishes his study of the Kojiki|A practising doctor,
 inoh|Ino Tadataka's survey map of Japan is completed|Past fifty he took up astronomy and spent about seventeen years measuring the coasts on foot. Finished by pupils after his death, the map was remarkably accurate.
 hiroshige|Hiroshige's Fifty-Three Stations of the Tokaido|Prints of post towns in rain and snow won great popularity. They later influenced Van Gogh and other European painters.
 tenpo-reform|Mizuno Tadakuni's Tenpo Reforms|He banned luxury, dissolved merchant guilds and tried to send farmers home. Opposition to a plan to swap domains ended it within a little over two years.
-ansei|The Japan-US Treaty of Amity and Commerce|Ports including Kanagawa and Nagasaki were opened to trade. The terms were unequal: consular courts, and no control over tariffs.
+ansei|The Japan-US Treaty of Amity and Commerce|On 29 July 1858 the shogunate signed a treaty with the United States, agreeing to open ports including Kanagawa to trade. It granted consular jurisdiction and set tariffs by treaty on unequal terms.
 iwakura|The Iwakura Mission sails for the West|While exploring treaty revision, leaders toured factories, parliaments and schools. Girls sent to study, among them Tsuda Umeko, were also aboard.
 gakusei|A national school system is planned|Elementary schools were to be built so that every child could learn. The cost was heavy, and at first there were riots against it.
-treaty-revision|Japan regains control of its tariffs|Komura Jutaro concluded new treaties with the United States and others. Seventeen years after consular courts were signed away, revision was complete.
+treaty-revision|Japan regains control of its tariffs|The 1894 Anglo-Japanese Treaty of Commerce and Navigation entered into force in 1899, abolishing consular jurisdiction. In 1911, under foreign minister Komura Jutaro, new treaties including one with the United States restored full tariff autonomy.
 taigyaku|The High Treason Incident|Many were arrested over an alleged plot against the emperor, and Kotoku Shusui and eleven others were executed the next year. Most are thought to have been innocent.
 hara|Hara Takashi forms a party cabinet|Leader of the largest party in the lower house, he became prime minister without a noble title. He was stabbed to death at Tokyo Station in 1921.
 suiheisha|The National Levelers' Association is founded|People of discriminated communities gathered in Kyoto to end prejudice through their own efforts, and read out a declaration of human dignity.
