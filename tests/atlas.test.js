@@ -80,3 +80,17 @@ test('grouping preserves every map event at phone and desktop sizes', () => {
     }
   }
 });
+
+test('verified treaty references link directly to archival sources', () => {
+  for (const [id, url] of [
+    ['jp-ansei', 'https://www.archives.go.jp/exhibition/digital/bakumatsu/contents/20.html'],
+    ['jp-treaty-revision', 'https://www.archives.go.jp/exhibition/digital/modean_state/contents/achievement/index.html'],
+  ]) {
+    const entry = byId.get(id);
+    assert.equal(entry.source, url);
+    assert.equal(entry.lookup, false);
+  }
+  const fallback = byId.get('jp-flame-pots');
+  assert.equal(fallback.lookup, true);
+  assert.match(fallback.source, /wikipedia\.org/);
+});
