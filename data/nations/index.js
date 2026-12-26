@@ -40,7 +40,7 @@ function parse(sheet, themes) {
       page = { id, name, from, to, note, own: [] };
       nations.at(-1).ages.at(-1).reigns.push(page);
     } else {
-      const [slug, when, place, theme, stars, title, text, term] = line.split('|');
+      const [slug, when, place, theme, stars, title, text, term, reference] = line.split('|');
       const spot = places.get(place);
       if (!spot) throw Error('Unknown place ' + place);
       const { country, lat, lon } = spot;
@@ -57,8 +57,8 @@ function parse(sheet, themes) {
         stars: Number(stars),
         title,
         text,
-        lookup: true,
-        source: 'https://ja.wikipedia.org/w/index.php?search=' + encodeURIComponent(term),
+        lookup: !reference,
+        source: reference || 'https://ja.wikipedia.org/w/index.php?search=' + encodeURIComponent(term),
       });
       page.own.push(id);
     }
