@@ -1,0 +1,59 @@
+name: History action checks
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'assets/game/input.js'
+      - 'assets/game/engine.js'
+      - 'assets/game/actors*.js'
+      - 'assets/game/actor-*.js'
+      - 'assets/game/audio.js'
+      - 'tests/input.py'
+      - 'tests/pause.py'
+      - 'tests/game.py'
+      - 'tests/saga.py'
+      - '.github/workflows/history-action.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  action-regressions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Data and unit tests
+        run: node --version && node --test
+      - name: Install browser test dependencies
+        run: |
+          python3 -m venv /tmp/history-action-tests
+          /tmp/history-action-tests/bin/pip install playwright==1.57.0
+          /tmp/history-action-tests/bin/python -m playwright install --with-deps chromium
+      - name: Input and pause regressions
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 >/tmp/history-action-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8000/ >/dev/null
+          /tmp/history-action-tests/bin/python tests/input.py
+          /tmp/history-action-tests/bin/python tests/pause.py
+      - name: WebGL desktop and mobile smoke tests
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 >/tmp/history-action-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8000/ >/dev/null
+          /tmp/history-action-tests/bin/python tests/game.py
+          /tmp/history-action-tests/bin/python tests/saga.py
