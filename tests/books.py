@@ -31,6 +31,9 @@ with sync_playwright() as p:
         press('[data-size="1"]')
         assert a.locator(".book").evaluate("e => parseFloat(getComputedStyle(e).zoom) > 1")
         press('[data-size="-1"]')
+        press(".territory-scale button:last-child")
+        assert a.locator(".territory-view").evaluate("v => v.scrollWidth > v.clientWidth")
+        press('.territory-scale [data-factor="1"]')
         year = a.locator(".territory b").inner_text()
         press('.territory [data-step="-1"]')
         assert a.locator(".territory b").inner_text() != year

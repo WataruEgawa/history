@@ -282,7 +282,29 @@
   overflow: hidden;
   background: #17424b;
 }
-.territory > svg {
+.territory-view {
+  overflow: auto;
+  max-height: 52dvh;
+}
+.territory-scale {
+  display: flex;
+  justify-content: center;
+  background: #102832;
+  gap: 6px;
+}
+.territory-scale button {
+  min-height: 40px;
+  min-width: 44px;
+  text-align: center;
+  color: #ffe1a4;
+  font-size: 16px;
+}
+.territory-scale button:disabled {
+  opacity: 0.42;
+}
+.territory > svg,
+.territory-view > svg {
+  max-width: none;
   display: block;
   width: 100%;
   max-height: 52dvh;

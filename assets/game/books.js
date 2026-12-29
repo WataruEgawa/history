@@ -253,7 +253,12 @@ export function initBooks({ show, select, dialog, content, cover, playable, goTo
   const atlasBox = (page) => {
     const land = territory(page);
     if (!land) return '';
-    return `<figure class="territory"><svg viewBox="${land.view.map((v) => v.toFixed(1)).join(' ')}" role="img" aria-label="${page.name}の版図"></svg>
+    return `<figure class="territory"><div class="territory-view"><svg viewBox="${land.view.map((v) => v.toFixed(1)).join(' ')}" role="img" aria-label="${page.name}の版図"></svg></div>
+      <div class="territory-scale">
+        <button data-factor="${1 / 1.5}" aria-label="${en ? 'Zoom map out' : '版図を縮小'}">−</button>
+        <button data-factor="1" aria-label="${en ? 'Reset map' : '版図を元に戻す'}">100%</button>
+        <button data-factor="1.5" aria-label="${en ? 'Zoom map in' : '版図を拡大'}">＋</button>
+      </div>
       <figcaption><b></b><span></span></figcaption>
       ${land.marks.length > 1 ? `<div class="stepper"><button data-step="-1" aria-label="前の版図">${icon('prev')}</button><input type="range" min="0" max="${land.marks.length - 1}" value="0" aria-label="版図の年"><button data-step="1" aria-label="次の版図">${icon('next')}</button></div>` : ''}</figure>`;
   };
@@ -362,6 +367,25 @@ export function initBooks({ show, select, dialog, content, cover, playable, goTo
     const land = page && !page.ages && territory(page);
     const figure = content.querySelector('.territory');
     if (land && figure) {
+      const viewport = figure.querySelector('.territory-view');
+      const svg = viewport.querySelector('svg');
+      let factor = 1;
+      viewport.style.aspectRatio = land.view[2] + ' / ' + land.view[3];
+      const buttons = figure.querySelectorAll('[data-factor]');
+      function resizeMap(step) {
+        const x = (viewport.scrollLeft + viewport.clientWidth / 2) / viewport.scrollWidth;
+        const y = (viewport.scrollTop + viewport.clientHeight / 2) / viewport.scrollHeight;
+        factor = step === 1 ? 1 : Math.max(1, Math.min(5, factor * step));
+        svg.style.width = factor * 100 + '%';
+        svg.style.maxHeight = factor * 52 + 'dvh';
+        viewport.scrollLeft = x * viewport.scrollWidth - viewport.clientWidth / 2;
+        viewport.scrollTop = y * viewport.scrollHeight - viewport.clientHeight / 2;
+        buttons[0].disabled = factor === 1;
+        buttons[1].textContent = Math.round(factor * 100) + '%';
+        buttons[2].disabled = factor === 5;
+      }
+      for (const button of buttons) button.onclick = () => resizeMap(Number(button.dataset.factor));
+      resizeMap(1);
       const field = figure.querySelector('input');
       const draw = (i) => {
         const { markup, caption } = land.at(land.marks[i]);
