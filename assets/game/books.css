@@ -282,7 +282,29 @@
   overflow: hidden;
   background: #17424b;
 }
-.territory > svg {
+.territory-view {
+  overflow: auto;
+  max-height: 52dvh;
+}
+.territory-scale {
+  display: flex;
+  justify-content: center;
+  background: #102832;
+  gap: 6px;
+}
+.territory-scale button {
+  min-height: 40px;
+  min-width: 44px;
+  text-align: center;
+  color: #ffe1a4;
+  font-size: 16px;
+}
+.territory-scale button:disabled {
+  opacity: 0.42;
+}
+.territory > svg,
+.territory-view > svg {
+  max-width: none;
   display: block;
   width: 100%;
   max-height: 52dvh;
@@ -931,5 +953,72 @@
 @media (min-width: 741px) and (max-width: 1023px) {
   .english .brand span {
     display: none;
+  }
+}
+
+.book-controls,
+.book-controls .compact-back {
+  display: none;
+}
+#dialog:has(.book) .dialog-head {
+  padding: 4px 8px;
+  gap: 6px;
+}
+#dialog:has(.book) #dialog-title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  min-width: 0;
+  font-size: clamp(14px, 3vw, 19px);
+}
+#dialog:has(.book) .book-controls {
+  margin-left: auto;
+  display: flex;
+  gap: 4px;
+  flex: none;
+}
+.book-controls button {
+  display: grid;
+  place-items: center;
+  min-width: 38px;
+  min-height: 38px;
+  border: var(--gilt);
+  border-radius: 5px;
+  font-size: 19px;
+  color: #ffe1a4;
+  padding: 0 5px;
+}
+.book-controls .fold-book {
+  font-size: 13px;
+  white-space: nowrap;
+}
+.book-controls.compact .compact-back {
+  display: grid;
+}
+#dialog:has(.book-controls.compact) :is(.book .way, .lanes .lane-tools),
+#dialog:has(.book-controls.compact):has(.book) #dialog-title {
+  display: none;
+}
+#dialog:has(.book-controls.compact) #content:has(.book) {
+  padding-top: 4px;
+}
+#dialog:has(.book-controls.compact) #content:has(.lanes) {
+  padding: 0;
+}
+.lane-view {
+  touch-action: pan-x pan-y;
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  #dialog:has(.book) .dialog-head {
+    padding: 1px max(8px, env(safe-area-inset-right)) 1px max(8px, env(safe-area-inset-left));
+  }
+  .lanes .way, .lanes .lane-tools {
+    margin-bottom: 3px;
+    padding-block: 0;
+  }
+  .lanes .year-line {
+    min-height: 36px;
+    bottom: 4px;
+    right: max(6px, env(safe-area-inset-right));
   }
 }

@@ -75,8 +75,6 @@ export function rangedRun(stage, emit = () => {}, project) {
   let skillDown = false,
     dashDown = false,
     offStick = 2,
-    pulls = false,
-    grips = false,
     combo = 0,
     comboTime = 0;
   let memo = 0;
@@ -296,9 +294,7 @@ export function rangedRun(stage, emit = () => {}, project) {
       f.dive = f.warn = 0;
       view.health = min(1, view.health + 0.13);
       message(
-        '隊長の守り　' +
-          (scoped ? '集中' : '一斉射') +
-          (scoped ? 'か、急所への一発で崩す' : 'か、十分に引いて急所を狙う'),
+        scoped ? '隊長の守り　集中か、急所への一発で崩す' : '隊長の守り　十分に引いて急所を狙う',
         Infinity,
       );
     }
@@ -332,23 +328,8 @@ export function rangedRun(stage, emit = () => {}, project) {
     }
     const power = scoped ? 3 + Number(focused) : full ? 3 : 1;
     strike(selected, power + (crit ? 2 : 0), crit);
-    if (!scoped && focused) {
-      // Allied archers loose at the neighbouring ranks. Iterate backwards
-      // because a defeated soldier immediately leaves the active list.
-      let extras = 2;
-      for (let i = targets.length - 1; i >= 0 && extras; i--) {
-        const f = targets[i];
-        if (f !== selected && f.alive > 0.24) {
-          strike(f, 1, false);
-          extras--;
-        }
-      }
-    }
   }
-  // The rifle fires as the button goes down and again once it is reloaded.
-  // The bow takes two hands: the left thumb draws (pull) while the right one
-  // aims (grip) and looses by letting go. A mouse, a key or a single thumb on
-  // the button can still do both: hold to draw, release to shoot.
+  // Only the draw input owns the shot. The aiming finger is independent.
   function handle(dt, input) {
     const wasLoading = state.loading > 0;
     state.loading = cooldown;
@@ -360,33 +341,17 @@ export function rangedRun(stage, emit = () => {}, project) {
       view.draw = state.focus ? 1 : 0;
       return;
     }
-    if (!dt) {
+    if (!dt || input.cancelDraw) {
       state.draw = 0;
-      return;
-    }
-    const attack = !!input.attack,
-      pull = !!input.pull,
-      grip = attack || !!input.grip;
-    const lifted = grips && !grip,
-      twoHanded = pull || pulls;
-    pulls = pull;
-    grips = grip;
-    if (twoHanded && !attack) {
-      if (lifted && state.draw > 0.4) {
-        loose();
-        state.draw = 0;
-      } else if (!pull) state.draw = 0; // The string is eased back, unshot.
-    }
-    // A quick tap finishes a short draw and still gets the shot away.
-    const hasty = !twoHanded && !attack && state.draw > 0 && state.draw < 0.5;
-    if ((attack || pull || hasty) && !cooldown) {
+    } else if (input.releaseDraw || (!(input.attack || input.pull) && state.draw)) {
+      // Remember even a tap that began and ended between animation frames.
+      if (!cooldown) loose();
+      state.draw = 0;
+    } else if ((input.attack || input.pull) && !cooldown) {
       if (!state.draw) view.sound ||= 'draw';
-      state.draw = min(1, state.draw + dt / (0.46 * (state.concentration > 0 ? 0.6 : 1)));
+      state.draw = min(1, state.draw + dt / 0.46);
       if (state.draw === 1 && !state.shots && !memo)
-        message(pull ? '右の指で狙い、離すと放つ' : 'ボタンを離すと放つ', 1.6);
-    } else if (!attack && !pull && state.draw) {
-      if (state.draw > 0.4) loose();
-      state.draw = 0;
+        message(input.pull ? '左の指を離すと放つ' : 'ボタンを離すと放つ', 1.6);
     }
     view.draw = state.draw;
   }
@@ -402,16 +367,16 @@ export function rangedRun(stage, emit = () => {}, project) {
     state.wound = max(0, state.wound - dt);
     state.concentration = max(0, state.concentration - dt);
     state.kick = max(0, state.kick - dt * 4.9);
-    if (input.skill && !skillDown && !charge) {
+    if (scoped && input.skill && !skillDown && !charge) {
       state.concentration = 3.14;
       view.sound = 'burst';
       charge = 8;
     }
     // Evasion follows the company's clock, including in slow motion.
     // A held breath slows the field a little while the aim is steady.
-    const scale = state.concentration > 0 ? (scoped ? 0.31 : 0.6) : state.draw > 0.5 ? 0.78 : 1;
+    const scale = state.concentration > 0 ? 0.31 : state.draw > 0.5 ? 0.78 : 1;
     state.evade = max(0, state.evade - dt * scale);
-    if (input.dash && !dashDown && !recovery) {
+    if (scoped && input.dash && !dashDown && !recovery) {
       state.slide = input.x ? Math.sign(input.x) : -state.slide;
       state.evade = 0.72;
       view.sound = 'dash';

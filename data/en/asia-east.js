@@ -52,10 +52,10 @@ kojikiden|Motoori Norinaga finishes his study of the Kojiki|A practising doctor,
 inoh|Ino Tadataka's survey map of Japan is completed|Past fifty he took up astronomy and spent about seventeen years measuring the coasts on foot. Finished by pupils after his death, the map was remarkably accurate.
 hiroshige|Hiroshige's Fifty-Three Stations of the Tokaido|Prints of post towns in rain and snow won great popularity. They later influenced Van Gogh and other European painters.
 tenpo-reform|Mizuno Tadakuni's Tenpo Reforms|He banned luxury, dissolved merchant guilds and tried to send farmers home. Opposition to a plan to swap domains ended it within a little over two years.
-ansei|The Japan-US Treaty of Amity and Commerce|Ports including Kanagawa and Nagasaki were opened to trade. The terms were unequal: consular courts, and no control over tariffs.
+ansei|The Japan-US Treaty of Amity and Commerce|On 29 July 1858 the shogunate signed a treaty with the United States, agreeing to open ports including Kanagawa to trade. It granted consular jurisdiction and set tariffs by treaty on unequal terms.
 iwakura|The Iwakura Mission sails for the West|While exploring treaty revision, leaders toured factories, parliaments and schools. Girls sent to study, among them Tsuda Umeko, were also aboard.
 gakusei|A national school system is planned|Elementary schools were to be built so that every child could learn. The cost was heavy, and at first there were riots against it.
-treaty-revision|Japan regains control of its tariffs|Komura Jutaro concluded new treaties with the United States and others. Seventeen years after consular courts were signed away, revision was complete.
+treaty-revision|Japan regains control of its tariffs|Revised treaties including the 1894 Anglo-Japanese Treaty of Commerce and Navigation took effect in 1899, abolishing consular jurisdiction and partially restoring tariff autonomy. In 1911, under foreign minister Komura Jutaro, new treaties including one with the United States restored full tariff autonomy.
 taigyaku|The High Treason Incident|Many were arrested over an alleged plot against the emperor, and Kotoku Shusui and eleven others were executed the next year. Most are thought to have been innocent.
 hara|Hara Takashi forms a party cabinet|Leader of the largest party in the lower house, he became prime minister without a noble title. He was stabbed to death at Tokyo Station in 1921.
 suiheisha|The National Levelers' Association is founded|People of discriminated communities gathered in Kyoto to end prejudice through their own efforts, and read out a declaration of human dignity.
@@ -99,7 +99,7 @@ donghak|The Donghak Peasant Revolution|Farmers rose against heavy taxes and corr
 daehan|King Gojong proclaims the Korean Empire|Caught between Japan and Russia, he ended the old tie to Qing and declared an independent state. Streetcars and schools followed.
 protectorate|Korea loses control of its diplomacy|After its war with Russia, Japan forced through a treaty and Ito Hirobumi became resident-general. Righteous armies resisted across the country.
 land-survey|The colonial land survey|Ownership and area had to be reported, securing the tax base. Many farmers lost land, and more people moved to Japan and Manchuria.
-comfort|Wartime mobilisation intensifies|Some were sent to work in Japan and war zones, and women were made so-called comfort women. The facts and responsibility still weigh on relations.
+comfort|Wartime mobilisation intensifies|Workers from Korea were mobilised for labour in Japan and war zones. The 1993 Kono Statement says the Japanese military was involved in running comfort stations and that many women were recruited as “comfort women” against their will.
 soshi|Koreans are pressed to take Japanese-style names|A system of family names on the Japanese model was imposed. Registration was voluntary in form, but schools and offices applied pressure.
 april19|The April Revolution ends Rhee's presidency|Students and citizens protested a rigged election and brought the government down at the cost of many lives. The army seized power the next year.
 hangang|The Seoul-Busan expressway opens|The two cities were now within half a day by car. With export-led policies it supported the growth called the Miracle on the Han River.

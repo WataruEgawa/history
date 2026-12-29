@@ -57,8 +57,17 @@ def play(page, row):
     assert page.locator("#game").evaluate(
         "c => c.width > 0 && c.height > 0 && !!c.getContext('webgl2')"
     )
-    for button in ["#attack", "#dash", "#skill"]:
-        press(button)
+    if row["mode"] == "bow":
+        expect(page.locator(".skills")).to_be_hidden()
+        expect(page.locator(".aim-pad")).to_be_visible()
+        for selector in ["#pad", ".aim-pad"]:
+            assert page.locator(selector).evaluate("""el => {
+              const r = el.getBoundingClientRect();
+              return document.elementFromPoint(r.x+r.width/2, r.y+r.height/2).id === 'game';
+            }""")
+    else:
+        for button in ["#attack", "#dash", "#skill"]:
+            press(button)
     press("#pause")
     expect(page.locator("#panel")).to_contain_text(row["context"])
     press("#settings")

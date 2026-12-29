@@ -341,3 +341,34 @@
   font-size: 1.05rem;
   pointer-events: none;
 }
+
+/* Both indicators let touches through to the canvas, including the first
+   finger when the other hand is already aiming. */
+#play.archery #hud :is(.skills, #nub) {
+  display: none;
+}
+#play.archery #hud #pad::before {
+  display: none;
+}
+#play.archery #hud #pad,
+#play.archery #hud .aim-pad {
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  bottom: var(--base);
+  width: var(--stick);
+  height: var(--stick);
+  border: 2px solid #efcc88bd;
+  border-radius: 50%;
+  background: radial-gradient(circle, #061520b8 51%, #ffe5aa66 53%, #09131799 56%);
+  color: #fff3d6;
+  font-size: 1.05rem;
+  text-shadow: 0 1px 4px #000;
+}
+#play.archery .aim-pad {
+  right: var(--right);
+}
+#play.archery #hud #pad.pulling {
+  border-color: #ffdc86;
+  box-shadow: inset 0 0 28px #e6ac4999;
+}

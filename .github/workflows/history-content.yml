@@ -1,0 +1,39 @@
+name: History content checks
+on:
+  pull_request:
+  push:
+    branches:
+      - codex/history-treaty-sources-20261226
+
+permissions:
+  contents: read
+
+jobs:
+  data-and-atlas:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Data and unit tests
+        run: node --version && node --test
+      - name: Install browser test dependencies
+        run: |
+          python3 -m venv /tmp/history-tests
+          /tmp/history-tests/bin/pip install playwright==1.57.0
+          /tmp/history-tests/bin/python -m playwright install --with-deps chromium
+      - name: Atlas browser regressions
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 >/tmp/history-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/assets/game/atlas.html >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8000/assets/game/atlas.html >/dev/null
+          /tmp/history-tests/bin/python tests/browser.py
+          /tmp/history-tests/bin/python tests/books.py
+          /tmp/history-tests/bin/python tests/english.py
+          /tmp/history-tests/bin/python tests/treaty-sources.py

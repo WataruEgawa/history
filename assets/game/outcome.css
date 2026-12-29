@@ -8,7 +8,7 @@
   padding: 0;
   border: 0;
   border-radius: 0;
-  overflow: auto;
+  overflow: hidden;
   background: #070a10;
 }
 #modal:has(.outcome) #panel {
@@ -26,11 +26,11 @@
   position: fixed;
   z-index: 5;
   top: max(10px, env(safe-area-inset-top));
-  right: 10px;
+  right: max(10px, env(safe-area-inset-right));
 }
 .outcome {
   --glow: #ffcf6b;
-  min-height: 100dvh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   color: #fff3d8;
@@ -42,12 +42,12 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  min-height: 52dvh;
+  flex: none;
   display: grid;
   place-content: center;
   justify-items: center;
   text-align: center;
-  padding: 48px 16px 26px;
+  padding: max(10px, env(safe-area-inset-top)) 0 10px;
 }
 .outcome-stage::before,
 .outcome-stage::after {
@@ -107,19 +107,59 @@
   box-shadow: none;
   animation-name: outcome-fall;
 }
-.outcome-stage > small {
-  font: 600 clamp(14px, 3.8vw, 20px) var(--mincho, serif);
-  letter-spacing: 0.08em;
-  text-shadow: 0 2px 8px #000;
+.announcing .outcome-stage {
+  height: 100%;
+  padding: 0;
+}
+.announcing .outcome-sheet,
+.announcing .outcome-actions,
+.outcome:not(.announcing) .outcome-next {
+  display: none;
+}
+.outcome-next {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  align-items: flex-end;
+  padding-bottom: max(5dvh, env(safe-area-inset-bottom));
+}
+.outcome-next span {
+  padding: 6px 20px;
+  background: #070a10b8;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+}
+.outcome-next:focus-visible {
+  outline-offset: -5px;
+}
+.outcome:not(.announcing) .outcome-stage {
+  grid-auto-flow: column;
+  align-items: center;
+  gap: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.outcome:not(.announcing) .outcome-mark strong {
+  font-size: clamp(32px, 7dvh, 58px);
+  animation: none;
+}
+.outcome:not(.announcing) .result {
+  font-size: clamp(14px, 3.8vw, 24px);
+  letter-spacing: 0.14em;
+  animation: none;
+}
+.outcome-title {
+  text-align: center;
+  font: 600 17px/1.5 var(--mincho);
+  margin: 12px 0;
 }
 .outcome-mark {
   position: relative;
-  margin: 6px 0 0;
+  margin: 0;
 }
 .outcome-mark strong {
   display: block;
   font:
-    900 clamp(92px, 29vw, 210px) / 1.12 'Hiragino Mincho ProN',
+    900 min(32vw, 32dvh, 210px) / 1.12 'Hiragino Mincho ProN',
     'Yu Mincho',
     'Noto Serif CJK JP',
     'Noto Serif JP',
@@ -151,28 +191,23 @@
 .outcome.lost .result {
   color: #e8847a;
 }
-#panel .outcome-stage p {
-  margin: 12px 0 0;
-  font-size: 16px;
-  line-height: 1.7;
-  max-width: 32em;
-  text-wrap: balance;
-  text-shadow: 0 1px 6px #000;
-  animation: outcome-show 0.6s ease-out 0.7s both;
-}
 .outcome-sheet {
   flex: 1;
   width: min(680px, 100%);
   margin: 0 auto;
-  padding: 4px 20px 22px;
-  animation: outcome-show 0.6s ease-out 0.8s both;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 max(16px, env(safe-area-inset-right)) 20px max(16px, env(safe-area-inset-left));
+  animation: outcome-show 0.26s ease-out both;
 }
 .outcome-score {
   position: relative;
   display: flex;
   justify-content: center;
   align-items: flex-end;
-  gap: clamp(26px, 9vw, 64px);
+  flex-wrap: wrap;
+  gap: 6px 22px;
   text-align: center;
 }
 .outcome-score small {
@@ -192,9 +227,7 @@
   text-shadow: 0 0 18px var(--glow);
 }
 .outcome-score em {
-  position: absolute;
-  right: 0;
-  top: -34px;
+  align-self: center;
   padding: 3px 11px;
   font: 700 13px sans-serif;
   color: #3a1602;
@@ -203,11 +236,11 @@
   rotate: 5deg;
 }
 .outcome .stats {
+  flex-wrap: wrap;
   margin: 14px 0;
 }
 .outcome-actions {
-  position: sticky;
-  bottom: 0;
+  flex: none;
   z-index: 3;
   display: flex;
   flex-wrap: wrap;
@@ -217,7 +250,10 @@
   background: linear-gradient(#070a1000, #070a10f2 26%);
 }
 .outcome-actions > * {
-  flex: 1 1 140px;
+  flex: 1 1 0;
+  padding-inline: 6px;
+  letter-spacing: 0.03em;
+  font-size: clamp(13px, 3.6vw, 17px);
   max-width: 330px;
   min-height: 52px;
   display: grid;
@@ -268,13 +304,22 @@
     opacity: 0;
   }
 }
-@media (orientation: landscape) and (max-height: 540px) {
-  .outcome-stage {
-    min-height: 74dvh;
-    padding-top: 14px;
+@media (max-height: 540px) {
+  .outcome-actions {
+    padding: 5px var(--right) max(5px, env(safe-area-inset-bottom)) var(--left);
   }
-  .outcome-mark strong {
-    font-size: 92px;
+  .outcome-actions > * {
+    min-height: 44px;
+  }
+  .outcome-score b {
+    font-size: 38px;
+  }
+  .outcome-title {
+    margin: 4px 0;
+  }
+  .outcome .stats {
+    margin: 6px 0;
+    padding: 4px 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
