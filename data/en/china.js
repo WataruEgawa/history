@@ -201,9 +201,9 @@ luxun|Lu Xun publishes A Madman's Diary|In near-spoken language he attacked a so
 may-fourth|The May Fourth Movement|When the peace conference gave Japan rights in Shandong, students protested. Merchants and workers joined, and the government refused to sign.
 ccp|The Chinese Communist Party is founded|About thirteen delegates met in Shanghai for the first congress. Three years later the party allied with the Nationalists against the warlords.
 northern|The Northern Expedition begins|Chiang Kai-shek marched north to defeat the warlords. The next year he turned on the Communists in Shanghai, and the alliance collapsed.
-manchuria|The Manchurian Incident|Japan's Kwantung Army blew up a railway near Mukden, blamed the Chinese and attacked. The next year it set up Manchukuo with Puyi as its head.
+manchuria|The Manchurian Incident|According to Japan’s National Diet Library, Kwantung Army officers planned the railway explosion near Mukden. The army blamed Chinese troops and expanded its operations. Manchukuo was established the next year with Puyi as head of state.
 long-march|The Long March reaches Shaanxi|Communist forces escaping encirclement walked a distance said to exceed ten thousand kilometres. On the way Mao Zedong gained in authority.
-nanjing-1937|The Nanjing Massacre|Japanese troops took the capital, killed prisoners and civilians and raped many women. Estimates of the dead vary with sources and definitions.
+nanjing-1937|The Nanjing Massacre|Accounts of the Japanese occupation of Nanjing document the killing of prisoners and civilians and sexual violence against women by Japanese troops. Death toll estimates vary by area, time period and sources.
 taiwan-228|The February 28 Incident in Taiwan|A crackdown on a woman selling cigarettes set off island-wide protest. The Nationalist government used force, and many people were killed.
 gold-yuan|Runaway inflation ruins the government's credit|New banknotes soon lost their value and savings vanished. The Communists, who were sharing out land, gained support in the countryside.
 great-leap|The Great Leap Forward and famine|Communes and backyard furnaces were to bring quick growth. Impossible plans and false reports led to famine, with deaths estimated in the tens of millions.

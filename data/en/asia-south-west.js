@@ -64,8 +64,8 @@ krakatoa|The eruption of Krakatoa|The blast was heard thousands of kilometres aw
 rizal|The writer Jose Rizal is executed|A doctor whose novels exposed colonial injustice was shot for inciting rebellion. His death became a symbol of Philippine independence.
 chulalongkorn|King Chulalongkorn completes the end of slavery|A law of this year finished a long, gradual emancipation. He also built railways and modern ministries, and Siam kept its independence.
 dongdu|Phan Boi Chau calls for study in Japan|His Dong Du movement sent young Vietnamese abroad to prepare for independence from France. Japan, allied with France, soon expelled them.
-death-railway|Many die building the Thai-Burma Railway|Japan forced Allied prisoners and Asian labourers to work in the jungle. Hunger, disease and brutality killed about 100,000 people.
-manila-1945|The Battle of Manila|A month of fighting between Japanese and American forces ruined the old city. About 100,000 civilians died, many murdered by Japanese troops.
+death-railway|The human cost of the Thai–Burma Railway|The Japanese military put Allied prisoners and Asian labourers to work on the railway. The Australian War Memorial reports that over 13,000 prisoners and an estimated 75,000 Asian labourers died by the time it was completed.
+manila-1945|The Battle of Manila|Japanese and US forces fought in Manila for a month. The city’s memorial commemorates more than 100,000 civilian deaths, including residents killed by Japanese troops and those who died in US shelling.
 dien-bien-phu|France is defeated at Dien Bien Phu|Vietnamese forces hauled guns over the hills and surrounded the base. The peace conference divided Vietnam at the seventeenth parallel.
 bandung|The Asian-African Conference at Bandung|Leaders of twenty-nine countries opposed colonialism and set out principles of coexistence, a voice belonging to neither East nor West.
 singapore-indep|Singapore becomes independent|Parted from Malaysia, a small island without resources stood alone. Its port, industry and schools made it a financial centre of Asia.

@@ -99,7 +99,7 @@ donghak|The Donghak Peasant Revolution|Farmers rose against heavy taxes and corr
 daehan|King Gojong proclaims the Korean Empire|Caught between Japan and Russia, he ended the old tie to Qing and declared an independent state. Streetcars and schools followed.
 protectorate|Korea loses control of its diplomacy|After its war with Russia, Japan forced through a treaty and Ito Hirobumi became resident-general. Righteous armies resisted across the country.
 land-survey|The colonial land survey|Ownership and area had to be reported, securing the tax base. Many farmers lost land, and more people moved to Japan and Manchuria.
-comfort|Wartime mobilisation intensifies|Some were sent to work in Japan and war zones, and women were made so-called comfort women. The facts and responsibility still weigh on relations.
+comfort|Wartime mobilisation intensifies|Workers from Korea were mobilised for labour in Japan and war zones. The 1993 Kono Statement says the Japanese military was involved in running comfort stations and that many women were recruited as “comfort women” against their will.
 soshi|Koreans are pressed to take Japanese-style names|A system of family names on the Japanese model was imposed. Registration was voluntary in form, but schools and offices applied pressure.
 april19|The April Revolution ends Rhee's presidency|Students and citizens protested a rigged election and brought the government down at the cost of many lives. The army seized power the next year.
 hangang|The Seoul-Busan expressway opens|The two cities were now within half a day by car. With export-led policies it supported the growth called the Miracle on the Han River.
