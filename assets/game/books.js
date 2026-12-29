@@ -253,7 +253,12 @@ export function initBooks({ show, select, dialog, content, cover, playable, goTo
   const atlasBox = (page) => {
     const land = territory(page);
     if (!land) return '';
-    return `<figure class="territory"><svg viewBox="${land.view.map((v) => v.toFixed(1)).join(' ')}" role="img" aria-label="${page.name}の版図"></svg>
+    return `<figure class="territory"><div class="territory-view"><svg viewBox="${land.view.map((v) => v.toFixed(1)).join(' ')}" role="img" aria-label="${page.name}の版図"></svg></div>
+      <div class="territory-scale">
+        <button data-factor="${1 / 1.5}" aria-label="${en ? 'Zoom map out' : '版図を縮小'}">−</button>
+        <button data-factor="1" aria-label="${en ? 'Reset map' : '版図を元に戻す'}">100%</button>
+        <button data-factor="1.5" aria-label="${en ? 'Zoom map in' : '版図を拡大'}">＋</button>
+      </div>
       <figcaption><b></b><span></span></figcaption>
       ${land.marks.length > 1 ? `<div class="stepper"><button data-step="-1" aria-label="前の版図">${icon('prev')}</button><input type="range" min="0" max="${land.marks.length - 1}" value="0" aria-label="版図の年"><button data-step="1" aria-label="次の版図">${icon('next')}</button></div>` : ''}</figure>`;
   };
@@ -362,6 +367,25 @@ export function initBooks({ show, select, dialog, content, cover, playable, goTo
     const land = page && !page.ages && territory(page);
     const figure = content.querySelector('.territory');
     if (land && figure) {
+      const viewport = figure.querySelector('.territory-view');
+      const svg = viewport.querySelector('svg');
+      let factor = 1;
+      viewport.style.aspectRatio = land.view[2] + ' / ' + land.view[3];
+      const buttons = figure.querySelectorAll('[data-factor]');
+      function resizeMap(step) {
+        const x = (viewport.scrollLeft + viewport.clientWidth / 2) / viewport.scrollWidth;
+        const y = (viewport.scrollTop + viewport.clientHeight / 2) / viewport.scrollHeight;
+        factor = step === 1 ? 1 : Math.max(1, Math.min(5, factor * step));
+        svg.style.width = factor * 100 + '%';
+        svg.style.maxHeight = factor * 52 + 'dvh';
+        viewport.scrollLeft = x * viewport.scrollWidth - viewport.clientWidth / 2;
+        viewport.scrollTop = y * viewport.scrollHeight - viewport.clientHeight / 2;
+        buttons[0].disabled = factor === 1;
+        buttons[1].textContent = Math.round(factor * 100) + '%';
+        buttons[2].disabled = factor === 5;
+      }
+      for (const button of buttons) button.onclick = () => resizeMap(Number(button.dataset.factor));
+      resizeMap(1);
       const field = figure.querySelector('input');
       const draw = (i) => {
         const { markup, caption } = land.at(land.marks[i]);
@@ -415,6 +439,39 @@ export function initBooks({ show, select, dialog, content, cover, playable, goTo
     return location.pathname + (query ? '?' + query : '') + location.hash;
   };
   let turning = false;
+  const controls = document.createElement('div');
+  controls.className = 'book-controls';
+  const en = document.documentElement.lang === 'en';
+  controls.innerHTML = `<button class="compact-back" aria-label="${en ? 'Back' : '戻る'}">‹</button>
+    <button data-size="-1" aria-label="${en ? 'Zoom out' : '縮小'}">−</button>
+    <button data-size="1" aria-label="${en ? 'Zoom in' : '拡大'}">＋</button>
+    <button class="fold-book" aria-expanded="true"></button>`;
+  dialog.querySelector('.dialog-head').insertBefore(controls, dialog.querySelector('#close'));
+  const fold = controls.querySelector('.fold-book');
+  let size = 100;
+  function foldBar(compact) {
+    controls.classList.toggle('compact', compact);
+    fold.setAttribute('aria-expanded', String(!compact));
+    fold.textContent = compact ? (en ? 'Show ▾' : '開く ▾') : (en ? 'Hide ▴' : '畳む ▴');
+    content.querySelector('.lanes')?.dispatchEvent(new Event('refit'));
+  }
+  foldBar(false);
+  fold.onclick = () => foldBar(!controls.classList.contains('compact'));
+  controls.querySelector('.compact-back').onclick = () => content.querySelector('.way .back')?.click();
+  for (const button of controls.querySelectorAll('[data-size]')) {
+    button.onclick = () => {
+      const book = content.querySelector('.book');
+      const step = Number(button.dataset.size);
+      if (book.classList.contains('lanes')) {
+        book.dispatchEvent(new CustomEvent('magnify', { detail: step }));
+        return;
+      }
+      const position = content.scrollTop / book.getBoundingClientRect().height;
+      size = Math.max(75, Math.min(175, size + step * 12.5));
+      book.style.zoom = size + '%';
+      content.scrollTop = position * book.getBoundingClientRect().height;
+    };
+  }
   function draw(path, options = {}) {
     shown = path;
     turning = true;
@@ -439,6 +496,7 @@ export function initBooks({ show, select, dialog, content, cover, playable, goTo
     } else {
       const page = path && find(path);
       show('歴史の本', !page ? home() : page.ages ? nationPage(page) : page.reigns ? agePage(page) : reignPage(page));
+      content.querySelector('.book').style.zoom = size + '%';
       wire(page);
     }
     turning = false;

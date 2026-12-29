@@ -28,6 +28,12 @@ with sync_playwright() as p:
         title("中国の歴史")
         press('[data-book="china/cn-qing-dynasty"]')
         title("清")
+        press('[data-size="1"]')
+        assert a.locator(".book").evaluate("e => parseFloat(getComputedStyle(e).zoom) > 1")
+        press('[data-size="-1"]')
+        press(".territory-scale button:last-child")
+        assert a.locator(".territory-view").evaluate("v => v.scrollWidth > v.clientWidth")
+        press('.territory-scale [data-factor="1"]')
         year = a.locator(".territory b").inner_text()
         press('.territory [data-step="-1"]')
         assert a.locator(".territory b").inner_text() != year
@@ -67,6 +73,21 @@ with sync_playwright() as p:
 
         press("#dynasties")
         a.wait_for_selector(".reach")
+        if phone:
+            a.set_viewport_size({"width": h, "height": w})
+        lanes = a.locator(".lane-view")
+        before = lanes.evaluate("v => v.clientHeight")
+        press(".fold-book")
+        assert lanes.evaluate("v => v.clientHeight") > before
+        old = a.locator(".year-line b").inner_text()
+        extent = lanes.evaluate("v => v.scrollHeight")
+        press('[data-size="1"]')
+        assert lanes.evaluate("v => v.scrollHeight") > extent
+        expect(a.locator(".year-line b")).to_have_text(old)
+        press('[data-size="-1"]')
+        press(".fold-book")
+        if phone:
+            a.set_viewport_size({"width": w, "height": h})
         press('[data-zoom="0"]')
         few = a.locator(".reach").count()
         press('[data-zoom="2"]')
@@ -89,4 +110,44 @@ with sync_playwright() as p:
         assert not errs, errs
         a.close()
         print(w, "ok")
+    b.close()
+
+# Exercise the shared battle result on a clean page without requiring WebGL.
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path=os.environ.get("CHROMIUM"), args=["--disable-gpu"])
+    a = b.new_page()
+    a.route(root + "/outcome-test", lambda route: route.fulfill(
+        content_type="text/html", body='<dialog id="modal"><button id="close">×</button><div id="panel"></div></dialog>'
+    ))
+    a.goto(root + "/outcome-test")
+    for sheet in ("game", "hud", "opening", "pause", "items", "saga", "outcome"):
+        a.add_style_tag(url=root + "/assets/game/" + sheet + ".css")
+    for w, h in [(320, 568), (844, 390), (568, 320), (390, 844), (1280, 720)]:
+        a.set_viewport_size({"width": w, "height": h})
+        for won in (True, False):
+            a.emulate_media(reduced_motion="reduce" if won else "no-preference")
+            a.evaluate("""async won => {
+              const { outcome, playOutcome } = await import('/assets/game/outcome.js');
+              panel.innerHTML = outcome({
+                won, stage: {title:'本能寺の変',year:1582,scene:'plain'}, line:'任務', score:12345,
+                rank:'S', stats:[['撃破',50],['時間','150秒']], record:won,
+                actions:'<button class="gold">再挑戦</button><a class="outline">地図でその後をたどる</a>',
+                more:'<p>詳細</p>'.repeat(40)
+              });
+              modal.showModal();
+              playOutcome(panel);
+            }""", won)
+            mark = a.locator(".outcome-mark").bounding_box()
+            assert abs(mark["y"] + mark["height"]/2 - h/2) < h * 0.13, (w, mark)
+            if w != 390 or not won:
+                a.locator(".outcome-next").click()
+            sheet = a.locator(".outcome-sheet")
+            expect(sheet).to_be_visible()
+            expect(a.locator(".result")).to_have_text("VICTORY" if won else "DEFEAT")
+            sheet.evaluate("s => s.scrollTop = 500")
+            assert sheet.evaluate("s => s.scrollTop > 0")
+            assert a.locator(".outcome-mark").bounding_box()["y"] >= 0
+            actions = a.locator(".outcome-actions").bounding_box()
+            assert actions["y"] + actions["height"] <= h + 1
+            a.evaluate("modal.close()")
     b.close()
