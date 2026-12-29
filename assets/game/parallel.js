@@ -67,7 +67,8 @@ export function parallel(root, { crumbs, year, lane, goTo }) {
   let current = year || 1500;
   // The year at the reading line, a third of the way down the view.
   const reading = () => view.clientHeight * 0.36;
-  const scale = () => scales[zoom][1];
+  let pixels = scales[zoom][1];
+  const scale = () => pixels;
   const read = () => {
     let y = Math.round((view.scrollTop + reading() - heads.offsetHeight) / scale() + first);
     y = Math.max(first, Math.min(last, y)) || 1;
@@ -164,8 +165,36 @@ export function parallel(root, { crumbs, year, lane, goTo }) {
     const pick = e.target.closest('[data-zoom]');
     if (!pick) return;
     zoom = Number(pick.dataset.zoom);
+    pixels = scales[zoom][1];
     draw();
   };
+  function magnify(factor) {
+    read();
+    pixels = Math.max(0.25, Math.min(12, pixels * factor));
+    zoom = pixels < 1 ? 0 : pixels < 3 ? 1 : 2;
+    draw();
+  }
+  root.addEventListener('magnify', (e) => magnify(1.5 ** e.detail));
+  root.addEventListener('refit', () => seek(current));
+  const distance = ([a, b]) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+  let pinch = 0;
+  view.addEventListener('touchstart', (e) => {
+    pinch = e.touches.length === 2 ? distance(e.touches) : 0;
+  }, { passive: true });
+  view.addEventListener('touchmove', (e) => {
+    if (!pinch || e.touches.length !== 2) return;
+    e.preventDefault();
+    const next = distance(e.touches);
+    if (next > 0 && Math.abs(Math.log(next / pinch)) > 0.12) {
+      magnify(next / pinch);
+      pinch = next;
+    }
+  }, { passive: false });
+  view.addEventListener('wheel', (e) => {
+    if (!e.ctrlKey || !e.deltaY) return;
+    e.preventDefault();
+    magnify(Math.exp(-Math.max(-100, Math.min(100, e.deltaY)) / 300));
+  }, { passive: false });
   view.onscroll = read;
   line.onclick = () => goTo(current);
   choices();

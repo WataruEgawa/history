@@ -415,6 +415,39 @@ export function initBooks({ show, select, dialog, content, cover, playable, goTo
     return location.pathname + (query ? '?' + query : '') + location.hash;
   };
   let turning = false;
+  const controls = document.createElement('div');
+  controls.className = 'book-controls';
+  const en = document.documentElement.lang === 'en';
+  controls.innerHTML = `<button class="compact-back" aria-label="${en ? 'Back' : '戻る'}">‹</button>
+    <button data-size="-1" aria-label="${en ? 'Zoom out' : '縮小'}">−</button>
+    <button data-size="1" aria-label="${en ? 'Zoom in' : '拡大'}">＋</button>
+    <button class="fold-book" aria-expanded="true"></button>`;
+  dialog.querySelector('.dialog-head').insertBefore(controls, dialog.querySelector('#close'));
+  const fold = controls.querySelector('.fold-book');
+  let size = 100;
+  function foldBar(compact) {
+    controls.classList.toggle('compact', compact);
+    fold.setAttribute('aria-expanded', String(!compact));
+    fold.textContent = compact ? (en ? 'Show ▾' : '開く ▾') : (en ? 'Hide ▴' : '畳む ▴');
+    content.querySelector('.lanes')?.dispatchEvent(new Event('refit'));
+  }
+  foldBar(false);
+  fold.onclick = () => foldBar(!controls.classList.contains('compact'));
+  controls.querySelector('.compact-back').onclick = () => content.querySelector('.way .back')?.click();
+  for (const button of controls.querySelectorAll('[data-size]')) {
+    button.onclick = () => {
+      const book = content.querySelector('.book');
+      const step = Number(button.dataset.size);
+      if (book.classList.contains('lanes')) {
+        book.dispatchEvent(new CustomEvent('magnify', { detail: step }));
+        return;
+      }
+      const position = content.scrollTop / book.getBoundingClientRect().height;
+      size = Math.max(75, Math.min(175, size + step * 12.5));
+      book.style.zoom = size + '%';
+      content.scrollTop = position * book.getBoundingClientRect().height;
+    };
+  }
   function draw(path, options = {}) {
     shown = path;
     turning = true;
@@ -439,6 +472,7 @@ export function initBooks({ show, select, dialog, content, cover, playable, goTo
     } else {
       const page = path && find(path);
       show('歴史の本', !page ? home() : page.ages ? nationPage(page) : page.reigns ? agePage(page) : reignPage(page));
+      content.querySelector('.book').style.zoom = size + '%';
       wire(page);
     }
     turning = false;
