@@ -14,9 +14,10 @@ function shooter(run, { aim = true, skill = true } = {}) {
       run.targets.filter((f) => f.alive > 0.3).sort((a, b) => b.cycle - a.cycle)[0];
     held = !!target && (run.scoped ? !!run.focus : run.draw < 1);
     return {
-      attack: held,
-      skill: skill && run.view.skill === 1,
-      dash: run.targets.some((f) => f.dive > 0.03),
+      attack: run.scoped && held,
+      pull: !run.scoped && held,
+      skill: run.scoped && skill && run.view.skill === 1,
+      dash: run.scoped && run.targets.some((f) => f.dive > 0.03),
       ...(aim && target ? { aiming: true, pointerX: target.x, pointerY: target.y } : {}),
     };
   };
@@ -36,7 +37,10 @@ test('ranged chapters distinguish the historical turning point and fictional tas
     assert.ok(chapter.objective.length < 24);
     assert.ok(Math.abs(chapter.lat) <= 90 && Math.abs(chapter.lon) <= 180);
     const help = controls(chapter);
-    assert.ok(help.guide.includes(help.skill));
+    if (chapter.mode === 'bow') {
+      assert.match(help.guide, /左指を離す/);
+      assert.doesNotMatch(help.guide, /一斉射|回避/);
+    } else assert.ok(help.guide.includes(help.skill));
     assert.ok(help.guide.length < 100);
     assert.doesNotMatch(
       [chapter.prologue, chapter.objective, help.guide].join(' '),
@@ -118,7 +122,7 @@ test('the sight never picks a target and no arrow flies until the string is rele
   }
 });
 
-test('one thumb draws the bow while the other aims and looses', () => {
+test('only the left thumb releases a shot, even if the right thumb is repositioned', () => {
   const run = rangedRun(chapters.find((c) => c.mode === 'bow'));
   const step = (n, input) => {
     for (let i = 0; i < n; i++) run.update(1 / 30, input);
@@ -129,12 +133,21 @@ test('one thumb draws the bow while the other aims and looses', () => {
   step(5, { pull: true, grip: true, aiming: true, relative: true, dx: 0.05 });
   assert.ok(run.view.reticle[0] > 0.5);
   step(1, { pull: true });
-  assert.equal(run.shots, 1, 'lifting the aiming thumb looses');
-  step(30, { pull: true });
-  assert.equal(run.draw, 1, 'the next arrow is drawn at once');
+  assert.equal(run.shots, 0, 'lifting the aiming thumb must not fire');
+  assert.equal(run.draw, 1);
+  step(5, { pull: true, aiming: true, relative: true, dx: -0.02 });
+  step(1, { aiming: true, grip: true });
+  assert.equal(run.shots, 1, 'lifting the left thumb fires while aiming');
   step(10, {});
   assert.equal(run.draw, 0);
-  assert.equal(run.shots, 1, 'easing the string back keeps the arrow');
+  assert.equal(run.shots, 1);
+  step(30, { pull: true, skill: true });
+  assert.equal(run.concentration, 0);
+  step(1, { cancelDraw: true });
+  step(10, {});
+  assert.equal(run.shots, 1, 'a cancelled touch must not fire');
+  step(1, { releaseDraw: true });
+  assert.equal(run.shots, 2, 'a short tap between frames is counted once');
 });
 
 test('the rifle fires the moment the button is pressed and has to be reloaded', () => {
@@ -158,12 +171,12 @@ test('the captain’s guard hint names the skill and the deliberate shot', () =>
       run.update(1 / 30, pilot());
       if (run.targets.some((f) => f.ward)) hint = run.view.notice;
     }
-    assert.ok(hint.includes(controls(stage).skill) && hint.includes('急所'), stage.id);
+    assert.ok(hint.includes(stage.mode === 'bow' ? '十分に引いて' : '集中') && hint.includes('急所'), stage.id);
   }
 });
 
 test('multi-touch inputs trigger once per press and evasion protects against an incoming attack', () => {
-  const run = rangedRun(chapters[1]);
+  const run = rangedRun(chapters.find((c) => c.mode === 'scope'));
   while (!run.targets.some((f) => f.dive > 0.2)) run.update(0.025);
   run.update(0.025, { dash: true, skill: true });
   assert.equal(run.view.dash, 0);

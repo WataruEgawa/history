@@ -89,7 +89,30 @@ export async function launch(stage) {
     x = nx;
     y = ny;
   };
+  const archery = stage.mode === 'bow';
+  let leftFinger = null, released = false, cancelled = false;
+  if (archery) {
+    play.classList.add('archery');
+    const english = document.documentElement.lang === 'en';
+    $('pad').dataset.label = english ? 'Draw' : '引く';
+    const aimPad = document.createElement('div');
+    aimPad.className = 'aim-pad';
+    aimPad.textContent = english ? 'Aim' : '狙う';
+    $('hud').append(aimPad);
+  }
   listen(canvas, 'pointerdown', (e) => {
+    if (archery && running() && e.pointerType !== 'mouse') {
+      const rect = canvas.getBoundingClientRect();
+      // A finger keeps its original role even when crossing the centre.
+      if (e.clientX < rect.left + rect.width / 2) {
+        if (leftFinger === null) {
+          leftFinger = e.pointerId;
+          canvas.setPointerCapture(leftFinger);
+          $('pad').classList.add('pulling');
+        }
+        return;
+      }
+    }
     if (!running() || drag !== null || e.button !== 0) return;
     drag = e.pointerId;
     point(e);
@@ -98,20 +121,6 @@ export async function launch(stage) {
     // A finger drags the sight; only a mouse places it directly.
     if (!mouse) hover = false;
   });
-  // The shooting button doubles as an aiming surface: slide on it, then let go.
-  const archery = stage.mode === 'bow';
-  if (archery) {
-    $('pad').dataset.label = '引く';
-    listen($('attack'), 'pointerdown', (e) => {
-      if (!running() || drag !== null || e.pointerType === 'mouse') return;
-      drag = e.pointerId;
-      hover = false;
-      point(e);
-    });
-    listen($('attack'), 'pointermove', (e) => {
-      if (running() && drag === e.pointerId) point(e);
-    });
-  }
   listen(canvas, 'pointermove', (e) => {
     if (!running() || (drag !== e.pointerId && e.pointerType !== 'mouse')) return;
     if (e.pointerType === 'mouse') hover = true;
@@ -122,13 +131,26 @@ export async function launch(stage) {
   });
   for (const key of ['pointerup', 'pointercancel', 'lostpointercapture'])
     listen(window, key, (e) => {
+      if (e.pointerId === leftFinger) {
+        released = key === 'pointerup';
+        cancelled = !released;
+        leftFinger = null;
+        $('pad').classList.remove('pulling');
+      }
       if (e.pointerId === drag) {
+        if (archery && mouse && key !== 'pointerup') cancelled = true;
         mouse = false;
         drag = null;
       }
     });
   function reset() {
     input.reset();
+    if (archery) {
+      leftFinger = null;
+      released = false;
+      cancelled = true;
+      $('pad').classList.remove('pulling');
+    }
     drag = null;
     mouse = hover = false;
     dx = dy = 0;
@@ -219,9 +241,10 @@ export async function launch(stage) {
     state.dash ||= state.burst || input.held('dash') || input.held('burst');
     state.attack ||= mouse;
     if (archery) {
-      state.grip = drag !== null;
-      state.pull = state.pad;
-      if (state.pad) state.x = state.z = 0;
+      state.pull = leftFinger !== null;
+      state.releaseDraw = released;
+      state.cancelDraw = cancelled;
+      released = cancelled = false;
     }
     const view = world.update(order.advance(dt), {
       ...state,
@@ -447,8 +470,9 @@ export async function launch(stage) {
     });
     help = module.controls(stage);
     for (const key of ['attack', 'skill', 'dash']) set(key + 'Text', help[key]);
-    document.querySelector('.keys').innerHTML =
-      `<span>WASD 移動　 J ${help.attack}　 K ${help.dash}　 L ${help.skill}</span>`;
+    document.querySelector('.keys').innerHTML = archery
+      ? '<span>WASD 照準　 J 長押しで引く・離して放つ</span>'
+      : `<span>WASD 移動　 J ${help.attack}　 K ${help.dash}　 L ${help.skill}</span>`;
     $('counter').innerHTML = '<b id="kills">0</b> PT';
     set('phase', modes[stage.mode] + '　' + stage.title);
     set('heroName', chief.name);
