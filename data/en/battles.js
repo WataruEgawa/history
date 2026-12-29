@@ -1647,12 +1647,14 @@ WebGL 2を利用できるブラウザで開き直してください。読み込�
 隊長の守りが崩れた|The captain's guard is broken
 隊長の守り|Captain's guard
 集中|Focus
-右の指で狙い、離すと放つ|Aim with your right finger and release to shoot
+左の指を離すと放つ|Lift your left finger to shoot
+WASD 照準　 J 長押しで引く・離して放つ|WASD Aim · Hold J to draw and release to shoot
+隊長の守り　十分に引いて急所を狙う|Captain’s guard: draw fully and aim for the weak point
 ボタンを離すと放つ|Release the button to shoot
 射撃|Shoot
 放つ|Release
 スティックか画面のドラッグで狙い、射撃ボタンで撃つ。|Aim with the stick or by dragging the screen, then press the fire button.
-左の円を押さえて弓を引く。右側をなぞって狙い、離すと放つ。マウスは押して引き、離して放つ。|Hold the left circle to draw the bow. Slide on the right to aim, then release. With a mouse, press to draw and release to shoot.
+左側を押し続けて引き、左指を離すと放つ。右側をなぞって狙う。右指は離しても発射しない。マウスは長押しして離す。|Hold the left side to draw. Lift your left finger to shoot. Drag on the right to aim. Lifting your right finger never fires. With a mouse, hold and release.
 狙いが安定し威力が増す|Steadier aim and more power
 味方の弓兵が加勢|Allied archers join in
 文公はかつて楚に身を寄せた折、戦場で会えば三日分の道のりを退くと約束していた。約束どおり九十里を下がった晋軍は、城濮で足を止める。中軍を率いる先軫が、楚の左右の陣を見比べた。|As a guest in Chu, Duke Wen had once promised to fall back three days' march if they ever met in battle. True to his word Jin's army withdraws ninety li and halts at Chengpu. Xian Zhen of the central army compares Chu's left and right wings.
