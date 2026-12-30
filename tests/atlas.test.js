@@ -94,3 +94,17 @@ test('verified treaty references link directly to archival sources', () => {
   assert.equal(fallback.lookup, true);
   assert.match(fallback.source, /wikipedia\.org/);
 });
+
+test('Japanese suffrage articles distinguish legislation, elections and the two chambers', () => {
+  const first = byId.get('jp-diet');
+  assert.equal(first.year, 1890);
+  assert.match(first.text, /7月1日.*300人.*貴族院.*勅選/);
+  const male = byId.get('jp-suffrage');
+  assert.equal(male.year, 1925);
+  assert.match(male.text, /5月5日.*満25歳.*救済.*1928年2月/);
+  assert.equal(male.source, 'https://www.ndl.go.jp/modern/cha3/description13.html');
+  const women = byId.get('jp-women46');
+  assert.equal(women.year, 1946);
+  assert.match(women.text, /1945年12月.*20歳以上.*25歳以上.*1946年4月10日.*39人/);
+  assert.equal(women.source, 'https://www.archives.go.jp/exhibition/digital/woman/contents/22.html');
+});

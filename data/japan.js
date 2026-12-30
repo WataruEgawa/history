@@ -1100,7 +1100,7 @@ export default [
     theme: '政治・社会',
     stars: 4,
     title: '初めての衆議院議員選挙',
-    text: '帝国議会の開設を前に、衆議院の議員300人を選ぶ選挙が行われた。納税額などの条件があり、投票できた人は人口の約1パーセントだった。貴族院の議員も別に選ばれた。',
+    text: '7月1日、衆議院の議員300人を選ぶ最初の総選挙が行われた。納税額などの制限で有権者は総人口の約1パーセントだった。一方、貴族院は皇族・華族、勅選議員、多額納税者から選ばれた議員などで構成され、一般の総選挙とは異なった。',
     source: 'https://www.ndl.go.jp/modern/cha2/description11.html',
   },
   {
@@ -1192,8 +1192,8 @@ export default [
     theme: '政治・社会',
     stars: 4,
     title: '普通選挙法で納税額の条件を撤廃',
-    text: '衆議院議員選挙で投票するために必要だった納税額の条件がなくなり、原則として満25歳以上の男性が投票できるようになった。女性にはまだ選挙権がなかった。',
-    source: 'https://www.archives.go.jp/ayumi/kobetsu/t14_1925_03.html',
+    text: '5月5日公布の改正衆議院議員選挙法で納税要件が撤廃され、原則として満25歳以上の男性に選挙権が認められた。女性や公私の救済を受ける人などには制限が残った。改正後最初の総選挙は1928年2月に行われた。',
+    source: 'https://www.ndl.go.jp/modern/cha3/description13.html',
   },
   {
     id: 'jp-peace',
@@ -1296,8 +1296,8 @@ export default [
     theme: '政治・社会',
     stars: 4,
     title: '戦後初の総選挙で女性議員が誕生',
-    text: '前年の選挙法改正で満20歳以上の男女に選挙権が認められた。4月の衆議院議員選挙で初めて女性が投票し、立候補した女性のうち39人が当選して国会へ進んだ。',
-    source: 'https://www.ndl.go.jp/modern/cha5/description05.html',
+    text: '長年の女性参政権運動を経て、1945年12月の改正衆議院議員選挙法で女性にも選挙権・被選挙権が認められた。年齢要件は選挙権20歳以上、被選挙権25歳以上となり、1946年4月10日の総選挙で女性議員39人が誕生した。',
+    source: 'https://www.archives.go.jp/exhibition/digital/woman/contents/22.html',
   },
   {
     id: 'jp-constitution',
