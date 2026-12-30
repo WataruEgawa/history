@@ -288,6 +288,12 @@ def run(browser, phone):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     try:
+        # This fixture mounts live controls on the title document without the
+        # renderer. The real join route does not install opening() handlers;
+        # isolate that unrelated title keyboard/timer logic here as well.
+        page.route("**/assets/game/opening.js", lambda route: route.fulfill(
+            status=200, content_type="application/javascript", body=""
+        ))
         page.goto(URL)
         page.evaluate("""async () => {
             const {controls} = await import('./assets/game/input.js');
@@ -331,6 +337,20 @@ def run(browser, phone):
                 page.keyboard.up(str(i))
                 page.locator("#" + item).click()
                 assert page.evaluate("padInput.read().item") == item
+            # Keyboard activation of the menu must not be consumed by gameplay.
+            page.evaluate("""() => {
+                window.keyboardMenuClicks = 0;
+                document.querySelector('#pause').addEventListener('click', () => window.keyboardMenuClicks++, {once: true});
+                document.querySelector('#pause').focus();
+            }""")
+            page.keyboard.press("Space")
+            assert page.evaluate("keyboardMenuClicks") == 1
+            check(page)
+            page.evaluate("document.activeElement.blur()")
+            page.keyboard.press("Space")
+            check(page, dash=True)
+            check(page)
+            assert page.locator("#title").is_hidden()
             pointer(page)
             interruptions(page)
         assert not errors, errors

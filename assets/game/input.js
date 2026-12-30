@@ -88,6 +88,9 @@ export function controls(signal, playing, skip) {
   }
   listen(window, 'keydown', (e) => {
     if (document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
+    // Keep native keyboard navigation and activation on focused UI controls.
+    if (e.target.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
+    if ((e.code === 'Space' || e.code === 'Enter') && e.target.closest?.('button, a, summary')) return;
     if (!playing()) {
       // The briefing contains native disclosure controls and a return link.
       if ((e.code === 'Enter' || e.code === 'Space') && !e.target.closest?.('summary, a, button')) {
