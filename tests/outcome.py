@@ -1,5 +1,6 @@
 """Exercise the shared result screen using the shipped markup and styles."""
 import os
+import re
 from playwright.sync_api import sync_playwright, expect
 
 ROOT = os.environ.get("ATLAS_URL", "http://127.0.0.1:8000/").rstrip("/") + "/"
@@ -22,7 +23,7 @@ def mount(page, won):
 
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get("CHROMIUM"))
-    for w, h, reduced in [(390, 844, False), (844, 390, False), (1280, 720, True)]:
+    for w, h, reduced in [(390, 844, False), (844, 390, False), (1280, 720, False), (1280, 720, True)]:
         phone = w < 1000
         page = browser.new_page(locale="ja-JP", viewport={"width": w, "height": h},
                                 has_touch=phone, is_mobile=phone,
@@ -30,8 +31,7 @@ with sync_playwright() as p:
         # Serve the real document without starting the title/game controller:
         # this isolates the shared result component while retaining all shipped CSS.
         html = page.request.get(ROOT).text()
-        import re
-        html = re.sub(r'<script\\b[^>]*>.*?</script>', '', html, flags=re.S | re.I)
+        html = re.sub(r'<script\b[^>]*>.*?</script>', '', html, flags=re.S | re.I)
         page.route(ROOT, lambda route: route.fulfill(body=html, content_type="text/html"))
         page.goto(ROOT)
         for won in (True, False):
