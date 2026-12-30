@@ -8,6 +8,9 @@ on:
       - 'assets/game/actors*.js'
       - 'assets/game/actor-*.js'
       - 'assets/game/audio.js'
+      - 'assets/game/outcome.js'
+      - 'assets/game/outcome.css'
+      - 'tests/outcome.py'
       - 'tests/input.py'
       - 'tests/pause.py'
       - 'tests/game.py'
@@ -45,6 +48,7 @@ jobs:
           curl -fsS http://127.0.0.1:8000/ >/dev/null
           /tmp/history-action-tests/bin/python tests/input.py
           /tmp/history-action-tests/bin/python tests/pause.py
+          /tmp/history-action-tests/bin/python tests/outcome.py
       - name: WebGL desktop and mobile smoke tests
         run: |
           python3 -m http.server 8000 --bind 127.0.0.1 >/tmp/history-action-server.log 2>&1 &

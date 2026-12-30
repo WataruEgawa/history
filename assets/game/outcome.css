@@ -331,3 +331,12 @@
     display: none;
   }
 }
+
+/* Keep the result readable and stop continuous decorative animation once
+   the player has reached the details. */
+.outcome:not(.announcing) :is(.outcome-rays, .outcome-motes) {
+  display: none;
+}
+.outcome:not(.announcing) .outcome-stage::before {
+  animation: none;
+}
