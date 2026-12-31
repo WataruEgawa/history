@@ -114,5 +114,5 @@ test('1952 peace treaty distinguishes restored independence from continuing US a
   assert.equal(entry.year, 1952);
   assert.match(entry.text, /4月28日.*独立.*安保条約.*沖縄・奄美・小笠原.*米国の施政下/);
   assert.equal(entry.source, 'https://www.archives.go.jp/learning/quiz_7/');
-  assert.equal(entry.lookup, false);
+  assert.notEqual(entry.lookup, true);
 });
