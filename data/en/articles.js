@@ -242,7 +242,7 @@ sd-khartoum|Khartoum|The Mahdists take Khartoum|A leader who called himself the 
 br-abolition|Rio de Janeiro|Slavery is abolished in Brazil|After resistance by the enslaved and a long campaign, Princess Isabel signed the Golden Law, a text of only two articles.
 et-wuchale|Wuchale|Ethiopia and Italy dispute a treaty|Menelik II's treaty differed in its two languages: using Italian diplomacy was optional in one and required in the other. Italy claimed a protectorate.
 jp-constitution-meiji|Imperial Palace, Tokyo|The Meiji Constitution is proclaimed|The emperor held sovereign power, and subjects had freedoms within the law. Constitutional government began the next year.
-jp-diet|Tokyo|Japan's first general election|Three hundred members of the lower house were chosen. With a tax qualification only about one per cent of people could vote.
+jp-diet|Tokyo|Japan's first general election|On 1 July, the first general election chose 300 members of the House of Representatives. Tax and other qualifications limited the electorate to about one per cent of the population. The House of Peers instead comprised imperial family members, nobles, imperial appointees and members chosen from major taxpayers.
 jp-ashio|Ashio, Tochigi|Ashio copper pollution is raised in parliament|Poison from the mine ruined fields along the Watarase. Tanaka Shozo called for the licence to be cancelled and victims helped.
 nz-vote|Wellington|Women win the vote in New Zealand|After a huge petition women could vote for parliament. Many, Maori women among them, did so that very year.
 de-x-rays|Wurzburg|Roentgen discovers X-rays|He noticed unknown rays that passed through solid things and photographed the bones of a hand. Doctors could now see inside the body.
@@ -281,7 +281,7 @@ eg-tutankhamun|Valley of the Kings|The tomb of Tutankhamun is found|Howard Carte
 jp-kanto|Tokyo|The Great Kanto Earthquake|It struck as people were cooking lunch. Fires broke out and swept through crowded wooden districts of Tokyo and Yokohama.
 tr-republic|Ankara|The Republic of Turkey is founded|After the Ottoman collapse the assembly declared a republic. Mustafa Kemal, later Ataturk, became its first president and set about reform.
 jp-chiri|Noboribetsu, Hokkaido (birthplace)|Chiri Yukie's collection of Ainu songs|She wrote down, in Ainu, tales the gods tell of themselves and added Japanese versions. The book came out the year after she died at nineteen.
-jp-suffrage|Tokyo|Universal male suffrage|The tax requirement was dropped, and in principle men of 25 and over could vote. Women still could not.
+jp-suffrage|Tokyo|Universal male suffrage|The revised election law, promulgated on 5 May, abolished the tax qualification and generally enfranchised men aged 25 or over. Women and people receiving public or private relief, among others, remained excluded. The first general election under the new law took place in February 1928.
 jp-peace|Tokyo|The Peace Preservation Law|In the same year as wider suffrage came a law against groups wanting to change the state system or abolish private property. Mere membership could be punished.
 us-crash|New York|The Wall Street Crash|Share prices plunged in autumn. Bank failures and falling spending led on to the Great Depression and mass unemployment.
 in-dandi|Dandi|Gandhi's Salt March|To protest Britain's salt monopoly he walked to the sea and gathered salt himself. Through something everyone uses, multitudes joined non-violent resistance.
@@ -311,7 +311,7 @@ us-charter|San Francisco|The UN Charter is signed|Delegates of fifty countries s
 jp-okinawabattle|Itoman, Okinawa|Civilians caught in the Battle of Okinawa|American forces landed, and the front moved to the south of the island. Fleeing residents were trapped between the armies, and very many died.
 jp-nagasaki|Urakami, Nagasaki|The atomic bombing of Nagasaki|Three days after Hiroshima, at 11:02 on 9 August, a bomb exploded above Urakami. Great numbers died, and its effects lasted long after the war.
 jp-surrender|Imperial Palace, Tokyo|Japan accepts the Potsdam Declaration|The decision came at a conference on 14 August. At noon the next day the emperor's recorded voice told the people of the end of the war.
-jp-women46|National Diet, Tokyo|Women enter Japan's parliament|Men and women of 20 and over could now vote. In the April election women voted for the first time and thirty-nine were elected.
+jp-women46|National Diet, Tokyo|Women enter Japan's parliament|After years of campaigning for women's political rights, the December 1945 election law revision granted women the right to vote and stand for election. The minimum ages were 20 for voting and 25 for candidacy. On 10 April 1946, 39 women were elected to the House of Representatives.
 in-partition|New Delhi|The partition of India and Pakistan|Most of British India became two states. Vast numbers crossed the new borders, and religious violence broke out.
 jp-constitution|Tokyo|Japan's new constitution takes effect|In force from 3 May, it rests on popular sovereignty, human rights and pacifism. The emperor became the symbol of the state.
 il-war|Tel Aviv|Israel's declaration and the first Arab-Israeli war|Amid fighting in Palestine Israel declared independence and neighbouring Arab states entered. Large numbers of Palestinians lost their homes and became refugees.
