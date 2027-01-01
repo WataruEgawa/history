@@ -317,7 +317,7 @@ jp-constitution|Tokyo|Japan's new constitution takes effect|In force from 3 May,
 il-war|Tel Aviv|Israel's declaration and the first Arab-Israeli war|Amid fighting in Palestine Israel declared independence and neighbouring Arab states entered. Large numbers of Palestinians lost their homes and became refugees.
 cn-prc|Beijing|The People's Republic of China is founded|Mao Zedong, victorious over the Nationalists, proclaimed the new state. The government of the Republic moved to Taiwan that year.
 kp-yalu-air|Near Sinuiju, northwest Korea|The Korean War and dogfights over the Yalu|Propeller planes and jets both flew in the war that began in 1950. In November jets were recorded fighting each other near the Chinese border.
-jp-independence|Tokyo|Occupation ends as the peace treaty takes effect|Japan regained sovereignty. A security treaty began the same day, and American forces stayed.
+jp-independence|Tokyo|Occupation ends as the peace treaty takes effect|The peace treaty restored Japan's independence on 28 April 1952. The US-Japan security treaty took effect that day, allowing US forces to stay. Okinawa, Amami and the Ogasawara Islands remained under US administration.
 kp-armistice|Panmunjom|The Korean armistice|UN, North Korean and Chinese commanders signed an agreement to stop fighting. A demarcation line and demilitarised zone were set.
 eg-suez|Alexandria|Egypt nationalises the Suez Canal|Nasser took over the canal company. Israel, Britain and France invaded but withdrew under international pressure.
 jp-minamata|Minamata, Kumamoto|Minamata disease is officially recognised|Numbness and trouble walking were reported around the bay. Methylmercury from a factory had built up in fish and poisoned those who ate them.
