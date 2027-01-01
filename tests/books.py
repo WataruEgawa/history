@@ -124,8 +124,8 @@ with sync_playwright() as p:
         a.add_style_tag(url=root + "/assets/game/" + sheet + ".css")
     for w, h in [(320, 568), (844, 390), (568, 320), (390, 844), (1280, 720)]:
         a.set_viewport_size({"width": w, "height": h})
-        for won in (True, False):
-            a.emulate_media(reduced_motion="reduce" if won else "no-preference")
+        for won, reduced in [(True, False), (False, False), (True, True), (False, True)]:
+            a.emulate_media(reduced_motion="reduce" if reduced else "no-preference")
             a.evaluate("""async won => {
               const { outcome, playOutcome } = await import('/assets/game/outcome.js');
               panel.innerHTML = outcome({
@@ -137,12 +137,24 @@ with sync_playwright() as p:
               modal.showModal();
               playOutcome(panel);
             }""", won)
-            mark = a.locator(".outcome-mark").bounding_box()
-            assert abs(mark["y"] + mark["height"]/2 - h/2) < h * 0.13, (w, mark)
-            if w != 390 or not won:
-                a.locator(".outcome-next").click()
             sheet = a.locator(".outcome-sheet")
-            expect(sheet).to_be_visible()
+            if reduced:
+                # Reduced motion intentionally skips the full-screen announcement.
+                expect(a.locator(".outcome")).not_to_have_class("outcome announcing " + ("won" if won else "lost"))
+                expect(a.locator(".outcome-next")).to_be_hidden()
+                expect(sheet).to_be_visible()
+                expect(sheet).to_be_focused()
+                expect(a.locator("[data-score]")).to_have_text("12,345")
+            else:
+                # Preserve the original full-screen centering requirement.
+                expect(a.locator(".outcome-next")).to_be_visible()
+                mark = a.locator(".outcome-mark").bounding_box()
+                assert abs(mark["y"] + mark["height"]/2 - h/2) < h * 0.13, (w, mark)
+                if w != 390 or not won:
+                    a.locator(".outcome-next").click()
+            expect(sheet).to_be_visible(timeout=4000)
+            expect(a.locator("[data-score]")).to_have_text("12,345")
+            expect(a.locator(".outcome-next")).to_be_hidden()
             expect(a.locator(".result")).to_have_text("VICTORY" if won else "DEFEAT")
             sheet.evaluate("s => s.scrollTop = 500")
             assert sheet.evaluate("s => s.scrollTop > 0")

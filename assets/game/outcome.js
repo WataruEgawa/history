@@ -34,15 +34,23 @@ export function playOutcome(root) {
   const view = root.querySelector('.outcome');
   const next = view.querySelector('.outcome-next');
   const modal = view.closest('dialog');
+  const sheet = view.querySelector('.outcome-sheet');
+  let timer;
   function reveal() {
     clearTimeout(timer);
-    if (!view.isConnected || (modal && !modal.open)) return;
+    next.removeEventListener('click', reveal);
+    if (!view.isConnected || (modal && !modal.open) || !view.classList.contains('announcing')) return;
     const focused = document.activeElement === next;
     view.classList.remove('announcing');
-    if (focused) view.querySelector('.outcome-sheet').focus({ preventScroll: true });
+    if (focused) sheet.focus({ preventScroll: true });
     countScore(view);
   }
-  const timer = setTimeout(reveal, 2200);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    reveal();
+    sheet.focus({ preventScroll: true });
+    return;
+  }
+  timer = setTimeout(reveal, 2200);
   next.addEventListener('click', reveal, { once: true });
   next.focus({ preventScroll: true });
 }
@@ -50,9 +58,15 @@ function countScore(root) {
   const field = root.querySelector('[data-score]');
   const total = Number(field?.dataset.score);
   if (!field || !total || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const modal = root.closest('dialog');
+  field.textContent = '0';
   const start = performance.now();
   const tick = (now) => {
     if (!field.isConnected) return;
+    if ((modal && !modal.open) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      field.textContent = total.toLocaleString();
+      return;
+    }
     const t = Math.min(1, Math.max(0, (now - start) / 550));
     field.textContent = Math.round(total * (1 - (1 - t) ** 3)).toLocaleString();
     if (t < 1) requestAnimationFrame(tick);
