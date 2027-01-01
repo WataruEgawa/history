@@ -116,3 +116,20 @@ test('1952 peace treaty distinguishes restored independence from continuing US a
   assert.equal(entry.source, 'https://www.archives.go.jp/learning/quiz_7/');
   assert.notEqual(entry.lookup, true);
 });
+
+test('the island returns occurred separately from the 1952 peace treaty and 1972 Okinawa return', () => {
+  const amami = byId.get('jp-amami-return');
+  const ogasawara = byId.get('jp-ogasawara-return');
+  assert.equal(amami.year, 1953);
+  assert.match(amami.text, /12月24日.*翌25日.*復帰/);
+  assert.equal(amami.source, 'https://www.archives.go.jp/ayumi/kobetsu/s28_1953_02.html');
+  assert.equal(ogasawara.year, 1968);
+  assert.match(ogasawara.text, /4月5日.*6月26日.*返還式/);
+  assert.equal(ogasawara.source, 'https://www.archives.go.jp/ayumi/kobetsu/s43_1968_01.html');
+  for (const entry of [amami, ogasawara]) {
+    assert.equal(entry.country, 'JP');
+    assert.notEqual(entry.lookup, true);
+    assert.ok(inPeriod(periodOf(entry.year), 'アジア', '政治・社会').includes(entry));
+  }
+  assert.equal(byId.get('jp-okinawa-return').year, 1972);
+});
