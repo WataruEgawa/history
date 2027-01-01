@@ -1322,8 +1322,8 @@ export default [
     theme: '交易・交流',
     stars: 4,
     title: '平和条約の発効と占領の終結',
-    text: 'サンフランシスコ平和条約が発効し、連合国による占領が終わって日本は主権を回復した。同じ日に日米安全保障条約も発効し、アメリカ軍の日本駐留が続いた。',
-    source: 'https://www.archives.go.jp/ayumi/kobetsu/s27_1952_01.html',
+    text: '4月28日に平和条約が発効し、日本は独立を回復した。日米安保条約も発効して米軍駐留が続き、沖縄・奄美・小笠原などは引き続き米国の施政下に置かれた。',
+    source: 'https://www.archives.go.jp/learning/quiz_7/',
   },
   {
     id: 'jp-minamata',

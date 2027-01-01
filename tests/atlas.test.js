@@ -108,3 +108,11 @@ test('Japanese suffrage articles distinguish legislation, elections and the two 
   assert.match(women.text, /1945年12月.*20歳以上.*25歳以上.*1946年4月10日.*39人/);
   assert.equal(women.source, 'https://www.archives.go.jp/exhibition/digital/woman/contents/22.html');
 });
+
+test('1952 peace treaty distinguishes restored independence from continuing US administration', () => {
+  const entry = byId.get('jp-independence');
+  assert.equal(entry.year, 1952);
+  assert.match(entry.text, /4月28日.*独立.*安保条約.*沖縄・奄美・小笠原.*米国の施政下/);
+  assert.equal(entry.source, 'https://www.archives.go.jp/learning/quiz_7/');
+  assert.notEqual(entry.lookup, true);
+});
