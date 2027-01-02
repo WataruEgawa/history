@@ -118,6 +118,11 @@ test('1952 peace treaty distinguishes restored independence from continuing US a
 });
 
 test('the island returns occurred separately from the 1952 peace treaty and 1972 Okinawa return', () => {
+  const tokara = byId.get('jp-tokara-return');
+  assert.equal(tokara.year, 1952);
+  assert.match(tokara.text, /下七島.*2月10日.*復帰.*三島村.*十島村/);
+  assert.equal(tokara.source, 'https://www.pref.kagoshima.jp/ab23/pr/gaiyou/rekishi/kindai/tokarahukki.html');
+  assert.ok(search('トカラ列島').includes(tokara));
   const amami = byId.get('jp-amami-return');
   const ogasawara = byId.get('jp-ogasawara-return');
   assert.equal(amami.year, 1953);
@@ -126,7 +131,7 @@ test('the island returns occurred separately from the 1952 peace treaty and 1972
   assert.equal(ogasawara.year, 1968);
   assert.match(ogasawara.text, /4月5日.*6月26日.*返還式/);
   assert.equal(ogasawara.source, 'https://www.archives.go.jp/ayumi/kobetsu/s43_1968_01.html');
-  for (const entry of [amami, ogasawara]) {
+  for (const entry of [tokara, amami, ogasawara]) {
     assert.equal(entry.country, 'JP');
     assert.notEqual(entry.lookup, true);
     assert.ok(inPeriod(periodOf(entry.year), 'アジア', '政治・社会').includes(entry));
