@@ -20,7 +20,7 @@ LEFT = """() => {
 }"""
 PAGES = [
     "", "?book=home", "?book=china", "?book=china/cn-qing-dynasty", "?book=china/cn-qing-dynasty/cn-kangxi",
-    "?book=article/jp-daibutsu", "?book=article/gr-thera", "?book=parallel", "?grain=century&year=1450", "?grain=year&year=1945", "#it-rome-treaties", "#jp-amami-return", "#jp-ogasawara-return",
+    "?book=article/jp-daibutsu", "?book=article/gr-thera", "?book=parallel", "?grain=century&year=1450", "?grain=year&year=1945", "#it-rome-treaties", "#jp-tokara-return", "#jp-amami-return", "#jp-ogasawara-return",
 ]
 
 
